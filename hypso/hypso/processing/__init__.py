@@ -6,8 +6,8 @@ calls these functions. Each step records itself in ``metadata/processing``
 """
 from .capture import CaptureParams, capture_params, classify_capture_type
 from .calibrate import l1a_to_l1b
-from .georeference import l1b_to_l1c
-from .toa import l1c_to_l1d, toa_reflectance
+from .georeference import georeference_l1b
+from .toa import l1b_to_l1c, toa_reflectance
 from .atmospheric import correct_atmosphere
 from .bands import select_bands
 from .l2b import derive, make_l2b, split_tool_products

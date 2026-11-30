@@ -11,8 +11,8 @@ SITE = (45.3139, 12.5083)
 
 
 @pytest.fixture(scope="module")
-def l2a(l1d):
-    return l1d.correct_atmosphere("dps")
+def l2a(l1c):
+    return l1c.correct_atmosphere("dps")
 
 
 @pytest.fixture(scope="module")
@@ -73,10 +73,10 @@ def test_l2b_regrid_window_satpy(l2b, tmp_path):
         assert files["chlor_a"].attrs["units"] == "mg m-3"
 
 
-def test_make_l2b_errors(l2a, l1d):
+def test_make_l2b_errors(l2a, l1c):
     good = {"x": (np.zeros(l2a.shape, np.float32), {"units": "1"})}
     with pytest.raises(ValueError, match="derived from L2A"):
-        make_l2b(l1d.tree, "BGC", "test", good)
+        make_l2b(l1c.tree, "BGC", "test", good)
     with pytest.raises(ValueError, match="unknown L2B group"):
         make_l2b(l2a.tree, "CHLA", "test", good)
     with pytest.raises(ValueError, match="unknown L2B group"):

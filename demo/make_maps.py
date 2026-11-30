@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Footprint shapefiles, RGB images and maps for processed HYPSO captures.
 
-Takes capture folders written by ``process_capture.py`` (an L1D and any
+Takes capture folders written by ``process_capture.py`` (an L1C and any
 L2A/L2B files) and writes, with :mod:`hypso.maps`::
 
     <capture>/footprint/<capture>_footprint.shp (.shx .dbf .prj .cpg)
                                                    the swath outline, one feature
-    <capture>/rgb/rgb_L1D.png, rgb_L1D_bin3.png    RGB in sensor geometry (server orientation;
+    <capture>/rgb/rgb_L1C.png, rgb_L1C_bin3.png    RGB in sensor geometry (server orientation;
                                                    bin3: samples averaged by 3, like the servers')
     <capture>/rgb/rgb_L2A.<Q>.<method>.png         RGB of each L2A (Rrs or rhos)
-    <capture>/maps/map_rgb_L1D.png                 RGB on a UTM grid with the footprint,
+    <capture>/maps/map_rgb_L1C.png                 RGB on a UTM grid with the footprint,
                                                    coastlines, graticule, scale bar
     <capture>/maps/map_rgb_L2A.<Q>.<method>.png
     <capture>/maps/map_<Q>_<nm>_L2A.<Q>.<method>.png   one band of each L2A (--wavelength, default 560)
@@ -47,11 +47,11 @@ import hypso  # noqa: E402
 from hypso import maps  # noqa: E402
 
 logger = logging.getLogger("make_maps")
-PRODUCT = re.compile(r"\.(L1D|L2A\.(RRS|RHOS|RHOT)\.[^.]+|L2B\.BGC\.[^.]+)\.nc$")
+PRODUCT = re.compile(r"\.(L1C|L2A\.(RRS|RHOS|RHOT)\.[^.]+|L2B\.BGC\.[^.]+)\.nc$")
 
 
 def capture_files(folder: Path) -> dict:
-    """{product label: path} for the L1D, L2A cube files and L2B.BGC files in folder."""
+    """{product label: path} for the L1C, L2A cube files and L2B.BGC files in folder."""
     files = {}
     for path in sorted(folder.glob("*.nc")):
         match = PRODUCT.search(path.name)
@@ -69,8 +69,8 @@ def save(fig, path: Path, dpi: int):
 
 def run_capture(folder: Path, wavelength: float, dpi: int, skip_existing: bool):
     files = capture_files(folder)
-    if "L1D" not in files:
-        logger.warning("%s: no L1D, skipped", folder.name)
+    if "L1C" not in files:
+        logger.warning("%s: no L1C, skipped", folder.name)
         return None
     capture = folder.name
     t0 = time.time()
@@ -79,19 +79,19 @@ def run_capture(folder: Path, wavelength: float, dpi: int, skip_existing: bool):
     def todo(path):
         return not (skip_existing and path.is_file())
 
-    l1d_rgb = hypso.open(files["L1D"], wavelengths=list(maps.RGB_WAVELENGTHS))
+    l1c_rgb = hypso.open(files["L1C"], wavelengths=list(maps.RGB_WAVELENGTHS))
     shp = folder / "footprint" / f"{capture}_footprint.shp"
     if todo(shp):
-        maps.write_footprints(l1d_rgb, shp)
+        maps.write_footprints(l1c_rgb, shp)
         logger.info("  wrote %s", shp.name)
-    for name, kwargs in (("rgb_L1D.png", {}), ("rgb_L1D_bin3.png", {"bin_samples": 3})):
+    for name, kwargs in (("rgb_L1C.png", {}), ("rgb_L1C_bin3.png", {"bin_samples": 3})):
         if todo(folder / "rgb" / name):
-            maps.save_rgb(l1d_rgb, folder / "rgb" / name, **kwargs)
+            maps.save_rgb(l1c_rgb, folder / "rgb" / name, **kwargs)
             logger.info("  wrote %s", name)
-    path = folder / "maps" / "map_rgb_L1D.png"
+    path = folder / "maps" / "map_rgb_L1C.png"
     if todo(path):
         fig, ax = plt.subplots(figsize=(7, 8))
-        maps.plot_map(l1d_rgb, ax=ax)
+        maps.plot_map(l1c_rgb, ax=ax)
         save(fig, path, dpi)
 
     for label, file in files.items():
@@ -126,8 +126,8 @@ def run_capture(folder: Path, wavelength: float, dpi: int, skip_existing: bool):
     logger.info("   %s done in %.0f s", capture, time.time() - t0)
     # only the footprint and its attributes are kept for the overviews (TODO 4v: keeping every
     # capture's product ran out of memory at about 70 captures)
-    record = maps.footprint_record(l1d_rgb, source=files["L1D"])
-    del l1d_rgb
+    record = maps.footprint_record(l1c_rgb, source=files["L1C"])
+    del l1c_rgb
     return record
 
 

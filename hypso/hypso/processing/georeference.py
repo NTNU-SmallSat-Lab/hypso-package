@@ -1,4 +1,4 @@
-"""L1B to L1C: pixel latitude and longitude, and sun and sensor angles.
+"""Georeferencing of an L1B: pixel latitude and longitude, and sun and sensor angles.
 
 Two sources of pixel coordinates:
 
@@ -19,7 +19,7 @@ import numpy as np
 import xarray as xr
 
 from hypso.geometry import compute_local_angles, direct_georeference, interpolate_at_frame_nc
-from hypso.io.product import SPATIAL_DIMS
+from hypso.io.product import GEOMETRY_VARIABLES, SPATIAL_DIMS
 from hypso.io.provenance import add_step
 
 from .capture import CaptureParams, capture_params
@@ -67,8 +67,10 @@ def _read_coordinates(value, shape):
     return np.fromfile(Path(value), dtype=np.float32).reshape(shape)
 
 
-def l1b_to_l1c(tree: xr.DataTree, latitudes=None, longitudes=None, direct: bool = True) -> xr.DataTree:
-    """Georeference an L1B tree to L1C.
+def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct: bool = True) -> xr.DataTree:
+    """Add pixel coordinates and sun and sensor angles to an L1B tree.
+
+    An already georeferenced L1B gets new geometry; none of the old is kept.
 
     Parameters
     ----------
@@ -86,10 +88,12 @@ def l1b_to_l1c(tree: xr.DataTree, latitudes=None, longitudes=None, direct: bool 
     Returns
     -------
     xarray.DataTree
-        L1C tree.
+        L1B tree with geometry.
     """
     if tree.attrs.get("processing_level") != "L1B":
-        raise ValueError(f"l1b_to_l1c needs an L1B tree, got {tree.attrs.get('processing_level')}")
+        raise ValueError(f"georeference_l1b needs an L1B tree, got {tree.attrs.get('processing_level')}")
+    if tree.attrs.get("grid"):
+        raise ValueError(f"georeference needs a product in sensor geometry, this one is on grid {tree.attrs['grid']!r}")
     if (latitudes is None) != (longitudes is None):
         raise ValueError("give both latitudes and longitudes, or neither")
     params = capture_params(tree)
@@ -99,6 +103,7 @@ def l1b_to_l1c(tree: xr.DataTree, latitudes=None, longitudes=None, direct: bool 
     framepose = _framepose(tree, params)
 
     out = tree.to_dataset(inherit=False)
+    out = out.drop_vars([name for name in GEOMETRY_VARIABLES if name in out.variables])
     if latitudes is not None:
         if latitudes.shape != shape or longitudes.shape != shape:
             raise ValueError(f"coordinates have shape {latitudes.shape}/{longitudes.shape}, capture is {shape}")
@@ -128,7 +133,6 @@ def l1b_to_l1c(tree: xr.DataTree, latitudes=None, longitudes=None, direct: bool 
             direct_done = True
     if "latitude" not in out:
         raise ValueError("no coordinates: none given and direct georeferencing failed")
-    out.attrs["processing_level"] = "L1C"
 
     result = tree.copy()
     result.dataset = out
@@ -138,5 +142,5 @@ def l1b_to_l1c(tree: xr.DataTree, latitudes=None, longitudes=None, direct: bool 
     for name, value in sources.items():
         if value is not None and not isinstance(value, np.ndarray):
             parameters[f"{name}_file"] = Path(value).name
-    add_step(result, "l1c", input_file=source or "L1B (in memory)", parameters=parameters)
+    add_step(result, "georeference", input_file=source or "L1B (in memory)", parameters=parameters)
     return result

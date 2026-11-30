@@ -10,7 +10,7 @@
 - :func:`rgb_image` and :func:`save_rgb`: an RGB rendering (bands nearest 640,
   550 and 460 nm; percentile stretch, per channel for L1, one gain for L2A;
   display gamma) in sensor geometry, as an array or a PNG (in the HYPSO
-  servers' orientation by default); from any product with a cube (L1B-L1D
+  servers' orientation by default); from any product with a cube (L1B, L1C
   radiance or rhot, L2A Rrs or rhos).
 - :func:`plot_map`: a product variable (a band of the cube, a 2D variable such
   as ``chlor_a``) or an RGB rendering on a map grid (:meth:`hypso.Product.regrid`),
@@ -40,7 +40,7 @@ FOOTPRINT_FIELDS = (
     ("target", "C", 48, 0),
     ("start_utc", "C", 32, 0),    # acquisition start, ISO 8601
     ("level", "C", 8, 0),
-    ("product", "C", 24, 0),      # e.g. L1D, L2A.RRS.ocsmart, L2B.BGC.ocsmart
+    ("product", "C", 24, 0),      # e.g. L1C, L2A.RRS.ocsmart, L2B.BGC.ocsmart
     ("georef", "C", 12, 0),       # indirect (GCP-corrected), direct, unknown
     ("calib", "C", 80, 0),        # radiometric calibration file
     ("ac_method", "C", 24, 0),
@@ -93,7 +93,7 @@ def footprint(product, mask=None, step: int = 10, block: int = 8):
     Parameters
     ----------
     product : hypso.Product or path
-        Any georeferenced product (L1C and later), in sensor geometry.
+        Any georeferenced product (L1B after georeferencing, L1C, L2A, L2B), in sensor geometry.
     mask : array_like of bool or "data", optional
         Outline only these pixels (lines x samples) instead of the whole
         swath; ``"data"`` for pixels with data (any finite band of the cube,
@@ -176,7 +176,7 @@ def _data_mask(product) -> np.ndarray:
 
 
 def _product_label(product) -> str:
-    """e.g. L1D, L2A.RRS.ocsmart, L2B.BGC.ocsmart (the file name's product fields)."""
+    """e.g. L1C, L2A.RRS.ocsmart, L2B.BGC.ocsmart (the file name's product fields)."""
     name = product.filename()
     stem = name[:-3] if name.endswith(".nc") else name
     parts = stem.split(".")
@@ -250,7 +250,7 @@ def write_footprints(sources, path, mask=None, step: int = 10, block: int = 8) -
     sources : hypso.Product, path, (polygon, attributes) pair, or a list of them
         Products in sensor geometry; paths are opened (all their bands are
         read, so prefer the smallest file of a capture, e.g. the L2B.BGC or
-        the L1D opened with a few bands); pairs from :func:`footprint_record`
+        the L1C opened with a few bands); pairs from :func:`footprint_record`
         are written as they are (for large batches: no product kept open).
     path : str or path
         ``*.shp`` (writes .shp, .shx, .dbf, .prj and .cpg; needs pyshp) or
@@ -355,7 +355,7 @@ def rgb_image(product, stretch=None, wavelengths=RGB_WAVELENGTHS, per_channel: b
     Parameters
     ----------
     product : hypso.Product or path
-        A product with a cube (L1B-L1D, L2A); a path is opened with only the
+        A product with a cube (L1B, L1C, L2A); a path is opened with only the
         three bands.
     stretch : tuple of float, optional
         Percentiles over the pixels with data that map to 0 and 1 (with one

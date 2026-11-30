@@ -5,9 +5,8 @@ reflectance, and writes CF-compliant NetCDF files that open in ESA SNAP.
 
 Product levels:
 - L1A: raw data (digital numbers)
-- L1B: top-of-atmosphere radiance
-- L1C: top-of-atmosphere radiance with georeferencing
-- L1D: top-of-atmosphere reflectance with georeferencing
+- L1B: top-of-atmosphere radiance, with georeferencing unless left out
+- L1C: top-of-atmosphere reflectance with georeferencing
 - L2A: atmospherically corrected reflectance (MACHI by default; dark pixel subtraction, Polymer, ACOLITE or OC-SMART)
 
 ## Quick start
@@ -15,13 +14,13 @@ Product levels:
 import hypso
 
 l1a = hypso.open("aeronetvenice_2025-06-12T09-58-02Z-l1a.nc")   # any level, any HYPSO file layout
-l1d = (l1a.calibrate()                                          # abs / V3.1 by default
+l1c = (l1a.calibrate()                                          # abs / V3.1 by default
           .georeference(latitudes="latitudes_indirectgeoref.dat",
                         longitudes="longitudes_indirectgeoref.dat")
           .toa_reflectance())
-l1d.write()          # HYPSO2_HSI.20250612T095802.aeronetvenice.L1D.nc
+l1c.write()          # HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.nc
 
-l2a = l1d.correct_atmosphere()                                  # MACHI; or "polymer", config="ac_tools.yaml"
+l2a = l1c.correct_atmosphere()                                  # MACHI; or "ocsmart", config="ac_tools.yaml"
 l2a.spectrum(latitude=45.314, longitude=12.508)                 # spectrum at a location
 ```
 Every step returns a new product and records itself in the file (`metadata/processing`, `history`).

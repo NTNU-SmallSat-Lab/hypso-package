@@ -1,4 +1,4 @@
-"""L1C or L1D to L2A: atmospheric correction.
+"""L1C to L2A: atmospheric correction.
 
 :func:`correct_atmosphere` returns an L2A tree: the method's product cube on
 the input's bands, its 2D products and flags, the input's geometry,
@@ -9,21 +9,21 @@ Methods:
 
 - "machi" (default): MACHI, Minimal Atmospheric Compensation for Hyperspectral
   Imagers (hypso.ac.machi, vendored from NTNU SmallSat Lab), in-process on the
-  L1D cube: one scattering and one transmission spectrum for the whole image,
+  L1C cube: one scattering and one transmission spectrum for the whole image,
   fitted so corrected spectra are smooth; surface reflectance ``rhos``.
-- "dps": dark pixel subtraction, in-process on the L1D cube; surface
+- "dps": dark pixel subtraction, in-process on the L1C cube; surface
   reflectance ``rhos``.
 - "polymer": Polymer in a subprocess (hypso.ac.adapters._polymer_driver),
-  from L1C (default) or L1D; Polymer's water reflectance divided by pi, Rrs.
+  from L1B (not ported yet); Polymer's water reflectance divided by pi, Rrs.
   Installation and settings come from the AC
   tool configuration (hypso.ac.config).
 - "acolite": ACOLITE in a subprocess (hypso.ac.adapters._acolite_driver),
-  from L1C (default) or L1D; output="l2w" (Rrs, default) or "l2r" (rhos).
+  from L1B (not ported yet); output="l2w" (Rrs, default) or "l2r" (rhos).
   EARTHDATA credentials (for ancillary data) are read from the
   HYPSO_ACOLITE_EARTHDATA_USERNAME/_PASSWORD environment variables, never
   from the configuration file.
 - "ocsmart": OC-SMART (`python OCSMART.py` in its installation directory),
-  from L1D; Rrs. OC-SMART reads its paths from a shared OCSMART_Input.txt
+  from L1C; Rrs. OC-SMART reads its paths from a shared OCSMART_Input.txt
   in that directory: the file is written and restored under the same lock
   hypso-processing-pipeline uses (.OCSMART_Input.lock), so concurrent runs
   on one installation wait for each other.
@@ -58,7 +58,11 @@ from hypso.masks.flags import FLAGS_NAME, apply_flags, decode_flags, encode_flag
 
 logger = logging.getLogger(__name__)
 
-_INPUT_LEVELS = {"machi": ("L1D",), "dps": ("L1D",), "polymer": ("L1C", "L1D"), "acolite": ("L1C", "L1D"), "ocsmart": ("L1D",)}
+_INPUT_LEVELS = {"machi": ("L1C",), "dps": ("L1C",), "ocsmart": ("L1C",),
+                 "polymer": ("L1B",), "acolite": ("L1B",)}
+#: Tools whose HYPSO readers do not know the levels of format 3.0 yet (ACOLITE's
+#: takes an L1C for radiance); refused until they are ported.
+_NOT_PORTED = ("polymer", "acolite")
 
 
 def _input_cube(tree: xr.DataTree, masked: bool, mask_flags) -> xr.DataArray:
@@ -300,7 +304,7 @@ def _stage_input(tree: xr.DataTree, masked: bool, mask_flags, work_dir: Path, ad
                 and any(name.startswith("Band_") for name in staged["metadata/srf"].dataset.data_vars))
     if add_srfs and not has_srfs:
         # Polymer reads per-band SRFs from metadata/srf (its srf_getter); an
-        # L1C straight from georeferencing has none yet.
+        # L1B has none.
         staged["metadata/srf"] = xr.DataTree(srf_node(staged))
     work_dir.mkdir(parents=True, exist_ok=True)
     path = work_dir / (name or Product(staged).filename())
@@ -572,8 +576,8 @@ def _ocsmart(tree, masked, mask_flags, work_dir, config=None, **options):
     # ocean mask (lakes are land). So masked input carries only the chosen flags, and unmasked input
     # none (OC-SMART's own mask, as for v2.6.3, which ignores pixel_flags).
     _stage_input(_ocsmart_flags(tree, masked, mask_flags), masked, mask_flags, staging_dir, add_srfs=False,
-                 name=f"{prefix}_{capture_id}-l1d.nc")
-    output_file = output_dir / f"{prefix}_{capture_id}-l1d_L2_OCSMART.h5"
+                 name=f"{prefix}_{capture_id}-l1c.nc")
+    output_file = output_dir / f"{prefix}_{capture_id}-l1c_L2_OCSMART.h5"
 
     input_txt = install_dir / "OCSMART_Input.txt"
     lines = []
@@ -625,7 +629,7 @@ def _ocsmart(tree, masked, mask_flags, work_dir, config=None, **options):
     variables.update(band_products)
 
     parameters = {"masked": masked, "mask_flags": list(mask_flags) if mask_flags else "all" if masked else "",
-                  "input_level": "L1D", "bands_returned": n_bands, "output_file": output_file.name}
+                  "input_level": "L1C", "bands_returned": n_bands, "output_file": output_file.name}
     settings = {"l2_prod": l2_prod, "solz_limit": solz_limit, "senz_limit": senz_limit}
     commit, dirty = _git_identity(install_dir)
     ac = ac_attrs("ocsmart", version=_ocsmart_version(install_dir), git_commit=commit, git_dirty=dirty,
@@ -690,7 +694,7 @@ def _capture_id(tree: xr.DataTree) -> str:
     from hypso.io.naming import product_name as make_name
     from .capture import acquisition_time
     time = datetime.fromisoformat(acquisition_time(tree.attrs))
-    return make_name(tree.attrs.get("sat_id"), time, tree.attrs.get("location_description"), "L1D").capture_id
+    return make_name(tree.attrs.get("sat_id"), time, tree.attrs.get("location_description"), "L1C").capture_id
 
 
 _METHODS = {"machi": _machi, "dps": _dps, "polymer": _polymer, "acolite": _acolite, "ocsmart": _ocsmart}
@@ -699,14 +703,15 @@ _EXTERNAL = {"polymer", "acolite", "ocsmart"}
 
 def correct_atmosphere(tree: xr.DataTree, method: str = "machi", masked: bool = False, mask_flags=None,
                        work_dir=None, config=None, **options) -> xr.DataTree:
-    """Atmospheric correction of an L1C or L1D tree.
+    """Atmospheric correction of an L1C tree.
 
     Parameters
     ----------
     tree : xarray.DataTree
-        L1C or L1D product tree in sensor geometry (not regridded).
+        L1C product tree in sensor geometry (not regridded).
     method : {"machi", "dps", "polymer", "acolite", "ocsmart"}, default "machi"
-        See the module description.
+        See the module description. polymer and acolite are not ported to the
+        current levels yet and raise NotImplementedError.
     masked : bool, default False
         Give the method NaN where ``pixel_flags`` are set (all flags, or only
         ``mask_flags``). The input product itself stays unmasked.
@@ -736,6 +741,9 @@ def correct_atmosphere(tree: xr.DataTree, method: str = "machi", masked: bool = 
     """
     if method not in _METHODS:
         raise ValueError(f"unknown method {method!r}; available: {sorted(_METHODS)}")
+    if method in _NOT_PORTED:
+        raise NotImplementedError(f"{method} is not yet ported to the new levels (L1B radiance, L1C reflectance); "
+                                  f"available: {sorted(set(_METHODS) - set(_NOT_PORTED))}")
     level = tree.attrs.get("processing_level")
     if level not in _INPUT_LEVELS[method]:
         raise ValueError(f"{method} needs an {' or '.join(_INPUT_LEVELS[method])} product, got {level}")

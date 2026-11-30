@@ -54,7 +54,7 @@ def test_flags_survive_write_and_read(tmp_path):
          "longitude": (("lines", "samples"), np.full(SHAPE, 12, np.float32))},
         coords={"wavelength": ("bands", [400.0, 500.0]), "radiation_wavelength": ("bands", [400.04, 500.27]),
                 "fwhm": ("bands", [5.46, 5.46])},
-        attrs={"processing_level": "L1D"})
+        attrs={"processing_level": "L1C"})
     root[FLAGS_NAME] = encode_flags({"land": LAND, "cloud": CLOUD}, descriptions={"land": "Land mask"})
     path = tmp_path / "a.nc"
     write_product(xr.DataTree(root), path)

@@ -1,6 +1,6 @@
-"""L1C to L1D: top-of-atmosphere radiance to reflectance.
+"""L1B to L1C: top-of-atmosphere radiance to reflectance.
 
-The L1D tree also carries ``metadata/srf`` (per-band spectral response
+The L1C tree also carries ``metadata/srf`` (per-band spectral response
 functions, solar irradiance and Earth-Sun distance, from
 :func:`hypso.srf.srf_dataset`) for readers that convert radiance
 themselves, such as Polymer. The spectral response and solar spectra are in
@@ -9,7 +9,7 @@ themselves, such as Polymer. The spectral response and solar spectra are in
 import numpy as np
 import xarray as xr
 
-from hypso.io.product import BAND_INDEX, band_indices, product_name
+from hypso.io.product import BAND_INDEX, band_indices, is_georeferenced, product_name
 from hypso.io.provenance import add_step
 from hypso.srf import compute_spectral_response, earth_sun_distance, srf_dataset
 
@@ -50,7 +50,7 @@ def spectral_response(tree: xr.DataTree, ssi_source: str = "tsis", use_unbinned:
     """The :class:`~hypso.srf.SpectralResponse` of a calibrated tree's bands.
 
     Spectral response functions, solar irradiance and effective FWHM: what
-    L1D reflectance and ``metadata/srf`` use.
+    L1C reflectance and ``metadata/srf`` use.
     """
     params = capture_params(tree)
     if use_unbinned:
@@ -80,14 +80,14 @@ def _sr_indices(tree: xr.DataTree, use_unbinned: bool) -> np.ndarray:
     return band_indices(cube) if use_unbinned else np.arange(cube.sizes["bands"])
 
 
-def l1c_to_l1d(tree: xr.DataTree, use_direct_georef: bool = False, ssi_source: str = "tsis",
+def l1b_to_l1c(tree: xr.DataTree, use_direct_georef: bool = False, ssi_source: str = "tsis",
                use_unbinned: bool = True) -> xr.DataTree:
-    """Top-of-atmosphere reflectance ``rhot`` from an L1C tree.
+    """Top-of-atmosphere reflectance ``rhot`` from a georeferenced L1B tree.
 
     Parameters
     ----------
     tree : xarray.DataTree
-        L1C product tree (sensor geometry or gridded).
+        Georeferenced L1B product tree (sensor geometry or gridded).
     use_direct_georef : bool, default False
         Use ``solar_zenith_direct`` instead of ``solar_zenith``, when present.
     ssi_source : {"tsis", "thuillier"}, default "tsis"
@@ -99,10 +99,12 @@ def l1c_to_l1d(tree: xr.DataTree, use_direct_georef: bool = False, ssi_source: s
     Returns
     -------
     xarray.DataTree
-        L1D tree with ``metadata/srf``.
+        L1C tree with ``metadata/srf``.
     """
-    if tree.attrs.get("processing_level") != "L1C":
-        raise ValueError(f"l1c_to_l1d needs an L1C tree, got {tree.attrs.get('processing_level')}")
+    if tree.attrs.get("processing_level") != "L1B":
+        raise ValueError(f"l1b_to_l1c needs an L1B tree, got {tree.attrs.get('processing_level')}")
+    if not is_georeferenced(tree):
+        raise ValueError("TOA reflectance needs a georeferenced L1B (the solar zenith angle): run georeference() first")
     params = capture_params(tree)
     root = tree.to_dataset(inherit=False)
     radiance = root[product_name(tree)]
@@ -119,14 +121,15 @@ def l1c_to_l1d(tree: xr.DataTree, use_direct_georef: bool = False, ssi_source: s
         "wavelength": ("bands", np.around(wavelengths, 1)),
         "radiation_wavelength": ("bands", wavelengths),
         "fwhm": ("bands", fwhm)})
-    out.attrs["processing_level"] = "L1D"
+    out.attrs["processing_level"] = "L1C"
+    out.attrs.pop("georeferenced", None)        # an L1B file attribute
 
     result = tree.copy()
     result.dataset = out
     result["metadata/srf"] = xr.DataTree(srf_dataset(sr, wavelengths, fwhm, params.iso_time, band_indices=indices))
     source = tree.encoding.get("source")
     result.encoding.pop("source", None)
-    add_step(result, "l1d", input_file=source or "L1C (in memory)",
+    add_step(result, "l1c", input_file=source or "L1B (in memory)",
              parameters={"ssi_source": ssi_source, "srf_grid": sr.grid, "bin_factor": int(sr.bin_factor),
                          "use_unbinned": use_unbinned, "solar_zenith": zenith_name,
                          "earth_sun_distance_au": earth_sun_distance(params.iso_time)})

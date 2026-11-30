@@ -13,10 +13,10 @@ from hypso.processing.l2b import split_intermediates
 
 
 @pytest.fixture(scope="module")
-def l2a(l1d):
+def l2a(l1c):
     """A DPS L2A with two synthetic intermediates (as _l2a_tree attaches them)
     and a synthetic tool chlorophyll (which goes to an L2B file)."""
-    product = l1d.correct_atmosphere("dps")
+    product = l1c.correct_atmosphere("dps")
     tree = product.tree
     shape = product.shape
     lt = np.linspace(0.01, 0.05, shape[0] * shape[1], dtype=np.float32).reshape(shape)

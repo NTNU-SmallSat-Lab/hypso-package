@@ -419,6 +419,20 @@ TOA/SRF consolidation, per-tool AC config, masks as flags, provenance, naming.
 
 ## Status log (most recent at top)
 
+- **2026-11-30 (×112): three L1 levels (branch `l1-levels`, product format 3.0)**. User: L1B and L1C were the
+  same radiance, with and without geometry, so they are one level now: **L1B** = `Lt`, with geometry after
+  `georeference()`; **L1C** = `rhot` (was L1D). No compatibility with older files.
+  - `calibrate()` and `georeference()` stay separate. An L1B without geometry is allowed (radiance without the
+    cost of georeferencing): `write()` and `to("L1B", georeference=False)` log a warning; `toa_reflectance`,
+    `regrid` and `window` refuse it. `Product.is_georeferenced`, file attribute `georeferenced`.
+    `georeference()` on a georeferenced L1B replaces the geometry (no `*_direct` left over).
+  - Tree functions: `l1b_to_l1c` (the old one) -> `georeference_l1b`, `l1c_to_l1d` -> `l1b_to_l1c` (new meaning).
+    Provenance steps `l1b`, `georeference`, `l1c`.
+  - `read_product` refuses the old levels (L1D; an L1C with `Lt`); names with L1D do not parse. Satpy readers
+    `hypso_l1b` and `hypso_l1c`; `hypso_l1d` removed. Tests open production files with `open_old_levels`.
+  - MACHI, DPS and OC-SMART take L1C. POLYMER and ACOLITE raise NotImplementedError until ported (the ACOLITE
+    fork reads an L1C as radiance and refuses L1B; the eoread fork reads `Lt_*`). Their adapter code stays tested.
+
 - **2026-11-27 (×111): AC version, commit and uncommitted changes in the file's global attributes**
   (user: "when ac is processing I want to add AC version and git commit if available to file provenance").
   The tool runs already recorded version and commit in `metadata/processing/l2a_<method>`; now also:

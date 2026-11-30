@@ -11,12 +11,12 @@ Steps: calibrate (``--release``) -> georeference (indirect when the
 ground processing's GCP-corrected coordinates exist, else direct) -> TOA
 reflectance -> masks (land and cloud from the ground processing's
 classification, saturated pixels from the L1A counts) -> atmospheric
-correction of the water pixels (``--method``) -> files. With ``--l1d-only``
-it stops after writing the L1D.
+correction of the water pixels (``--method``) -> files. With ``--l1c-only``
+it stops after writing the L1C.
 
 Output, in ``--out/<capture>/``::
 
-    <SAT>_HSI.<time>.<target>.L1D.nc
+    <SAT>_HSI.<time>.<target>.L1C.nc
     <SAT>_HSI.<time>.<target>.L2A.RRS.<method>.nc       (Rrs; OC-SMART: also aod)
     <SAT>_HSI.<time>.<target>.L2B.BGC.<method>.nc       (the tool's chlorophyll-a, suspended matter)
     <SAT>_HSI.<time>.<target>.L2B.IOP.<method>.nc       (the tool's IOPs: OC-SMART's aph, adg, apg, bbp, bp)
@@ -139,7 +139,7 @@ def saturated_mask(l1a) -> np.ndarray:
 
 
 def process(name: str, capture_dir: Path, out_dir: Path, method: str, release: str, coeff_type: str,
-            ac_config, l1d_only: bool = False, masked: bool = True) -> None:
+            ac_config, l1c_only: bool = False, masked: bool = True) -> None:
     temp = capture_dir / "processing-temp"
     t0 = time.time()
 
@@ -150,29 +150,29 @@ def process(name: str, capture_dir: Path, out_dir: Path, method: str, release: s
     l1b = l1a.calibrate(coeff_type, version=release)
     lats, lons = temp / "latitudes_indirectgeoref.dat", temp / "longitudes_indirectgeoref.dat"
     if lats.is_file() and lons.is_file():
-        l1c = l1b.georeference(latitudes=lats, longitudes=lons, direct=False)
+        l1b = l1b.georeference(latitudes=lats, longitudes=lons, direct=False)
         logger.info("indirect georeferencing (ground processing's GCP-corrected coordinates)")
     else:
-        l1c = l1b.georeference()
+        l1b = l1b.georeference()
         logger.warning("no indirect georeferencing in %s: using direct georeferencing (can be km off)", temp)
-    l1d = l1c.toa_reflectance()
+    l1c = l1b.toa_reflectance()
 
     masks = {"saturated": saturated}
     labels = temp / "sea-land-cloud.labels"
     if labels.is_file():
-        classes = sea_land_cloud_masks(labels, l1d.shape)
+        classes = sea_land_cloud_masks(labels, l1c.shape)
         masks.update(land=classes["land"], cloud=classes["cloud"])
     else:
         logger.warning("no sea/land/cloud labels in %s: only saturated pixels are masked", temp)
-    l1d = l1d.with_masks(descriptions={"saturated": f"a band at >= {SATURATION_FRACTION:.0%} of full scale"},
+    l1c = l1c.with_masks(descriptions={"saturated": f"a band at >= {SATURATION_FRACTION:.0%} of full scale"},
                          **masks)
     water = ~np.logical_or.reduce(list(masks.values()))
     logger.info("pixels: %s; left for AC: %d (%.1f%%)",
                 ", ".join(f"{k} {int(v.sum())}" for k, v in masks.items()), water.sum(), 100 * water.mean())
     out_dir.mkdir(parents=True, exist_ok=True)
-    logger.info("wrote %s", l1d.write(out_dir=out_dir).name)
-    if l1d_only:
-        logger.info("done (L1D only) in %.0f s: %s", time.time() - t0, out_dir)
+    logger.info("wrote %s", l1c.write(out_dir=out_dir).name)
+    if l1c_only:
+        logger.info("done (L1C only) in %.0f s: %s", time.time() - t0, out_dir)
         return
     if masked and not water.any():
         raise SystemExit("no unmasked pixels to correct")
@@ -182,7 +182,7 @@ def process(name: str, capture_dir: Path, out_dir: Path, method: str, release: s
         raise SystemExit(f"OC-SMART cannot use a path containing '.': {work_dir.absolute()} (choose another --out)")
     if not masked:
         logger.info("unmasked: every pixel goes to %s (the masks stay in pixel_flags)", method)
-    l2a = l1d.correct_atmosphere(method, masked=masked, config=ac_config, work_dir=work_dir)
+    l2a = l1c.correct_atmosphere(method, masked=masked, config=ac_config, work_dir=work_dir)
     path = l2a.write(out_dir=out_dir)
     aux = l2a.intermediates()
     logger.info("wrote %s, its L2B files (%s) and %s", path.name, ", ".join(sorted(l2a.tool_products())) or "none",
@@ -224,8 +224,8 @@ def main(argv=None):
     parser.add_argument("--coeff-type", default="abs", help="radiometric variant (default abs)")
     parser.add_argument("--ac-config", default=None,
                         help="AC tool configuration YAML (default: $HYPSO_AC_CONFIG)")
-    parser.add_argument("--l1d-only", action="store_true",
-                        help="stop after the L1D (TOA reflectance with masks); no atmospheric correction")
+    parser.add_argument("--l1c-only", action="store_true",
+                        help="stop after the L1C (TOA reflectance with masks); no atmospheric correction")
     parser.add_argument("--unmasked", action="store_true",
                         help="give the AC tool every pixel, not only the unmasked ones (the masks are still "
                              "written as pixel_flags in the outputs); OC-SMART's input then has no "
@@ -252,7 +252,7 @@ def main(argv=None):
             out_dir = Path(args.out).expanduser() / name
             capture_dir = fetch_capture(source, out_dir / "input")
             process(name, capture_dir, out_dir, args.method, args.release, args.coeff_type, args.ac_config,
-                    l1d_only=args.l1d_only, masked=not args.unmasked)
+                    l1c_only=args.l1c_only, masked=not args.unmasked)
         except KeyboardInterrupt:
             raise
         except BaseException as error:   # includes SystemExit from a capture with nothing to correct

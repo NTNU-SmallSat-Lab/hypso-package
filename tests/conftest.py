@@ -59,7 +59,7 @@ requires_real_capture = pytest.mark.skipif(
 
 @pytest.fixture(scope="session")
 def products():
-    """The reference capture through the public API, L1A -> L1D - the same
+    """The reference capture through the public API, L1A -> L1C - the same
     chain tests/baseline/capture_baseline.py recorded baseline.json with
     (coeff_type moved / version V2 = the pre-V3 "moved" set, the same
     precomputed indirect-georeferencing lat/lon files). Built once per
@@ -69,15 +69,20 @@ def products():
     import hypso
 
     l1a = hypso.open(L1A_PATH)
-    l1b = l1a.calibrate(COEFF_TYPE, version=COEFF_VERSION)
-    l1c = l1b.georeference(latitudes=LATS_PATH, longitudes=LONS_PATH, direct=False)
-    l1d = l1c.toa_reflectance()
-    return {"l1a": l1a, "l1b": l1b, "l1c": l1c, "l1d": l1d}
+    l1b_raw = l1a.calibrate(COEFF_TYPE, version=COEFF_VERSION)
+    l1b = l1b_raw.georeference(latitudes=LATS_PATH, longitudes=LONS_PATH, direct=False)
+    l1c = l1b.toa_reflectance()
+    return {"l1a": l1a, "l1b_raw": l1b_raw, "l1b": l1b, "l1c": l1c}
 
 
 @pytest.fixture(scope="session")
 def l1a(products):
     return products["l1a"]
+
+
+@pytest.fixture(scope="session")
+def l1b_raw(products):
+    return products["l1b_raw"]
 
 
 @pytest.fixture(scope="session")
@@ -91,18 +96,27 @@ def l1c(products):
 
 
 @pytest.fixture(scope="session")
-def l1d(products):
-    return products["l1d"]
-
-
-@pytest.fixture(scope="session")
 def written_nc_files(products, tmp_path_factory):
     """One file per level written by Product.write (L1A converted from the
-    ground-station file, L1B-L1D, and a DPS L2A), for format assertions."""
+    ground-station file, an L1B without and one with geometry, L1C, and a DPS L2A), for format assertions."""
     out_dir = tmp_path_factory.mktemp("nc_out")
-    files = {level: product.write(out_dir=out_dir) for level, product in products.items()}
-    files["l2a"] = products["l1d"].correct_atmosphere("dps").write(out_dir=out_dir)
+    files = {level: product.write(out_dir=out_dir, label="radiance" if level == "l1b_raw" else None)
+             for level, product in products.items()}
+    files["l2a"] = products["l1c"].correct_atmosphere("dps").write(out_dir=out_dir)
     return files
+
+
+def open_old_levels(path, **selection):
+    """A production file with the levels from before format 3.0 (L1C georeferenced radiance, L1D
+    reflectance; refused by hypso.open), as the Product of the level that holds the same now."""
+    from unittest import mock
+    import hypso
+    from hypso.io.product import read_product
+    with mock.patch("hypso.io.product._check_level"):
+        tree = read_product(path, **selection)
+    tree.attrs["processing_level"] = {"L1C": "L1B", "L1D": "L1C"}.get(tree.attrs["processing_level"],
+                                                                      tree.attrs["processing_level"])
+    return hypso.Product(tree)
 
 
 @contextlib.contextmanager

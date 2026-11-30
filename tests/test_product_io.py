@@ -72,7 +72,7 @@ def assert_same_file(path_a, path_b, ignore_attrs=WRITE_TIME_ATTRS, ignore_group
             assert all(_same(x[k], y[k]) for k in x), (g, [k for k in x if not _same(x[k], y[k])])
 
 
-def _tree(prefix="Lt", level="L1C", dtype=np.float32, geometry=True):
+def _tree(prefix="Lt", level="L1B", dtype=np.float32, geometry=True):
     rng = np.random.default_rng(0)
     cube = (rng.random((LINES, SAMPLES, BANDS)) * 1000).astype(dtype)
     root = xr.Dataset(
@@ -113,7 +113,7 @@ def test_written_layout(tmp_path):
         assert "_FillValue" not in var.ncattrs()
         assert var.filters()["zlib"] and var.chunking() == [LINES, SAMPLES]
         assert f["latitude"].units == "degrees_north" and "crs_wgs84" in f.variables
-        assert f.Conventions.startswith("CF-") and f.processing_level == "L1C"
+        assert f.Conventions.startswith("CF-") and f.processing_level == "L1B"
         assert set(f.groups) == {"metadata"}
 
 
@@ -148,7 +148,7 @@ def _write_legacy(path, ground_station_l1a=False):
             dn = products.createVariable("dn", "u2", ("lines", "samples", "bands"))
             dn[:] = rng.integers(0, 4000, (LINES, SAMPLES, BANDS))
             return
-        f.processing_level = "L1D"
+        f.processing_level = "L1C"
         for band, wave in enumerate(np.around(WAVELENGTHS, 1)):
             var = products.createVariable(f"rhot_{int(wave)}", "f4", ("lines", "samples"))
             var[:] = rng.random((LINES, SAMPLES))
@@ -178,6 +178,16 @@ def test_legacy_grouped_file_is_normalised(tmp_path):
         assert f["rhot_400"].units == "1" and "wave" not in f["rhot_400"].ncattrs()
         assert f["rhot_400"].coordinates == "latitude longitude"
         assert set(f["metadata/gcp"].variables) == {"gcp_latitude"}
+
+
+@pytest.mark.parametrize("level, prefix", [("L1C", "Lt"), ("L1D", "rhot"), ("L1B", "rhot")])
+def test_levels_from_before_format_3_are_refused(tmp_path, level, prefix):
+    path = tmp_path / "a.nc"
+    write_product(_tree(level={"Lt": "L1B", "rhot": "L1C"}[prefix], prefix=prefix), path)
+    with nc.Dataset(path, "a") as f:
+        f.processing_level = level
+    with pytest.raises(ValueError, match="before format 3.0"):
+        read_product(path)
 
 
 def test_format_1_l2_level_is_read_as_l2a(tmp_path):
@@ -223,7 +233,7 @@ def test_add_step_records_lineage(tmp_path):
     tree = _tree()
     provenance.add_step(tree, "l1b", input_file="/data/x.L1A.nc", parameters={"coeff_type": "moved",
                                                                               "masks": ["land"], "binned": True})
-    provenance.add_step(tree, "l2a_acolite", input_file="x.L1C.nc",
+    provenance.add_step(tree, "l2a_acolite", input_file="x.L1B.nc",
                         ac=provenance.ac_attrs("acolite", "20250114.0",
                                                settings_effective={"dsf_wave_range": "450,800",
                                                                    "EARTHDATA_u": "me", "EARTHDATA_p": "secret"},
@@ -271,7 +281,7 @@ def test_convert_product_names_and_records(tmp_path):
 # --- real capture: written products survive read + write unchanged ---
 
 @requires_real_capture
-@pytest.mark.parametrize("level", ["l1a", "l1b", "l1c", "l1d", "l2a"])
+@pytest.mark.parametrize("level", ["l1a", "l1b_raw", "l1b", "l1c", "l2a"])
 def test_real_files_round_trip(written_nc_files, tmp_path, level):
     # lossless rewrites: this checks the format, not the band quantization
     out = tmp_path / f"rt-{level}.nc"

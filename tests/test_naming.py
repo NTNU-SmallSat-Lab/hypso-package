@@ -11,9 +11,9 @@ T = datetime(2025, 6, 12, 9, 58, 2)
 
 @pytest.mark.parametrize("level, quantity, ac, label, expected", [
     ("L1A", None, None, None, "HYPSO2_HSI.20250612T095802.aeronetvenice.L1A.nc"),
-    ("L1D", None, None, None, "HYPSO2_HSI.20250612T095802.aeronetvenice.L1D.nc"),
+    ("L1C", None, None, None, "HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.nc"),
     ("L2A", "RRS", "polymer", None, "HYPSO2_HSI.20250612T095802.aeronetvenice.L2A.RRS.polymer.nc"),
-    ("L1D", None, None, "adjusted", "HYPSO2_HSI.20250612T095802.aeronetvenice.L1D.adjusted.nc"),
+    ("L1C", None, None, "adjusted", "HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.adjusted.nc"),
     ("L2A", "RHOS", "acolite", "adjusted", "HYPSO2_HSI.20250612T095802.aeronetvenice.L2A.RHOS.acolite.adjusted.nc"),
 ])
 def test_compose_and_parse(level, quantity, ac, label, expected):
@@ -31,7 +31,7 @@ def test_aware_time_is_converted_to_utc():
 
 
 def test_sorts_by_satellite_then_time():
-    names = [product_name(s, t, tgt, "L1D").filename() for s, t, tgt in (
+    names = [product_name(s, t, tgt, "L1C").filename() for s, t, tgt in (
         ("HYPSO-2", datetime(2025, 1, 2), "zeebrugge"),
         ("HYPSO-1", datetime(2025, 6, 1), "aeronetvenice"),
         ("HYPSO-2", datetime(2024, 12, 31), "annapolis"),
@@ -44,9 +44,10 @@ def test_sorts_by_satellite_then_time():
     dict(level="L2A"),                      # L2A without AC
     dict(level="L2A", ac="polymer"),        # L2A without quantity
     dict(level="L2A", ac="polymer", quantity="CHL"),   # unknown quantity
-    dict(level="L1D", ac="polymer"),        # AC on a non-L2A level
-    dict(level="L1D", label="bad.label"),   # '.' inside a field
-    dict(level="L1D", target="venice lagoon"),
+    dict(level="L1D"),                      # no such level since format 3.0
+    dict(level="L1C", ac="polymer"),        # AC on a non-L2A level
+    dict(level="L1C", label="bad.label"),   # '.' inside a field
+    dict(level="L1C", target="venice lagoon"),
 ])
 def test_invalid_names_rejected(kwargs):
     fields = dict(sat_id="HYPSO-2", time=T, target="aeronetvenice")
@@ -66,21 +67,24 @@ def test_legacy_names_still_parse(legacy, level, ac, legacy_label):
     assert (parsed.level, parsed.ac, parsed.legacy_label) == (level, ac, legacy_label)
     assert parsed.capture_id == "aeronetvenice_2025-06-12T09-58-02Z"
     # A legacy name converts to the current style once sat_id is known.
-    current = replace(parsed, sat_id="HYPSO-2").with_level(level, ac, "RHOS" if ac else None)
+    # A legacy L1D (reflectance) is today's L1C.
+    current = replace(parsed, sat_id="HYPSO-2").with_level("L1C" if level == "L1D" else level, ac,
+                                                           "RHOS" if ac else None)
     assert current.filename().startswith("HYPSO2_HSI.20250612T095802.aeronetvenice.")
 
 
 def test_unrelated_names_rejected():
-    for name in ("HYPSO2_HSI.notatime.aeronetvenice.L1D.nc", "readme.txt", "HYPSO-2_moved_srf.nc"):
+    for name in ("HYPSO2_HSI.notatime.aeronetvenice.L1C.nc", "HYPSO2_HSI.20250612T095802.aeronetvenice.L1D.nc",
+                 "readme.txt", "HYPSO-2_moved_srf.nc"):
         with pytest.raises(ValueError):
             parse_product_name(name)
 
 
 @pytest.mark.parametrize("level, ac, grid, label, expected", [
-    ("L1D", None, "utm33n_876m", None, "HYPSO2_HSI.20250612T095802.aeronetvenice.L1D.utm33n_876m.nc"),
+    ("L1C", None, "utm33n_876m", None, "HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.utm33n_876m.nc"),
     ("L2A", "polymer", "epsg4326_0p0079deg", "test",
      "HYPSO2_HSI.20250612T095802.aeronetvenice.L2A.RRS.polymer.epsg4326_0p0079deg.test.nc"),
-    ("L1C", None, "custom_30x40m", None, "HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.custom_30x40m.nc"),
+    ("L1B", None, "custom_30x40m", None, "HYPSO2_HSI.20250612T095802.aeronetvenice.L1B.custom_30x40m.nc"),
 ])
 def test_grid_field(level, ac, grid, label, expected):
     name = product_name("HYPSO-2", T, "aeronetvenice", level, ac=ac, grid=grid, label=label,
@@ -91,9 +95,9 @@ def test_grid_field(level, ac, grid, label, expected):
 
 def test_grid_field_errors():
     with pytest.raises(ValueError, match="invalid grid"):
-        product_name("HYPSO-2", T, "aeronetvenice", "L1D", grid="utm33n").filename()
+        product_name("HYPSO-2", T, "aeronetvenice", "L1C", grid="utm33n").filename()
     with pytest.raises(ValueError, match="read back as a grid"):
-        product_name("HYPSO-2", T, "aeronetvenice", "L1D", label="utm33n_30m").filename()
+        product_name("HYPSO-2", T, "aeronetvenice", "L1C", label="utm33n_30m").filename()
 
 
 def test_instrument_field():
@@ -102,12 +106,12 @@ def test_instrument_field():
     assert INSTRUMENTS["HSI"] == "Hyperspectral Imager"
     assert platform_token("HYPSO-2") == "HYPSO2_HSI"
     assert parse_platform_token("HYPSO1_HSI") == ("HYPSO-1", "HSI")
-    name = parse_product_name("HYPSO2_HSI.20250612T095802.aeronetvenice.L1D.nc")
+    name = parse_product_name("HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.nc")
     assert (name.sat_id, name.instrument) == ("HYPSO-2", "HSI")
     with pytest.raises(ValueError, match="unknown instrument"):
-        product_name("HYPSO-2", T, "aeronetvenice", "L1D", instrument="XYZ").filename()
+        product_name("HYPSO-2", T, "aeronetvenice", "L1C", instrument="XYZ").filename()
     with pytest.raises(ValueError, match="not a HYPSO product file name"):
-        parse_product_name("HYPSO2_XYZ.20250612T095802.aeronetvenice.L1D.nc")   # unknown instrument
+        parse_product_name("HYPSO2_XYZ.20250612T095802.aeronetvenice.L1C.nc")   # unknown instrument
 
 
 def test_l2a_quantity_field():

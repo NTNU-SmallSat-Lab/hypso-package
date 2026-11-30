@@ -7,7 +7,7 @@ takes)::
     /                     root Dataset
         <prefix>          product cube, dims (lines, samples, bands), or
                           (y, x, bands) on a map grid (hypso.grid): "dn"
-                          (L1A), "Lt" (L1B/L1C), "rhot" (L1D), or the AC
+                          (L1A), "Lt" (L1B), "rhot" (L1C), or the AC
                           variable for L2A (e.g. "Rrs", "rhos")
         wavelength        coord (bands): nominal band centre, 0.1 nm rounded
         radiation_wavelength  coord (bands): precise as-calibrated centre
@@ -82,7 +82,7 @@ def band_coords(cube) -> dict:
 
 ENCODING = {"zlib": True, "complevel": 4, "shuffle": True}
 # Float band variables (L1B-L2A) keep this many significant mantissa bits by
-# default (netCDF BitRound; values stay float32): about 40% smaller L1D bands
+# default (netCDF BitRound; values stay float32): about 40% smaller L1C bands
 # at most 2**-15 (3.1e-5) relative error, far below the sensor noise
 # (REFACTOR_PROGRESS.md ×71). Not GranularBitRound: netCDF-C 4.9.3 turns NaN
 # and Inf into -0.0 with it; BitRound keeps them, and is idempotent.
@@ -108,12 +108,26 @@ _GEOMETRY_ATTRS = {
     "relative_azimuth_direct": lambda: cf.azimuth_angle_attrs("Relative Azimuth Angle (Direct)", valid_max=180.0),
 }
 
+#: Root variables that georeferencing makes.
+GEOMETRY_VARIABLES = tuple(_GEOMETRY_ATTRS) + ("crs_wgs84",)
+
 # Legacy metadata/gcp names collided with root latitude/longitude in SNAP
 # (b5ff9508); current files use the gcp_ prefix.
 _GCP_RENAMES = {"latitude": "gcp_latitude", "longitude": "gcp_longitude",
                 "sourceX": "gcp_sourceX", "sourceY": "gcp_sourceY"}
 
 _LEVEL_ALIASES = {"L2": "L2A"}
+
+
+def _check_level(path, level: str, prefix: str) -> None:
+    """Refuse products with the levels of format 2 and older: L1D, or an L1C
+    that holds radiance. Their reflectance and radiance would otherwise be
+    mistaken for another level's."""
+    expected = {"L1B": "Lt", "L1C": "rhot"}.get(level)
+    if level == "L1D" or (expected is not None and prefix != expected):
+        raise ValueError(f"{path}: a {level} product with {prefix!r} uses the levels from before format "
+                         f"{PRODUCT_FORMAT_VERSION} (L1C georeferenced radiance, L1D reflectance; now L1B and L1C). "
+                         f"Process the capture again from L1A.")
 
 
 def _level_key(processing_level: str) -> str:
@@ -246,7 +260,8 @@ def read_product(path, wavelength_range=None, wavelengths=None, indices=None) ->
     Raises
     ------
     ValueError
-        If no product cube or processing level is found.
+        If no product cube or processing level is found, or the file uses the
+        levels from before format 3.0.
     """
     raw = xr.open_datatree(path, engine="netcdf4", mask_and_scale=False, decode_times=False,
                            decode_coords=False, decode_timedelta=False)
@@ -291,6 +306,7 @@ def read_product(path, wavelength_range=None, wavelengths=None, indices=None) ->
         level = root.attrs.get("processing_level") or ("L1A" if prefix == "dn" else None)
         if level is None:
             raise ValueError(f"{path}: no processing_level attribute")
+        _check_level(path, _level_key(level), prefix)
 
         dims = spatial_dims(products)
         out = xr.Dataset({} if cubeless else {prefix: cube},
@@ -352,6 +368,11 @@ def is_cubeless(attrs) -> bool:
     from hypso.io.naming import AUX_QUANTITY
     level = _level_key(attrs.get("processing_level", "") or "")
     return level in CUBELESS_LEVELS or (level == "L2A" and attrs.get("l2a_quantity") == AUX_QUANTITY)
+
+
+def is_georeferenced(tree: xr.DataTree) -> bool:
+    """Whether the product has pixel coordinates (an L1B only after georeferencing)."""
+    return "latitude" in tree.dataset.data_vars
 
 
 def has_cube(tree: xr.DataTree) -> bool:
@@ -468,7 +489,11 @@ def _root_dataset(tree: xr.DataTree, datacube: bool, significant_bits=SIGNIFICAN
     # provenance.add_step, not from here.
     level = _level_key(schema.processing_level)
     attrs = dict(ds.attrs)
-    attrs.update(cf.global_attrs(level, schema.title))
+    title = schema.title
+    if level == "L1B":                  # the one level with and without geometry
+        attrs["georeferenced"] = "true" if has_geometry else "false"
+        title += " (georeferenced)" if has_geometry else ""
+    attrs.update(cf.global_attrs(level, title))
     attrs["Conventions"] = f"{cf.CONVENTIONS}, ACDD-1.3"
     attrs["processing_level"] = level   # "L2A", not the format-1 "L2"
     attrs["product_format_version"] = PRODUCT_FORMAT_VERSION

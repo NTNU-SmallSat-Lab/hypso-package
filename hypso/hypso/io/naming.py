@@ -6,11 +6,11 @@ time, so a plain listing groups by satellite and sorts by time::
     {SAT}_{INSTRUMENT}.{YYYYMMDDTHHMMSS}.{target}.{LEVEL}[.{QUANTITY|GROUP}.{source}][.{grid}][.{label}].nc
 
     HYPSO2_HSI.20250612T095802.aeronetvenice.L1A.nc
-    HYPSO2_HSI.20250612T095802.aeronetvenice.L1D.nc
+    HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.nc
     HYPSO2_HSI.20250612T095802.aeronetvenice.L2A.RRS.polymer.nc
     HYPSO2_HSI.20250612T095802.aeronetvenice.L2A.RHOS.machi.nc
     HYPSO2_HSI.20250612T095802.aeronetvenice.L2B.BGC.oc4.nc
-    HYPSO2_HSI.20250612T095802.aeronetvenice.L1D.adjusted.nc   (label: experiments)
+    HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.adjusted.nc   (label: experiments)
     HYPSO2_HSI.20250612T095802.aeronetvenice.L2A.RRS.polymer.utm33n_880m.nc   (regridded)
 
 The first field is the satellite and the instrument, like NASA's
@@ -31,7 +31,8 @@ Times are UTC.
 
 Legacy names (`{target}_{YYYY-MM-DDTHH-MM-SSZ}[-{label}]-{level}[-{ac}].nc`,
 where label mixed calibration set and masking, e.g. "moved_unmasked") are
-still parsed, so existing datasets stay readable. Capture directories keep
+still parsed (the ground segment's L1A files use them); a legacy name's level
+is the old one, with L1C for georeferenced radiance and L1D for reflectance. Capture directories keep
 the capture ID form `{target}_{YYYY-MM-DDTHH-MM-SSZ}`.
 """
 import re
@@ -41,7 +42,7 @@ from pathlib import Path
 from typing import Optional
 
 _TOKEN = re.compile(r"[A-Za-z0-9_-]+")
-_LEVEL = re.compile(r"L\d[A-Z]")
+_LEVEL = re.compile(r"L1[ABC]|L2[AB]")
 _PLATFORM = re.compile(r"([A-Z]+)(\d+)_([A-Z][A-Z0-9]*)")
 #: Instrument tokens of the first name field, and what they stand for.
 INSTRUMENTS = {"HSI": "Hyperspectral Imager", "RGB": "RGB camera"}
@@ -116,7 +117,7 @@ class ProductName:
     sat_id: Optional[str]           # "HYPSO-2"; None for legacy names (not encoded)
     time: datetime                  # capture start, UTC
     target: str
-    level: str                      # "L1A" ... "L1D", "L2A"
+    level: str                      # "L1A" ... "L1C", "L2A"
     ac: Optional[str] = None        # L2A: AC method, e.g. "polymer"; L2B: source, e.g. "oc4"
     grid: Optional[str] = None      # regridded only, e.g. "utm33n_880m"
     label: Optional[str] = None     # experiments only
@@ -192,7 +193,7 @@ def product_name(sat_id: str, time: datetime, target: str, level: str,
     target : str
         Capture target, e.g. ``"aeronetvenice"``.
     level : str
-        ``"L1A"`` ... ``"L1D"``, ``"L2A"``.
+        ``"L1A"`` ... ``"L1C"``, ``"L2A"``.
     ac : str, optional
         Atmospheric correction method (L2A) or source (L2B: algorithm or
         tool); required there, not allowed otherwise.

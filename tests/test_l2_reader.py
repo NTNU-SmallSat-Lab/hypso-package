@@ -27,14 +27,14 @@ def test_reader_does_not_import_hypso():
 
 
 @pytest.fixture(scope="module")
-def capture(l1d, tmp_path_factory):
+def capture(l1c, tmp_path_factory):
     """An L2A (DPS, rhos) with tool-style products: chla and SPM (-> L2B.BGC),
     per-band aph (-> L2B.IOP), per-band aod (stays in the L2A), and
     synthetic intermediates Lt and tg_sol (-> L2A.AUX; DPS has none of its own)."""
     from hypso.io.product import INTERMEDIATES_NODE
-    land = np.zeros(l1d.cube.shape[:2], bool)
+    land = np.zeros(l1c.cube.shape[:2], bool)
     land[:50] = True
-    l2a = l1d.with_masks(land=land).correct_atmosphere("dps")
+    l2a = l1c.with_masks(land=land).correct_atmosphere("dps")
     shape = l2a.shape
     rng = np.random.default_rng(0)
 
@@ -88,7 +88,7 @@ def test_one_dataset(capture):
     assert "aph_441" not in ds and "aph_441" in open_l2(out, spectra=False)
 
 
-def test_aux_and_flags(capture, l1d):
+def test_aux_and_flags(capture, l1c):
     out, _, _ = capture
     ds = open_l2(out, aux=True)
     assert ds["Lt"].dims == ("lines", "samples", "wavelength_aux") and ds["tg_sol"].dims == ds["Lt"].dims

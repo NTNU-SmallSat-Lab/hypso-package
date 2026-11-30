@@ -6,8 +6,8 @@ uint8 label per pixel (0 water, 1 land, 2 cloud), in the capture's
 
 Examples
 --------
->>> masks = sea_land_cloud_masks("processing-temp/sea-land-cloud.labels", l1d.cube.shape[:2])
->>> flagged = l1d.with_masks(land=masks["land"], cloud=masks["cloud"])
+>>> masks = sea_land_cloud_masks("processing-temp/sea-land-cloud.labels", l1c.cube.shape[:2])
+>>> flagged = l1c.with_masks(land=masks["land"], cloud=masks["cloud"])
 """
 from pathlib import Path
 

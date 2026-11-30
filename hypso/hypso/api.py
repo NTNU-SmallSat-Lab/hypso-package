@@ -3,11 +3,11 @@
 Examples
 --------
 >>> import hypso
->>> l1d = (hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc")
+>>> l1c = (hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc")
 ...            .calibrate()
 ...            .georeference(latitudes=lats, longitudes=lons)
 ...            .toa_reflectance())
->>> l1d.write()
+>>> l1c.write()
 
 Every processing method returns a new Product and leaves the one it was
 called on unchanged. Underneath are the tree functions in
@@ -26,7 +26,11 @@ from hypso.masks.flags import FLAGS_NAME, decode_flags
 
 logger = logging.getLogger(__name__)
 
-LEVELS = ("L1A", "L1B", "L1C", "L1D")
+LEVELS = ("L1A", "L1B", "L1C")
+
+#: Logged when an L1B without geolocation is written or asked for.
+_NO_GEOLOCATION = ("%s L1B without geolocation: radiance only. Run georeference() before toa_reflectance(), "
+                   "regrid() or window().")
 
 _GEOMETRY = ("latitude", "longitude", "sensor_zenith", "sensor_azimuth", "solar_zenith", "solar_azimuth",
              "relative_azimuth")
@@ -46,7 +50,7 @@ class Product:
     Raises
     ------
     ValueError
-        If the tree has no valid ``processing_level`` (L1A-L1D, L2A, L2B).
+        If the tree has no valid ``processing_level`` (L1A-L1C, L2A, L2B).
     """
 
     __slots__ = ("_tree",)
@@ -93,7 +97,7 @@ class Product:
 
     @property
     def level(self) -> str:
-        """Processing level: ``"L1A"``, ``"L1B"``, ``"L1C"``, ``"L1D"``, ``"L2A"`` or ``"L2B"``."""
+        """Processing level: ``"L1A"``, ``"L1B"``, ``"L1C"``, ``"L2A"`` or ``"L2B"``."""
         return self._tree.attrs["processing_level"]
 
     @property
@@ -129,10 +133,16 @@ class Product:
         return self.cube["radiation_wavelength"].values
 
     @property
+    def is_georeferenced(self) -> bool:
+        """Whether the product has geolocation (an L1B only after :meth:`georeference`)."""
+        from hypso.io.product import is_georeferenced
+        return is_georeferenced(self._tree)
+
+    @property
     def geometry(self) -> xr.Dataset:
         """Latitude, longitude and sun and sensor angles, as a Dataset.
 
-        Empty before georeferencing (L1A, L1B). Includes the ``*_direct``
+        Empty before georeferencing (L1A, a calibrated L1B). Includes the ``*_direct``
         variants when direct georeferencing was computed.
         """
         ds = self._tree.dataset
@@ -428,7 +438,7 @@ class Product:
 
         Examples
         --------
-        >>> flagged = l1d.with_masks(land=land, cloud=cloud)
+        >>> flagged = l1c.with_masks(land=land, cloud=cloud)
         """
         from hypso.masks.flags import encode_flags
         merged = {name: flag.values for name, flag in self.flags.items()}
@@ -512,11 +522,15 @@ class Product:
 
     def _require(self, level: str, method: str):
         if self.level != level:
-            hint = f' or .to("{_NEXT[level]}")' if level in _NEXT else ""
+            hint = f': use .to("{level}") first' if level in LEVELS and self.level in LEVELS \
+                and LEVELS.index(self.level) < LEVELS.index(level) else ""
             raise ValueError(f"{method}() needs an {level} product, this one is {self.level}{hint}")
 
     def calibrate(self, coeff_type: str = None, version=None, **kwargs) -> "Product":
         """Calibrate L1A to L1B: top-of-atmosphere radiance ``Lt``.
+
+        The L1B has no geolocation until :meth:`georeference`. Leave that out
+        when only radiance is needed.
 
         Parameters
         ----------
@@ -540,10 +554,12 @@ class Product:
         """
         from hypso.processing import l1a_to_l1b
         self._require("L1A", "calibrate")
-        return Product(l1a_to_l1b(self._tree, coeff_type=coeff_type, version=version, **kwargs))
+        product = Product(l1a_to_l1b(self._tree, coeff_type=coeff_type, version=version, **kwargs))
+        logger.info("Calibrated to L1B without geolocation; georeference() adds it")
+        return product
 
     def georeference(self, latitudes=None, longitudes=None, direct: bool = True) -> "Product":
-        """Georeference L1B to L1C: latitude, longitude and sun and sensor angles.
+        """Georeference an L1B: latitude, longitude and sun and sensor angles.
 
         Parameters
         ----------
@@ -558,13 +574,13 @@ class Product:
         -------
         Product
         """
-        from hypso.processing import l1b_to_l1c
+        from hypso.processing import georeference_l1b
         self._require("L1B", "georeference")
-        return Product(l1b_to_l1c(self._tree, latitudes=latitudes, longitudes=longitudes, direct=direct))
+        return Product(georeference_l1b(self._tree, latitudes=latitudes, longitudes=longitudes, direct=direct))
 
     def toa_reflectance(self, use_direct_georef: bool = False, ssi_source: str = "tsis",
                         use_unbinned: bool = True) -> "Product":
-        """Convert L1C radiance to L1D top-of-atmosphere reflectance ``rhot``.
+        """Convert georeferenced L1B radiance to L1C top-of-atmosphere reflectance ``rhot``.
 
         Parameters
         ----------
@@ -578,11 +594,11 @@ class Product:
         Returns
         -------
         Product
-            L1D, with the spectral response functions in ``metadata/srf``.
+            L1C, with the spectral response functions in ``metadata/srf``.
         """
-        from hypso.processing import l1c_to_l1d
-        self._require("L1C", "toa_reflectance")
-        return Product(l1c_to_l1d(self._tree, use_direct_georef=use_direct_georef, ssi_source=ssi_source,
+        from hypso.processing import l1b_to_l1c
+        self._require("L1B", "toa_reflectance")
+        return Product(l1b_to_l1c(self._tree, use_direct_georef=use_direct_georef, ssi_source=ssi_source,
                                   use_unbinned=use_unbinned))
 
     def correct_atmosphere(self, method: str = "machi", masked: bool = False, mask_flags=None, work_dir=None,
@@ -629,18 +645,20 @@ class Product:
         """Atmospheric correction method of an L2A product, e.g. ``"polymer"``; None below L2A."""
         return self._tree.attrs.get("atmospheric_correction")
 
-    def to(self, level: str, calibrate: dict = None, georeference: dict = None,
+    def to(self, level: str, calibrate: dict = None, georeference: dict | bool = None,
            toa_reflectance: dict = None, correct_atmosphere: dict = None) -> "Product":
         """Run the processing steps from this level up to ``level``.
 
         Parameters
         ----------
-        level : {"L1B", "L1C", "L1D", "L2A"}
-            Target level.
+        level : {"L1B", "L1C", "L2A"}
+            Target level. L1B means georeferenced: an L1B without
+            geolocation is georeferenced first.
         calibrate, georeference, toa_reflectance, correct_atmosphere : dict, optional
             Options for each step, passed to the method of that name. For
             L2A, ``correct_atmosphere={"method": ...}`` picks the method
-            (default MACHI).
+            (default MACHI). ``georeference=False``, for L1B only, skips
+            georeferencing (with a warning).
 
         Returns
         -------
@@ -648,21 +666,32 @@ class Product:
 
         Examples
         --------
-        >>> l1d = l1a.to("L1D", calibrate={"version": "V2"},
+        >>> l1c = l1a.to("L1C", calibrate={"version": "V2"},
         ...              georeference={"latitudes": lats, "longitudes": lons})
-        >>> l2a = l1d.to("L2A")                                        # MACHI
-        >>> l2a = l1d.to("L2A", correct_atmosphere={"method": "dps"})
+        >>> l2a = l1c.to("L2A")                                        # MACHI
+        >>> l2a = l1c.to("L2A", correct_atmosphere={"method": "dps"})
         """
         level = level.upper()
         order = LEVELS + ("L2A",)
         if level not in order or order.index(level) < order.index(self.level):
             raise ValueError(f"cannot go from {self.level} to {level}")
+        if georeference is True:
+            georeference = {}
+        if georeference is False and level != "L1B" and not self.is_georeferenced:
+            raise ValueError(f"georeference=False only goes to L1B: {level} needs geolocation")
         options = {"calibrate": calibrate or {}, "georeference": georeference or {},
                    "toa_reflectance": toa_reflectance or {}, "correct_atmosphere": correct_atmosphere or {}}
         product = self
-        while product.level != level:
-            step = _STEPS[product.level]
+        while True:
+            if product.level == "L1B" and not product.is_georeferenced and georeference is not False:
+                step = "georeference"
+            elif product.level == level:
+                break
+            else:
+                step = _STEPS[product.level]
             product = getattr(product, step)(**options[step])
+        if level == "L1B" and not product.is_georeferenced:
+            logger.warning(_NO_GEOLOCATION, product.target)
         return product
 
     # -- output -------------------------------------------------------------
@@ -680,7 +709,7 @@ class Product:
         Returns
         -------
         str
-            e.g. ``"HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc"``; L2A
+            e.g. ``"HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc"``; L2A
             names carry the quantity (from the product variable) and the
             method, e.g. ``"...L2A.RHOS.machi.nc"``; L2B names the group
             and source, e.g. ``"...L2B.BGC.oc4.nc"``.
@@ -716,7 +745,7 @@ class Product:
             Write the cube as one 3D variable instead of one per band.
         significant_bits : int or None, default 14
             Keep this many significant mantissa bits of the float bands
-            (L1B-L2A): about 40% smaller L1D bands at most 3.1e-5 relative
+            (L1B-L2A): about 40% smaller L1C bands at most 3.1e-5 relative
             error; None writes them lossless.
         tool_products : bool, default True
             L2A: also write the AC tool's own products (:meth:`tool_products`)
@@ -733,6 +762,8 @@ class Product:
         pathlib.Path
             The written file (for L2A, the L2A file).
         """
+        if self.level == "L1B" and not self.is_georeferenced:
+            logger.warning(_NO_GEOLOCATION, self.target)
         if path is None:
             path = Path(out_dir or ".") / self.filename(label=label)
         path = Path(path)
@@ -828,8 +859,8 @@ class Product:
         return None if aux is None else Product(aux)
 
 
-_STEPS = {"L1A": "calibrate", "L1B": "georeference", "L1C": "toa_reflectance", "L1D": "correct_atmosphere"}
-_NEXT = {"L1A": "L1B", "L1B": "L1C", "L1C": "L1D", "L1D": "L2A"}
+# An L1B is georeferenced first when it is not yet (Product.to).
+_STEPS = {"L1A": "calibrate", "L1B": "toa_reflectance", "L1C": "correct_atmosphere"}
 
 
 def open(path, wavelength_range=None, wavelengths=None, indices=None) -> Product:  # noqa: A001
@@ -850,6 +881,6 @@ def open(path, wavelength_range=None, wavelengths=None, indices=None) -> Product
     Examples
     --------
     >>> import hypso
-    >>> l1d = hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc")
+    >>> l1c = hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc")
     """
     return Product.open(path, wavelength_range=wavelength_range, wavelengths=wavelengths, indices=indices)
