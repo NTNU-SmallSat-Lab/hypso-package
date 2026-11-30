@@ -10,11 +10,11 @@ hypso.api
    .. rubric:: Examples
 
    >>> import hypso
-   >>> l1d = (hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc")
+   >>> l1c = (hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc")
    ...            .calibrate()
    ...            .georeference(latitudes=lats, longitudes=lons)
    ...            .toa_reflectance())
-   >>> l1d.write()
+   >>> l1c.write()
 
    Every processing method returns a new Product and leaves the one it was
    called on unchanged. Underneath are the tree functions in
@@ -52,7 +52,7 @@ Module Contents
    :param tree: A product tree as read by :func:`hypso.io.product.read_product`.
    :type tree: xarray.DataTree
 
-   :raises ValueError: If the tree has no valid ``processing_level`` (L1A-L1D, L2A, L2B).
+   :raises ValueError: If the tree has no valid ``processing_level`` (L1A-L1C, L2A, L2B).
 
 
    .. py:method:: area_definition()
@@ -66,6 +66,9 @@ Module Contents
    .. py:method:: calibrate(coeff_type = None, version=None, **kwargs)
 
       Calibrate L1A to L1B: top-of-atmosphere radiance ``Lt``.
+
+      The L1B has no geolocation until :meth:`georeference`. Leave that out
+      when only radiance is needed.
 
       :param coeff_type: Radiometric variant: ``"abs"`` (default), ``"moved"`` or ``"lab"``.
       :type coeff_type: str, optional
@@ -147,7 +150,7 @@ Module Contents
       :param ac: Override the atmospheric correction field (L2A) or source (L2B).
       :type ac: str, optional
 
-      :returns: e.g. ``"HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc"``; L2A
+      :returns: e.g. ``"HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc"``; L2A
                 names carry the quantity (from the product variable) and the
                 method, e.g. ``"...L2A.RHOS.machi.nc"``; L2B names the group
                 and source, e.g. ``"...L2B.BGC.oc4.nc"``.
@@ -166,7 +169,7 @@ Module Contents
 
    .. py:method:: georeference(latitudes=None, longitudes=None, direct = True)
 
-      Georeference L1B to L1C: latitude, longitude and sun and sensor angles.
+      Georeference an L1B: latitude, longitude and sun and sensor angles.
 
       :param latitudes: Indirect (GCP-corrected) pixel coordinates, as arrays or paths to
                         raw float32 files. Omit both to use direct georeferencing.
@@ -350,33 +353,38 @@ Module Contents
 
       Run the processing steps from this level up to ``level``.
 
-      :param level: Target level.
-      :type level: {"L1B", "L1C", "L1D", "L2A"}
+      :param level: Target level. L1B means georeferenced: an L1B without
+                    geolocation is georeferenced first.
+      :type level: {"L1B", "L1C", "L2A"}
       :param calibrate: Options for each step, passed to the method of that name. For
                         L2A, ``correct_atmosphere={"method": ...}`` picks the method
-                        (default MACHI).
+                        (default MACHI). ``georeference=False``, for L1B only, skips
+                        georeferencing (with a warning).
       :type calibrate: dict, optional
       :param georeference: Options for each step, passed to the method of that name. For
                            L2A, ``correct_atmosphere={"method": ...}`` picks the method
-                           (default MACHI).
+                           (default MACHI). ``georeference=False``, for L1B only, skips
+                           georeferencing (with a warning).
       :type georeference: dict, optional
       :param toa_reflectance: Options for each step, passed to the method of that name. For
                               L2A, ``correct_atmosphere={"method": ...}`` picks the method
-                              (default MACHI).
+                              (default MACHI). ``georeference=False``, for L1B only, skips
+                              georeferencing (with a warning).
       :type toa_reflectance: dict, optional
       :param correct_atmosphere: Options for each step, passed to the method of that name. For
                                  L2A, ``correct_atmosphere={"method": ...}`` picks the method
-                                 (default MACHI).
+                                 (default MACHI). ``georeference=False``, for L1B only, skips
+                                 georeferencing (with a warning).
       :type correct_atmosphere: dict, optional
 
       :rtype: Product
 
       .. rubric:: Examples
 
-      >>> l1d = l1a.to("L1D", calibrate={"version": "V2"},
+      >>> l1c = l1a.to("L1C", calibrate={"version": "V2"},
       ...              georeference={"latitudes": lats, "longitudes": lons})
-      >>> l2a = l1d.to("L2A")                                        # MACHI
-      >>> l2a = l1d.to("L2A", correct_atmosphere={"method": "dps"})
+      >>> l2a = l1c.to("L2A")                                        # MACHI
+      >>> l2a = l1c.to("L2A", correct_atmosphere={"method": "dps"})
 
 
 
@@ -391,7 +399,7 @@ Module Contents
 
    .. py:method:: toa_reflectance(use_direct_georef = False, ssi_source = 'tsis', use_unbinned = True)
 
-      Convert L1C radiance to L1D top-of-atmosphere reflectance ``rhot``.
+      Convert georeferenced L1B radiance to L1C top-of-atmosphere reflectance ``rhot``.
 
       :param use_direct_georef: Use the direct georeferencing's solar zenith angle.
       :type use_direct_georef: bool, default False
@@ -400,7 +408,7 @@ Module Contents
       :param use_unbinned: Build the spectral response functions from the unbinned bands.
       :type use_unbinned: bool, default True
 
-      :returns: L1D, with the spectral response functions in ``metadata/srf``.
+      :returns: L1C, with the spectral response functions in ``metadata/srf``.
       :rtype: Product
 
 
@@ -462,7 +470,7 @@ Module Contents
 
       .. rubric:: Examples
 
-      >>> flagged = l1d.with_masks(land=land, cloud=cloud)
+      >>> flagged = l1c.with_masks(land=land, cloud=cloud)
 
 
 
@@ -496,7 +504,7 @@ Module Contents
       :param datacube: Write the cube as one 3D variable instead of one per band.
       :type datacube: bool, default False
       :param significant_bits: Keep this many significant mantissa bits of the float bands
-                               (L1B-L2A): about 40% smaller L1D bands at most 3.1e-5 relative
+                               (L1B-L2A): about 40% smaller L1C bands at most 3.1e-5 relative
                                error; None writes them lossless.
       :type significant_bits: int or None, default 14
       :param tool_products: L2A: also write the AC tool's own products (:meth:`tool_products`)
@@ -560,7 +568,7 @@ Module Contents
 
       Latitude, longitude and sun and sensor angles, as a Dataset.
 
-      Empty before georeferencing (L1A, L1B). Includes the ``*_direct``
+      Empty before georeferencing (L1A, a calibrated L1B). Includes the ``*_direct``
       variants when direct georeferencing was computed.
 
 
@@ -571,11 +579,18 @@ Module Contents
       See :meth:`regrid`.
 
 
+   .. py:property:: is_georeferenced
+      :type: bool
+
+
+      Whether the product has geolocation (an L1B only after :meth:`georeference`).
+
+
    .. py:property:: level
       :type: str
 
 
-      ``"L1A"``, ``"L1B"``, ``"L1C"``, ``"L1D"``, ``"L2A"`` or ``"L2B"``.
+      ``"L1A"``, ``"L1B"``, ``"L1C"``, ``"L2A"`` or ``"L2B"``.
 
       :type: Processing level
 
@@ -676,6 +691,6 @@ Module Contents
    .. rubric:: Examples
 
    >>> import hypso
-   >>> l1d = hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc")
+   >>> l1c = hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc")
 
 

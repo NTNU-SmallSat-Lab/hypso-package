@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.toa &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.processing.toa &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/toa';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -507,9 +507,9 @@
                 <article class="bd-article">
                   
   <h1>Source code for hypso.processing.toa</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""L1C to L1D: top-of-atmosphere radiance to reflectance.</span>
+<span></span><span class="sd">"""L1B to L1C: top-of-atmosphere radiance to reflectance.</span>
 
-<span class="sd">The L1D tree also carries ``metadata/srf`` (per-band spectral response</span>
+<span class="sd">The L1C tree also carries ``metadata/srf`` (per-band spectral response</span>
 <span class="sd">functions, solar irradiance and Earth-Sun distance, from</span>
 <span class="sd">:func:`hypso.srf.srf_dataset`) for readers that convert radiance</span>
 <span class="sd">themselves, such as Polymer. The spectral response and solar spectra are in</span>
@@ -518,7 +518,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.product</span><span class="w"> </span><span class="kn">import</span> <span class="n">BAND_INDEX</span><span class="p">,</span> <span class="n">band_indices</span><span class="p">,</span> <span class="n">product_name</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.product</span><span class="w"> </span><span class="kn">import</span> <span class="n">BAND_INDEX</span><span class="p">,</span> <span class="n">band_indices</span><span class="p">,</span> <span class="n">is_georeferenced</span><span class="p">,</span> <span class="n">product_name</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.provenance</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_step</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.srf</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_spectral_response</span><span class="p">,</span> <span class="n">earth_sun_distance</span><span class="p">,</span> <span class="n">srf_dataset</span>
 
@@ -564,7 +564,7 @@
 <span class="w">    </span><span class="sd">"""The :class:`~hypso.srf.SpectralResponse` of a calibrated tree's bands.</span>
 
 <span class="sd">    Spectral response functions, solar irradiance and effective FWHM: what</span>
-<span class="sd">    L1D reflectance and ``metadata/srf`` use.</span>
+<span class="sd">    L1C reflectance and ``metadata/srf`` use.</span>
 <span class="sd">    """</span>
     <span class="n">params</span> <span class="o">=</span> <span class="n">capture_params</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">use_unbinned</span><span class="p">:</span>
@@ -598,16 +598,16 @@
     <span class="k">return</span> <span class="n">band_indices</span><span class="p">(</span><span class="n">cube</span><span class="p">)</span> <span class="k">if</span> <span class="n">use_unbinned</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">cube</span><span class="o">.</span><span class="n">sizes</span><span class="p">[</span><span class="s2">"bands"</span><span class="p">])</span>
 
 
-<div class="viewcode-block" id="l1c_to_l1d">
-<a class="viewcode-back" href="../../../api/hypso/processing/toa/index.html#hypso.processing.l1c_to_l1d">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">l1c_to_l1d</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">use_direct_georef</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">ssi_source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"tsis"</span><span class="p">,</span>
+<div class="viewcode-block" id="l1b_to_l1c">
+<a class="viewcode-back" href="../../../api/hypso/processing/toa/index.html#hypso.processing.l1b_to_l1c">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">l1b_to_l1c</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">use_direct_georef</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">ssi_source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"tsis"</span><span class="p">,</span>
                <span class="n">use_unbinned</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Top-of-atmosphere reflectance ``rhot`` from an L1C tree.</span>
+<span class="w">    </span><span class="sd">"""Top-of-atmosphere reflectance ``rhot`` from a georeferenced L1B tree.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    tree : xarray.DataTree</span>
-<span class="sd">        L1C product tree (sensor geometry or gridded).</span>
+<span class="sd">        Georeferenced L1B product tree (sensor geometry or gridded).</span>
 <span class="sd">    use_direct_georef : bool, default False</span>
 <span class="sd">        Use ``solar_zenith_direct`` instead of ``solar_zenith``, when present.</span>
 <span class="sd">    ssi_source : {"tsis", "thuillier"}, default "tsis"</span>
@@ -619,10 +619,12 @@
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    xarray.DataTree</span>
-<span class="sd">        L1D tree with ``metadata/srf``.</span>
+<span class="sd">        L1C tree with ``metadata/srf``.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"processing_level"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"L1C"</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"l1c_to_l1d needs an L1C tree, got </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'processing_level'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"processing_level"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"L1B"</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"l1b_to_l1c needs an L1B tree, got </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'processing_level'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_georeferenced</span><span class="p">(</span><span class="n">tree</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"TOA reflectance needs a georeferenced L1B (the solar zenith angle): run georeference() first"</span><span class="p">)</span>
     <span class="n">params</span> <span class="o">=</span> <span class="n">capture_params</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
     <span class="n">root</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">to_dataset</span><span class="p">(</span><span class="n">inherit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">radiance</span> <span class="o">=</span> <span class="n">root</span><span class="p">[</span><span class="n">product_name</span><span class="p">(</span><span class="n">tree</span><span class="p">)]</span>
@@ -639,14 +641,15 @@
         <span class="s2">"wavelength"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"bands"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">around</span><span class="p">(</span><span class="n">wavelengths</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span>
         <span class="s2">"radiation_wavelength"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"bands"</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">),</span>
         <span class="s2">"fwhm"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"bands"</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">)})</span>
-    <span class="n">out</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"processing_level"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"L1D"</span>
+    <span class="n">out</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"processing_level"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"L1C"</span>
+    <span class="n">out</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"georeferenced"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>        <span class="c1"># an L1B file attribute</span>
 
     <span class="n">result</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">result</span><span class="o">.</span><span class="n">dataset</span> <span class="o">=</span> <span class="n">out</span>
     <span class="n">result</span><span class="p">[</span><span class="s2">"metadata/srf"</span><span class="p">]</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">(</span><span class="n">srf_dataset</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">params</span><span class="o">.</span><span class="n">iso_time</span><span class="p">,</span> <span class="n">band_indices</span><span class="o">=</span><span class="n">indices</span><span class="p">))</span>
     <span class="n">source</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">encoding</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span>
     <span class="n">result</span><span class="o">.</span><span class="n">encoding</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-    <span class="n">add_step</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"l1d"</span><span class="p">,</span> <span class="n">input_file</span><span class="o">=</span><span class="n">source</span> <span class="ow">or</span> <span class="s2">"L1C (in memory)"</span><span class="p">,</span>
+    <span class="n">add_step</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"l1c"</span><span class="p">,</span> <span class="n">input_file</span><span class="o">=</span><span class="n">source</span> <span class="ow">or</span> <span class="s2">"L1B (in memory)"</span><span class="p">,</span>
              <span class="n">parameters</span><span class="o">=</span><span class="p">{</span><span class="s2">"ssi_source"</span><span class="p">:</span> <span class="n">ssi_source</span><span class="p">,</span> <span class="s2">"srf_grid"</span><span class="p">:</span> <span class="n">sr</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="s2">"bin_factor"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">sr</span><span class="o">.</span><span class="n">bin_factor</span><span class="p">),</span>
                          <span class="s2">"use_unbinned"</span><span class="p">:</span> <span class="n">use_unbinned</span><span class="p">,</span> <span class="s2">"solar_zenith"</span><span class="p">:</span> <span class="n">zenith_name</span><span class="p">,</span>
                          <span class="s2">"earth_sun_distance_au"</span><span class="p">:</span> <span class="n">earth_sun_distance</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">iso_time</span><span class="p">)})</span>

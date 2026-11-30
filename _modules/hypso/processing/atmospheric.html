@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.atmospheric &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.processing.atmospheric &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/atmospheric';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -507,7 +507,7 @@
                 <article class="bd-article">
                   
   <h1>Source code for hypso.processing.atmospheric</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""L1C or L1D to L2A: atmospheric correction.</span>
+<span></span><span class="sd">"""L1C to L2A: atmospheric correction.</span>
 
 <span class="sd">:func:`correct_atmosphere` returns an L2A tree: the method's product cube on</span>
 <span class="sd">the input's bands, its 2D products and flags, the input's geometry,</span>
@@ -518,21 +518,21 @@
 
 <span class="sd">- "machi" (default): MACHI, Minimal Atmospheric Compensation for Hyperspectral</span>
 <span class="sd">  Imagers (hypso.ac.machi, vendored from NTNU SmallSat Lab), in-process on the</span>
-<span class="sd">  L1D cube: one scattering and one transmission spectrum for the whole image,</span>
+<span class="sd">  L1C cube: one scattering and one transmission spectrum for the whole image,</span>
 <span class="sd">  fitted so corrected spectra are smooth; surface reflectance ``rhos``.</span>
-<span class="sd">- "dps": dark pixel subtraction, in-process on the L1D cube; surface</span>
+<span class="sd">- "dps": dark pixel subtraction, in-process on the L1C cube; surface</span>
 <span class="sd">  reflectance ``rhos``.</span>
 <span class="sd">- "polymer": Polymer in a subprocess (hypso.ac.adapters._polymer_driver),</span>
-<span class="sd">  from L1C (default) or L1D; Polymer's water reflectance divided by pi, Rrs.</span>
+<span class="sd">  from L1B (not ported yet); Polymer's water reflectance divided by pi, Rrs.</span>
 <span class="sd">  Installation and settings come from the AC</span>
 <span class="sd">  tool configuration (hypso.ac.config).</span>
 <span class="sd">- "acolite": ACOLITE in a subprocess (hypso.ac.adapters._acolite_driver),</span>
-<span class="sd">  from L1C (default) or L1D; output="l2w" (Rrs, default) or "l2r" (rhos).</span>
+<span class="sd">  from L1B (not ported yet); output="l2w" (Rrs, default) or "l2r" (rhos).</span>
 <span class="sd">  EARTHDATA credentials (for ancillary data) are read from the</span>
 <span class="sd">  HYPSO_ACOLITE_EARTHDATA_USERNAME/_PASSWORD environment variables, never</span>
 <span class="sd">  from the configuration file.</span>
 <span class="sd">- "ocsmart": OC-SMART (`python OCSMART.py` in its installation directory),</span>
-<span class="sd">  from L1D; Rrs. OC-SMART reads its paths from a shared OCSMART_Input.txt</span>
+<span class="sd">  from L1C; Rrs. OC-SMART reads its paths from a shared OCSMART_Input.txt</span>
 <span class="sd">  in that directory: the file is written and restored under the same lock</span>
 <span class="sd">  hypso-processing-pipeline uses (.OCSMART_Input.lock), so concurrent runs</span>
 <span class="sd">  on one installation wait for each other.</span>
@@ -567,7 +567,11 @@
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
-<span class="n">_INPUT_LEVELS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"machi"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1D"</span><span class="p">,),</span> <span class="s2">"dps"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1D"</span><span class="p">,),</span> <span class="s2">"polymer"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,</span> <span class="s2">"L1D"</span><span class="p">),</span> <span class="s2">"acolite"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,</span> <span class="s2">"L1D"</span><span class="p">),</span> <span class="s2">"ocsmart"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1D"</span><span class="p">,)}</span>
+<span class="n">_INPUT_LEVELS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"machi"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"dps"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"ocsmart"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span>
+                 <span class="s2">"polymer"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1B"</span><span class="p">,),</span> <span class="s2">"acolite"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1B"</span><span class="p">,)}</span>
+<span class="c1">#: Tools whose HYPSO readers do not know the levels of format 3.0 yet (ACOLITE's</span>
+<span class="c1">#: takes an L1C for radiance); refused until they are ported.</span>
+<span class="n">_NOT_PORTED</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"polymer"</span><span class="p">,</span> <span class="s2">"acolite"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_input_cube</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">masked</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">mask_flags</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">:</span>
@@ -809,7 +813,7 @@
                 <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Band_"</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">staged</span><span class="p">[</span><span class="s2">"metadata/srf"</span><span class="p">]</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">data_vars</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">add_srfs</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">has_srfs</span><span class="p">:</span>
         <span class="c1"># Polymer reads per-band SRFs from metadata/srf (its srf_getter); an</span>
-        <span class="c1"># L1C straight from georeferencing has none yet.</span>
+        <span class="c1"># L1B has none.</span>
         <span class="n">staged</span><span class="p">[</span><span class="s2">"metadata/srf"</span><span class="p">]</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">(</span><span class="n">srf_node</span><span class="p">(</span><span class="n">staged</span><span class="p">))</span>
     <span class="n">work_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">work_dir</span> <span class="o">/</span> <span class="p">(</span><span class="n">name</span> <span class="ow">or</span> <span class="n">Product</span><span class="p">(</span><span class="n">staged</span><span class="p">)</span><span class="o">.</span><span class="n">filename</span><span class="p">())</span>
@@ -1081,8 +1085,8 @@
     <span class="c1"># ocean mask (lakes are land). So masked input carries only the chosen flags, and unmasked input</span>
     <span class="c1"># none (OC-SMART's own mask, as for v2.6.3, which ignores pixel_flags).</span>
     <span class="n">_stage_input</span><span class="p">(</span><span class="n">_ocsmart_flags</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">masked</span><span class="p">,</span> <span class="n">mask_flags</span><span class="p">),</span> <span class="n">masked</span><span class="p">,</span> <span class="n">mask_flags</span><span class="p">,</span> <span class="n">staging_dir</span><span class="p">,</span> <span class="n">add_srfs</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                 <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">capture_id</span><span class="si">}</span><span class="s2">-l1d.nc"</span><span class="p">)</span>
-    <span class="n">output_file</span> <span class="o">=</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">capture_id</span><span class="si">}</span><span class="s2">-l1d_L2_OCSMART.h5"</span>
+                 <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">capture_id</span><span class="si">}</span><span class="s2">-l1c.nc"</span><span class="p">)</span>
+    <span class="n">output_file</span> <span class="o">=</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">capture_id</span><span class="si">}</span><span class="s2">-l1c_L2_OCSMART.h5"</span>
 
     <span class="n">input_txt</span> <span class="o">=</span> <span class="n">install_dir</span> <span class="o">/</span> <span class="s2">"OCSMART_Input.txt"</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="p">[]</span>
@@ -1134,7 +1138,7 @@
     <span class="n">variables</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">band_products</span><span class="p">)</span>
 
     <span class="n">parameters</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"masked"</span><span class="p">:</span> <span class="n">masked</span><span class="p">,</span> <span class="s2">"mask_flags"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">mask_flags</span><span class="p">)</span> <span class="k">if</span> <span class="n">mask_flags</span> <span class="k">else</span> <span class="s2">"all"</span> <span class="k">if</span> <span class="n">masked</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
-                  <span class="s2">"input_level"</span><span class="p">:</span> <span class="s2">"L1D"</span><span class="p">,</span> <span class="s2">"bands_returned"</span><span class="p">:</span> <span class="n">n_bands</span><span class="p">,</span> <span class="s2">"output_file"</span><span class="p">:</span> <span class="n">output_file</span><span class="o">.</span><span class="n">name</span><span class="p">}</span>
+                  <span class="s2">"input_level"</span><span class="p">:</span> <span class="s2">"L1C"</span><span class="p">,</span> <span class="s2">"bands_returned"</span><span class="p">:</span> <span class="n">n_bands</span><span class="p">,</span> <span class="s2">"output_file"</span><span class="p">:</span> <span class="n">output_file</span><span class="o">.</span><span class="n">name</span><span class="p">}</span>
     <span class="n">settings</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"l2_prod"</span><span class="p">:</span> <span class="n">l2_prod</span><span class="p">,</span> <span class="s2">"solz_limit"</span><span class="p">:</span> <span class="n">solz_limit</span><span class="p">,</span> <span class="s2">"senz_limit"</span><span class="p">:</span> <span class="n">senz_limit</span><span class="p">}</span>
     <span class="n">commit</span><span class="p">,</span> <span class="n">dirty</span> <span class="o">=</span> <span class="n">_git_identity</span><span class="p">(</span><span class="n">install_dir</span><span class="p">)</span>
     <span class="n">ac</span> <span class="o">=</span> <span class="n">ac_attrs</span><span class="p">(</span><span class="s2">"ocsmart"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">_ocsmart_version</span><span class="p">(</span><span class="n">install_dir</span><span class="p">),</span> <span class="n">git_commit</span><span class="o">=</span><span class="n">commit</span><span class="p">,</span> <span class="n">git_dirty</span><span class="o">=</span><span class="n">dirty</span><span class="p">,</span>
@@ -1199,7 +1203,7 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.naming</span><span class="w"> </span><span class="kn">import</span> <span class="n">product_name</span> <span class="k">as</span> <span class="n">make_name</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">.capture</span><span class="w"> </span><span class="kn">import</span> <span class="n">acquisition_time</span>
     <span class="n">time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">acquisition_time</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">make_name</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sat_id"</span><span class="p">),</span> <span class="n">time</span><span class="p">,</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"location_description"</span><span class="p">),</span> <span class="s2">"L1D"</span><span class="p">)</span><span class="o">.</span><span class="n">capture_id</span>
+    <span class="k">return</span> <span class="n">make_name</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sat_id"</span><span class="p">),</span> <span class="n">time</span><span class="p">,</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"location_description"</span><span class="p">),</span> <span class="s2">"L1C"</span><span class="p">)</span><span class="o">.</span><span class="n">capture_id</span>
 
 
 <span class="n">_METHODS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"machi"</span><span class="p">:</span> <span class="n">_machi</span><span class="p">,</span> <span class="s2">"dps"</span><span class="p">:</span> <span class="n">_dps</span><span class="p">,</span> <span class="s2">"polymer"</span><span class="p">:</span> <span class="n">_polymer</span><span class="p">,</span> <span class="s2">"acolite"</span><span class="p">:</span> <span class="n">_acolite</span><span class="p">,</span> <span class="s2">"ocsmart"</span><span class="p">:</span> <span class="n">_ocsmart</span><span class="p">}</span>
@@ -1210,14 +1214,15 @@
 <a class="viewcode-back" href="../../../api/hypso/processing/index.html#hypso.processing.atmospheric.correct_atmosphere">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">correct_atmosphere</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"machi"</span><span class="p">,</span> <span class="n">masked</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">mask_flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                        <span class="n">work_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Atmospheric correction of an L1C or L1D tree.</span>
+<span class="w">    </span><span class="sd">"""Atmospheric correction of an L1C tree.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    tree : xarray.DataTree</span>
-<span class="sd">        L1C or L1D product tree in sensor geometry (not regridded).</span>
+<span class="sd">        L1C product tree in sensor geometry (not regridded).</span>
 <span class="sd">    method : {"machi", "dps", "polymer", "acolite", "ocsmart"}, default "machi"</span>
-<span class="sd">        See the module description.</span>
+<span class="sd">        See the module description. polymer and acolite are not ported to the</span>
+<span class="sd">        current levels yet and raise NotImplementedError.</span>
 <span class="sd">    masked : bool, default False</span>
 <span class="sd">        Give the method NaN where ``pixel_flags`` are set (all flags, or only</span>
 <span class="sd">        ``mask_flags``). The input product itself stays unmasked.</span>
@@ -1247,6 +1252,9 @@
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_METHODS</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown method </span><span class="si">{</span><span class="n">method</span><span class="si">!r}</span><span class="s2">; available: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">_METHODS</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">_NOT_PORTED</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2"> is not yet ported to the new levels (L1B radiance, L1C reflectance); "</span>
+                                  <span class="sa">f</span><span class="s2">"available: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">_METHODS</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">set</span><span class="p">(</span><span class="n">_NOT_PORTED</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">level</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"processing_level"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">level</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_INPUT_LEVELS</span><span class="p">[</span><span class="n">method</span><span class="p">]:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2"> needs an </span><span class="si">{</span><span class="s1">' or '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_INPUT_LEVELS</span><span class="p">[</span><span class="n">method</span><span class="p">])</span><span class="si">}</span><span class="s2"> product, got </span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>

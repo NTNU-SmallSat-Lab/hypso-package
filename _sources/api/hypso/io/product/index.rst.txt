@@ -14,7 +14,7 @@ hypso.io.product
        /                     root Dataset
            <prefix>          product cube, dims (lines, samples, bands), or
                              (y, x, bands) on a map grid (hypso.grid): "dn"
-                             (L1A), "Lt" (L1B/L1C), "rhot" (L1D), or the AC
+                             (L1A), "Lt" (L1B), "rhot" (L1C), or the AC
                              variable for L2A (e.g. "Rrs", "rhos")
            wavelength        coord (bands): nominal band centre, 0.1 nm rounded
            radiation_wavelength  coord (bands): precise as-calibrated centre
@@ -49,6 +49,7 @@ Functions
    hypso.io.product.convert_product
    hypso.io.product.has_cube
    hypso.io.product.is_cubeless
+   hypso.io.product.is_georeferenced
    hypso.io.product.list_band_variables
    hypso.io.product.read_product
    hypso.io.product.source_layout
@@ -97,6 +98,11 @@ Module Contents
    and the L2A.AUX file of an AC tool's other outputs.
 
 
+.. py:function:: is_georeferenced(tree)
+
+   Whether the product has pixel coordinates (an L1B only after georeferencing).
+
+
 .. py:function:: list_band_variables(path)
 
    Per-band metadata of a product file, without reading pixel data.
@@ -133,7 +139,8 @@ Module Contents
              path (not written back).
    :rtype: xarray.DataTree
 
-   :raises ValueError: If no product cube or processing level is found.
+   :raises ValueError: If no product cube or processing level is found, or the file uses the
+       levels from before format 3.0.
 
 
 .. py:function:: source_layout(path)

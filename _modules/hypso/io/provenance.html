@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.io.provenance &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.io.provenance &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/io/provenance';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -513,7 +513,7 @@
 <span class="sd">step, kept when the product is read and written again, so a file holds its</span>
 <span class="sd">whole lineage) and one line to the global `history` attribute:</span>
 
-<span class="sd">    2026-10-26T10:02:11Z: l1d from HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.nc,</span>
+<span class="sd">    2026-10-26T10:02:11Z: l1c from HYPSO2_HSI.20250612T095802.aeronetvenice.L1B.nc,</span>
 <span class="sd">        hypso-package 26.10.0 (git 25f4c3bf)</span>
 
 <span class="sd">Node attributes: date_utc, software / software_version /</span>
@@ -539,7 +539,9 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.calibration.manifest</span><span class="w"> </span><span class="kn">import</span> <span class="n">sha256_file</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.versioning</span><span class="w"> </span><span class="kn">import</span> <span class="n">package_info</span>
 
-<span class="n">PRODUCT_FORMAT_VERSION</span> <span class="o">=</span> <span class="s2">"2.0"</span>   <span class="c1"># files without the attribute are format 1</span>
+<span class="c1"># 3.0: L1B is radiance with or without geometry, L1C is reflectance (2.0: L1C</span>
+<span class="c1"># georeferenced radiance, L1D reflectance). Files without the attribute are format 1.</span>
+<span class="n">PRODUCT_FORMAT_VERSION</span> <span class="o">=</span> <span class="s2">"3.0"</span>
 
 <span class="c1"># EARTHDATA_u / EARTHDATA_p (ACOLITE), *_password, *_token, ...</span>
 <span class="n">_SECRET_KEY</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(_u|_p|user(name)?|pass(word)?|token|secret|credential|api_?key)$"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>

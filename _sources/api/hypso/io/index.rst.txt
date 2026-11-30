@@ -71,7 +71,7 @@ Package Contents
 
 .. py:function:: get_schema(level)
 
-   The :class:`LevelSchema` of a level ("L1A" ... "L1D", "L2A"/"L2", "L2B").
+   The :class:`LevelSchema` of a level ("L1A" ... "L1C", "L2A"/"L2", "L2B").
 
 
 .. py:function:: list_band_variables(path)
@@ -106,7 +106,7 @@ Package Contents
    :type time: datetime.datetime
    :param target: Capture target, e.g. ``"aeronetvenice"``.
    :type target: str
-   :param level: ``"L1A"`` ... ``"L1D"``, ``"L2A"``.
+   :param level: ``"L1A"`` ... ``"L1C"``, ``"L2A"``.
    :type level: str
    :param ac: Atmospheric correction method (L2A) or source (L2B: algorithm or
               tool); required there, not allowed otherwise.
@@ -152,7 +152,8 @@ Package Contents
              path (not written back).
    :rtype: xarray.DataTree
 
-   :raises ValueError: If no product cube or processing level is found.
+   :raises ValueError: If no product cube or processing level is found, or the file uses the
+       levels from before format 3.0.
 
 
 .. py:function:: write_product(tree, path, datacube = False, significant_bits=SIGNIFICANT_BITS)

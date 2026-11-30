@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.io.product &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.io.product &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/io/product/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.io.naming" href="../naming/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -591,7 +591,7 @@ takes):</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">/</span>                     <span class="n">root</span> <span class="n">Dataset</span>
     <span class="o">&lt;</span><span class="n">prefix</span><span class="o">&gt;</span>          <span class="n">product</span> <span class="n">cube</span><span class="p">,</span> <span class="n">dims</span> <span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">samples</span><span class="p">,</span> <span class="n">bands</span><span class="p">),</span> <span class="ow">or</span>
                       <span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">bands</span><span class="p">)</span> <span class="n">on</span> <span class="n">a</span> <span class="nb">map</span> <span class="n">grid</span> <span class="p">(</span><span class="n">hypso</span><span class="o">.</span><span class="n">grid</span><span class="p">):</span> <span class="s2">"dn"</span>
-                      <span class="p">(</span><span class="n">L1A</span><span class="p">),</span> <span class="s2">"Lt"</span> <span class="p">(</span><span class="n">L1B</span><span class="o">/</span><span class="n">L1C</span><span class="p">),</span> <span class="s2">"rhot"</span> <span class="p">(</span><span class="n">L1D</span><span class="p">),</span> <span class="ow">or</span> <span class="n">the</span> <span class="n">AC</span>
+                      <span class="p">(</span><span class="n">L1A</span><span class="p">),</span> <span class="s2">"Lt"</span> <span class="p">(</span><span class="n">L1B</span><span class="p">),</span> <span class="s2">"rhot"</span> <span class="p">(</span><span class="n">L1C</span><span class="p">),</span> <span class="ow">or</span> <span class="n">the</span> <span class="n">AC</span>
                       <span class="n">variable</span> <span class="k">for</span> <span class="n">L2A</span> <span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">g</span><span class="o">.</span> <span class="s2">"Rrs"</span><span class="p">,</span> <span class="s2">"rhos"</span><span class="p">)</span>
     <span class="n">wavelength</span>        <span class="n">coord</span> <span class="p">(</span><span class="n">bands</span><span class="p">):</span> <span class="n">nominal</span> <span class="n">band</span> <span class="n">centre</span><span class="p">,</span> <span class="mf">0.1</span> <span class="n">nm</span> <span class="n">rounded</span>
     <span class="n">radiation_wavelength</span>  <span class="n">coord</span> <span class="p">(</span><span class="n">bands</span><span class="p">):</span> <span class="n">precise</span> <span class="k">as</span><span class="o">-</span><span class="n">calibrated</span> <span class="n">centre</span>
@@ -633,22 +633,25 @@ ground-station L1A files (one <code class="docutils literal notranslate"><span c
 <tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.product.is_cubeless" title="hypso.io.product.is_cubeless"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_cubeless</span></code></a>(attrs)</p></td>
 <td><p>Whether a product with these global attributes has no band cube: L2B,</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.product.list_band_variables" title="hypso.io.product.list_band_variables"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_band_variables</span></code></a>(path)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.product.is_georeferenced" title="hypso.io.product.is_georeferenced"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_georeferenced</span></code></a>(tree)</p></td>
+<td><p>Whether the product has pixel coordinates (an L1B only after georeferencing).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.product.list_band_variables" title="hypso.io.product.list_band_variables"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_band_variables</span></code></a>(path)</p></td>
 <td><p>Per-band metadata of a product file, without reading pixel data.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.product.read_product" title="hypso.io.product.read_product"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_product</span></code></a>(path[, wavelength_range, wavelengths, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.product.read_product" title="hypso.io.product.read_product"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_product</span></code></a>(path[, wavelength_range, wavelengths, ...])</p></td>
 <td><p>Read any supported HYPSO product file into the in-memory model.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.product.source_layout" title="hypso.io.product.source_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_layout</span></code></a>(path)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.product.source_layout" title="hypso.io.product.source_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_layout</span></code></a>(path)</p></td>
 <td><p>A product file's layout: <code class="docutils literal notranslate"><span class="pre">&quot;current&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;legacy&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">/products</span></code> and <code class="docutils literal notranslate"><span class="pre">/geometry</span></code> groups) or <code class="docutils literal notranslate"><span class="pre">&quot;ground_station_l1a&quot;</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.product.spatial_dims" title="hypso.io.product.spatial_dims"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spatial_dims</span></code></a>(ds)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.product.spatial_dims" title="hypso.io.product.spatial_dims"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spatial_dims</span></code></a>(ds)</p></td>
 <td><p>(y, x) for a gridded product, else (lines, samples).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.product.write_netcdf_safely" title="hypso.io.product.write_netcdf_safely"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_netcdf_safely</span></code></a>(tree, path[, encoding, retries])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.product.write_netcdf_safely" title="hypso.io.product.write_netcdf_safely"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_netcdf_safely</span></code></a>(tree, path[, encoding, retries])</p></td>
 <td><p>Write a DataTree to NetCDF so that <code class="docutils literal notranslate"><span class="pre">path</span></code> is either the complete file or untouched.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.product.write_product" title="hypso.io.product.write_product"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_product</span></code></a>(tree, path[, datacube, significant_bits])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.product.write_product" title="hypso.io.product.write_product"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_product</span></code></a>(tree, path[, datacube, significant_bits])</p></td>
 <td><p>Write a product tree in the current file format.</p></td>
 </tr>
 </tbody>
@@ -729,6 +732,20 @@ and the L2A.AUX file of an AC tool’s other outputs.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="hypso.io.product.is_georeferenced">
+<span class="sig-prename descclassname"><span class="pre">hypso.io.product.</span></span><span class="sig-name descname"><span class="pre">is_georeferenced</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/io/product.html#is_georeferenced"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.io.product.is_georeferenced" title="Link to this definition">#</a></dt>
+<dd><p>Whether the product has pixel coordinates (an L1B only after georeferencing).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="hypso.io.product.list_band_variables">
 <span class="sig-prename descclassname"><span class="pre">hypso.io.product.</span></span><span class="sig-name descname"><span class="pre">list_band_variables</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/io/product.html#list_band_variables"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.io.product.list_band_variables" title="Link to this definition">#</a></dt>
 <dd><p>Per-band metadata of a product file, without reading pixel data.</p>
@@ -774,7 +791,8 @@ path (not written back).</p>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If no product cube or processing level is found.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If no product cube or processing level is found, or the file uses the
+levels from before format 3.0.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -905,6 +923,7 @@ global attribute.</p></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.io.product.convert_product"><code class="docutils literal notranslate"><span class="pre">convert_product()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.io.product.has_cube"><code class="docutils literal notranslate"><span class="pre">has_cube()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.io.product.is_cubeless"><code class="docutils literal notranslate"><span class="pre">is_cubeless()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.io.product.is_georeferenced"><code class="docutils literal notranslate"><span class="pre">is_georeferenced()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.io.product.list_band_variables"><code class="docutils literal notranslate"><span class="pre">list_band_variables()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.io.product.read_product"><code class="docutils literal notranslate"><span class="pre">read_product()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.io.product.source_layout"><code class="docutils literal notranslate"><span class="pre">source_layout()</span></code></a></li>

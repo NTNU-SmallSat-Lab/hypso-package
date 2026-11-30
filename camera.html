@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>RGB camera &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>RGB camera &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="_static/documentation_options.js?v=584b22a9"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'camera';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Pixel windows" href="windows.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -540,10 +540,10 @@ registers the image.</p>
 capture:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">hypso.rgb</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_camera</span><span class="p">,</span> <span class="n">georeference_camera</span>
 
-<span class="n">l1d</span> <span class="o">=</span> <span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">l1d_path</span><span class="p">,</span> <span class="n">wavelengths</span><span class="o">=</span><span class="p">[</span><span class="mi">640</span><span class="p">,</span> <span class="mi">550</span><span class="p">,</span> <span class="mi">460</span><span class="p">])</span>   <span class="c1"># three bands suffice</span>
-<span class="n">reg</span> <span class="o">=</span> <span class="n">register_camera</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">l1d</span><span class="p">)</span>
+<span class="n">l1c</span> <span class="o">=</span> <span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">l1c_path</span><span class="p">,</span> <span class="n">wavelengths</span><span class="o">=</span><span class="p">[</span><span class="mi">640</span><span class="p">,</span> <span class="mi">550</span><span class="p">,</span> <span class="mi">460</span><span class="p">])</span>   <span class="c1"># three bands suffice</span>
+<span class="n">reg</span> <span class="o">=</span> <span class="n">register_camera</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">l1c</span><span class="p">)</span>
 <span class="n">reg</span><span class="o">.</span><span class="n">ok</span><span class="p">,</span> <span class="n">reg</span><span class="o">.</span><span class="n">inliers</span><span class="p">,</span> <span class="n">reg</span><span class="o">.</span><span class="n">rms_m</span><span class="p">,</span> <span class="n">reg</span><span class="o">.</span><span class="n">coverage</span>
-<span class="n">geo</span> <span class="o">=</span> <span class="n">georeference_camera</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">reg</span><span class="p">,</span> <span class="n">l1d</span><span class="p">)</span>      <span class="c1"># R, G, B, latitude, longitude, in_hsi_swath</span>
+<span class="n">geo</span> <span class="o">=</span> <span class="n">georeference_camera</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">reg</span><span class="p">,</span> <span class="n">l1c</span><span class="p">)</span>      <span class="c1"># R, G, B, latitude, longitude, in_hsi_swath</span>
 </pre></div>
 </div>
 <p>How it works: the HSI bands near red, green and blue are regridded onto a UTM
@@ -563,7 +563,7 @@ georeferenced by extrapolating the fit (<code class="docutils literal notranslat
 <h2>Maps<a class="headerlink" href="#maps" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">hypso.rgb</span><span class="w"> </span><span class="kn">import</span> <span class="n">regrid_camera</span><span class="p">,</span> <span class="n">plot_rgb_map</span>
 
-<span class="n">on_hsi_grid</span> <span class="o">=</span> <span class="n">regrid_camera</span><span class="p">(</span><span class="n">geo</span><span class="p">,</span> <span class="n">l1d</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span><span class="o">.</span><span class="n">area_definition</span><span class="p">())</span>
+<span class="n">on_hsi_grid</span> <span class="o">=</span> <span class="n">regrid_camera</span><span class="p">(</span><span class="n">geo</span><span class="p">,</span> <span class="n">l1c</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span><span class="o">.</span><span class="n">area_definition</span><span class="p">())</span>
 <span class="n">own_grid</span> <span class="o">=</span> <span class="n">regrid_camera</span><span class="p">(</span><span class="n">geo</span><span class="p">)</span>                     <span class="c1"># UTM, the camera's ~30 m</span>
 <span class="n">plot_rgb_map</span><span class="p">(</span><span class="n">own_grid</span><span class="p">,</span> <span class="n">graticule</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">scale_bar</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">north_arrow</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">coastlines</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </pre></div>
@@ -608,7 +608,7 @@ its per-channel percentile <code class="docutils literal notranslate"><span clas
 SRFs); a camera product is an xarray Dataset in the same CF/ACDD conventions:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">hypso.rgb</span><span class="w"> </span><span class="kn">import</span> <span class="n">camera_product</span><span class="p">,</span> <span class="n">write_camera</span><span class="p">,</span> <span class="n">open_camera</span>
 
-<span class="n">camera_l1a</span> <span class="o">=</span> <span class="n">camera_product</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">reg</span><span class="p">,</span> <span class="n">l1d</span><span class="p">)</span>    <span class="c1"># reg may be None or failed</span>
+<span class="n">camera_l1a</span> <span class="o">=</span> <span class="n">camera_product</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">reg</span><span class="p">,</span> <span class="n">l1c</span><span class="p">)</span>    <span class="c1"># reg may be None or failed</span>
 <span class="n">path</span> <span class="o">=</span> <span class="n">write_camera</span><span class="p">(</span><span class="n">camera_l1a</span><span class="p">,</span> <span class="n">out_dir</span><span class="o">=</span><span class="s2">"."</span><span class="p">)</span>     <span class="c1"># HYPSO2_RGB.20250404T022723.ariake.L1A.nc</span>
 <span class="n">camera_l1a</span> <span class="o">=</span> <span class="n">open_camera</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
 </pre></div>

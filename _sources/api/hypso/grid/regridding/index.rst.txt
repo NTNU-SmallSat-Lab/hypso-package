@@ -5,7 +5,7 @@ hypso.grid.regridding
 
 .. autoapi-nested-parse::
 
-   Regridding: a product (L1C, L1D or L2A) from sensor geometry onto a map
+   Regridding: a product (georeferenced L1B, L1C or L2A) from sensor geometry onto a map
    grid, as a product of the same level.
 
    The gridded product has dims (y, x[, bands]) with CF projection coordinates
@@ -44,7 +44,7 @@ Module Contents
 
    A product tree on a map grid, at the same level.
 
-   :param tree: L1C, L1D or L2A product tree.
+   :param tree: Georeferenced L1B, L1C, L2A or L2B product tree.
    :type tree: xarray.DataTree
    :param target: ``"utm"`` (WGS84 UTM zone of the scene centre), a CRS pyproj accepts
                   (e.g. ``"EPSG:3035"``, ``4326``), or an AreaDefinition (e.g. another

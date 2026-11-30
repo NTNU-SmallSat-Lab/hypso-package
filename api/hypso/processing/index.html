@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.processing &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.maps" href="../maps/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -611,19 +611,19 @@ calls these functions. Each step records itself in <code class="docutils literal
 <td><p>The imaging mode (&quot;nominal&quot;, &quot;wide&quot;, &quot;moon&quot;, ...): the first of the</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.correct_atmosphere" title="hypso.processing.correct_atmosphere"><code class="xref py py-obj docutils literal notranslate"><span class="pre">correct_atmosphere</span></code></a>(tree[, method, masked, mask_flags, ...])</p></td>
-<td><p>Atmospheric correction of an L1C or L1D tree.</p></td>
+<td><p>Atmospheric correction of an L1C tree.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#hypso.processing.derive" title="hypso.processing.derive"><code class="xref py py-obj docutils literal notranslate"><span class="pre">derive</span></code></a>(tree, group[, algorithm])</p></td>
 <td><p>An L2B tree from one of the package's algorithms on an L2A.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.l1a_to_l1b" title="hypso.processing.l1a_to_l1b"><code class="xref py py-obj docutils literal notranslate"><span class="pre">l1a_to_l1b</span></code></a>(tree[, coeff_type, version, coeff_files, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.georeference_l1b" title="hypso.processing.georeference_l1b"><code class="xref py py-obj docutils literal notranslate"><span class="pre">georeference_l1b</span></code></a>(tree[, latitudes, longitudes, direct])</p></td>
+<td><p>Add pixel coordinates and sun and sensor angles to an L1B tree.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.processing.l1a_to_l1b" title="hypso.processing.l1a_to_l1b"><code class="xref py py-obj docutils literal notranslate"><span class="pre">l1a_to_l1b</span></code></a>(tree[, coeff_type, version, coeff_files, ...])</p></td>
 <td><p>Calibrate an L1A tree to L1B (top-of-atmosphere radiance <code class="docutils literal notranslate"><span class="pre">Lt</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hypso.processing.l1b_to_l1c" title="hypso.processing.l1b_to_l1c"><code class="xref py py-obj docutils literal notranslate"><span class="pre">l1b_to_l1c</span></code></a>(tree[, latitudes, longitudes, direct])</p></td>
-<td><p>Georeference an L1B tree to L1C.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.l1c_to_l1d" title="hypso.processing.l1c_to_l1d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">l1c_to_l1d</span></code></a>(tree[, use_direct_georef, ssi_source, ...])</p></td>
-<td><p>Top-of-atmosphere reflectance <code class="docutils literal notranslate"><span class="pre">rhot</span></code> from an L1C tree.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.l1b_to_l1c" title="hypso.processing.l1b_to_l1c"><code class="xref py py-obj docutils literal notranslate"><span class="pre">l1b_to_l1c</span></code></a>(tree[, use_direct_georef, ssi_source, ...])</p></td>
+<td><p>Top-of-atmosphere reflectance <code class="docutils literal notranslate"><span class="pre">rhot</span></code> from a georeferenced L1B tree.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#hypso.processing.make_l2b" title="hypso.processing.make_l2b"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_l2b</span></code></a>(tree, group, source, variables[, parameters])</p></td>
 <td><p>An L2B tree from an L2A tree and the derived variables.</p></td>
@@ -680,12 +680,13 @@ image_height, …) has its value in <cite>values</cite>; “custom” otherwise.
 <dl class="py function">
 <dt class="sig sig-object py" id="hypso.processing.correct_atmosphere">
 <span class="sig-prename descclassname"><span class="pre">hypso.processing.</span></span><span class="sig-name descname"><span class="pre">correct_atmosphere</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'machi'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">masked</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask_flags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">work_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/processing/atmospheric.html#correct_atmosphere"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.correct_atmosphere" title="Link to this definition">#</a></dt>
-<dd><p>Atmospheric correction of an L1C or L1D tree.</p>
+<dd><p>Atmospheric correction of an L1C tree.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1C or L1D product tree in sensor geometry (not regridded).</p></li>
-<li><p><strong>method</strong> (<em>{&quot;machi&quot;</em><em>, </em><em>&quot;dps&quot;</em><em>, </em><em>&quot;polymer&quot;</em><em>, </em><em>&quot;acolite&quot;</em><em>, </em><em>&quot;ocsmart&quot;}</em><em>, </em><em>default &quot;machi&quot;</em>) – See the module description.</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1C product tree in sensor geometry (not regridded).</p></li>
+<li><p><strong>method</strong> (<em>{&quot;machi&quot;</em><em>, </em><em>&quot;dps&quot;</em><em>, </em><em>&quot;polymer&quot;</em><em>, </em><em>&quot;acolite&quot;</em><em>, </em><em>&quot;ocsmart&quot;}</em><em>, </em><em>default &quot;machi&quot;</em>) – See the module description. polymer and acolite are not ported to the
+current levels yet and raise NotImplementedError.</p></li>
 <li><p><strong>masked</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default False</em>) – Give the method NaN where <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code> are set (all flags, or only
 <code class="docutils literal notranslate"><span class="pre">mask_flags</span></code>). The input product itself stays unmasked.</p></li>
 <li><p><strong>mask_flags</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Flags to mask with, e.g. <code class="docutils literal notranslate"><span class="pre">[&quot;land&quot;,</span> <span class="pre">&quot;cloud&quot;]</span></code>.</p></li>
@@ -736,6 +737,35 @@ group’s default (BGC: <code class="docutils literal notranslate"><span class="
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="hypso.processing.georeference_l1b">
+<span class="sig-prename descclassname"><span class="pre">hypso.processing.</span></span><span class="sig-name descname"><span class="pre">georeference_l1b</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">latitudes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">longitudes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direct</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/processing/georeference.html#georeference_l1b"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.georeference_l1b" title="Link to this definition">#</a></dt>
+<dd><p>Add pixel coordinates and sun and sensor angles to an L1B tree.</p>
+<p>An already georeferenced L1B gets new geometry; none of the old is kept.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1B product tree.</p></li>
+<li><p><strong>latitudes</strong> (<em>array_like</em><em> or </em><em>path</em><em>, </em><em>optional</em>) – Indirect pixel coordinates, <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">samples)</span></code> arrays or paths to
+raw float32 files. Omit both to use direct georeferencing as the
+main geometry.</p></li>
+<li><p><strong>longitudes</strong> (<em>array_like</em><em> or </em><em>path</em><em>, </em><em>optional</em>) – Indirect pixel coordinates, <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">samples)</span></code> arrays or paths to
+raw float32 files. Omit both to use direct georeferencing as the
+main geometry.</p></li>
+<li><p><strong>direct</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default True</em>) – Also compute direct georeferencing from the ADCS telemetry
+(<code class="docutils literal notranslate"><span class="pre">latitude_direct</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude_direct</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;angle&gt;_direct</span></code>).
+Skipped with a warning if the telemetry points off the Earth.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>L1B tree with geometry.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="hypso.processing.l1a_to_l1b">
 <span class="sig-prename descclassname"><span class="pre">hypso.processing.</span></span><span class="sig-name descname"><span class="pre">l1a_to_l1b</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coeff_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coeff_files</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radiometric</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">destripe</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spectral</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keystone</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/processing/calibrate.html#l1a_to_l1b"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.l1a_to_l1b" title="Link to this definition">#</a></dt>
 <dd><p>Calibrate an L1A tree to L1B (top-of-atmosphere radiance <code class="docutils literal notranslate"><span class="pre">Lt</span></code>).</p>
@@ -765,7 +795,8 @@ warns; sensors without a model raise ValueError.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>L1B tree. The files used, their checksums and the package versions
+<dd class="field-even"><p>L1B tree, without geometry (<a class="reference internal" href="#hypso.processing.georeference_l1b" title="hypso.processing.georeference_l1b"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.processing.georeference_l1b()</span></code></a> adds
+it). The files used, their checksums and the package versions
 are recorded in <code class="docutils literal notranslate"><span class="pre">metadata/processing/l1b</span></code>, and a summary is logged.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -776,40 +807,12 @@ are recorded in <code class="docutils literal notranslate"><span class="pre">met
 
 <dl class="py function">
 <dt class="sig sig-object py" id="hypso.processing.l1b_to_l1c">
-<span class="sig-prename descclassname"><span class="pre">hypso.processing.</span></span><span class="sig-name descname"><span class="pre">l1b_to_l1c</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">latitudes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">longitudes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direct</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/processing/georeference.html#l1b_to_l1c"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.l1b_to_l1c" title="Link to this definition">#</a></dt>
-<dd><p>Georeference an L1B tree to L1C.</p>
+<span class="sig-prename descclassname"><span class="pre">hypso.processing.</span></span><span class="sig-name descname"><span class="pre">l1b_to_l1c</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_direct_georef</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ssi_source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'tsis'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_unbinned</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/processing/toa.html#l1b_to_l1c"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.l1b_to_l1c" title="Link to this definition">#</a></dt>
+<dd><p>Top-of-atmosphere reflectance <code class="docutils literal notranslate"><span class="pre">rhot</span></code> from a georeferenced L1B tree.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1B product tree.</p></li>
-<li><p><strong>latitudes</strong> (<em>array_like</em><em> or </em><em>path</em><em>, </em><em>optional</em>) – Indirect pixel coordinates, <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">samples)</span></code> arrays or paths to
-raw float32 files. Omit both to use direct georeferencing as the
-main geometry.</p></li>
-<li><p><strong>longitudes</strong> (<em>array_like</em><em> or </em><em>path</em><em>, </em><em>optional</em>) – Indirect pixel coordinates, <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">samples)</span></code> arrays or paths to
-raw float32 files. Omit both to use direct georeferencing as the
-main geometry.</p></li>
-<li><p><strong>direct</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default True</em>) – Also compute direct georeferencing from the ADCS telemetry
-(<code class="docutils literal notranslate"><span class="pre">latitude_direct</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude_direct</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;angle&gt;_direct</span></code>).
-Skipped with a warning if the telemetry points off the Earth.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>L1C tree.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="hypso.processing.l1c_to_l1d">
-<span class="sig-prename descclassname"><span class="pre">hypso.processing.</span></span><span class="sig-name descname"><span class="pre">l1c_to_l1d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_direct_georef</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ssi_source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'tsis'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_unbinned</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/processing/toa.html#l1c_to_l1d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.l1c_to_l1d" title="Link to this definition">#</a></dt>
-<dd><p>Top-of-atmosphere reflectance <code class="docutils literal notranslate"><span class="pre">rhot</span></code> from an L1C tree.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1C product tree (sensor geometry or gridded).</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – Georeferenced L1B product tree (sensor geometry or gridded).</p></li>
 <li><p><strong>use_direct_georef</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default False</em>) – Use <code class="docutils literal notranslate"><span class="pre">solar_zenith_direct</span></code> instead of <code class="docutils literal notranslate"><span class="pre">solar_zenith</span></code>, when present.</p></li>
 <li><p><strong>ssi_source</strong> (<em>{&quot;tsis&quot;</em><em>, </em><em>&quot;thuillier&quot;}</em><em>, </em><em>default &quot;tsis&quot;</em>) – Solar irradiance spectrum: TSIS-1 HSRS or Thuillier (2002).</p></li>
 <li><p><strong>use_unbinned</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default True</em>) – Build the spectral response functions from the unbinned wavelengths
@@ -817,7 +820,7 @@ and bin them, instead of from the binned band centres.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>L1D tree with <code class="docutils literal notranslate"><span class="pre">metadata/srf</span></code>.</p>
+<dd class="field-even"><p>L1C tree with <code class="docutils literal notranslate"><span class="pre">metadata/srf</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
@@ -853,7 +856,7 @@ spatial shape; attributes should include <code class="docutils literal notransla
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1B, L1C, L1D or L2A product tree.</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1B, L1C or L2A product tree.</p></li>
 <li><p><strong>wavelength_range</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – <code class="docutils literal notranslate"><span class="pre">(min,</span> <span class="pre">max)</span></code> in nm: the bands whose centre lies within it.</p></li>
 <li><p><strong>wavelengths</strong> (<em>array_like</em><em>, </em><em>optional</em>) – Wavelengths in nm: the nearest band to each.</p></li>
 <li><p><strong>indices</strong> (<em>array_like</em><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – Band indices in the sensor’s full band set (<code class="docutils literal notranslate"><span class="pre">band_index</span></code>).</p></li>
@@ -972,9 +975,9 @@ W m-2 um-1).</p></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.classify_capture_type"><code class="docutils literal notranslate"><span class="pre">classify_capture_type()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.correct_atmosphere"><code class="docutils literal notranslate"><span class="pre">correct_atmosphere()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.derive"><code class="docutils literal notranslate"><span class="pre">derive()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.georeference_l1b"><code class="docutils literal notranslate"><span class="pre">georeference_l1b()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.l1a_to_l1b"><code class="docutils literal notranslate"><span class="pre">l1a_to_l1b()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.l1b_to_l1c"><code class="docutils literal notranslate"><span class="pre">l1b_to_l1c()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.l1c_to_l1d"><code class="docutils literal notranslate"><span class="pre">l1c_to_l1d()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.make_l2b"><code class="docutils literal notranslate"><span class="pre">make_l2b()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.select_bands"><code class="docutils literal notranslate"><span class="pre">select_bands()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.split_tool_products"><code class="docutils literal notranslate"><span class="pre">split_tool_products()</span></code></a></li>

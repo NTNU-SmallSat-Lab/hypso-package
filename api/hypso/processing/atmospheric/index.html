@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing.atmospheric &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.processing.atmospheric &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/atmospheric/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.processing" href="../index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -584,7 +584,7 @@
                   
   <section id="module-hypso.processing.atmospheric">
 <span id="hypso-processing-atmospheric"></span><h1>hypso.processing.atmospheric<a class="headerlink" href="#module-hypso.processing.atmospheric" title="Link to this heading">#</a></h1>
-<p>L1C or L1D to L2A: atmospheric correction.</p>
+<p>L1C to L2A: atmospheric correction.</p>
 <p><a class="reference internal" href="#hypso.processing.atmospheric.correct_atmosphere" title="hypso.processing.atmospheric.correct_atmosphere"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_atmosphere()</span></code></a> returns an L2A tree: the method’s product cube on
 the input’s bands, its 2D products and flags, the input’s geometry,
 <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code> and metadata, an <code class="docutils literal notranslate"><span class="pre">atmospheric_correction</span></code> global attribute
@@ -593,21 +593,21 @@ the input’s bands, its 2D products and flags, the input’s geometry,
 <ul class="simple">
 <li><p>“machi” (default): MACHI, Minimal Atmospheric Compensation for Hyperspectral
 Imagers (hypso.ac.machi, vendored from NTNU SmallSat Lab), in-process on the
-L1D cube: one scattering and one transmission spectrum for the whole image,
+L1C cube: one scattering and one transmission spectrum for the whole image,
 fitted so corrected spectra are smooth; surface reflectance <code class="docutils literal notranslate"><span class="pre">rhos</span></code>.</p></li>
-<li><p>“dps”: dark pixel subtraction, in-process on the L1D cube; surface
+<li><p>“dps”: dark pixel subtraction, in-process on the L1C cube; surface
 reflectance <code class="docutils literal notranslate"><span class="pre">rhos</span></code>.</p></li>
 <li><p>“polymer”: Polymer in a subprocess (hypso.ac.adapters._polymer_driver),
-from L1C (default) or L1D; Polymer’s water reflectance divided by pi, Rrs.
+from L1B (not ported yet); Polymer’s water reflectance divided by pi, Rrs.
 Installation and settings come from the AC
 tool configuration (hypso.ac.config).</p></li>
 <li><p>“acolite”: ACOLITE in a subprocess (hypso.ac.adapters._acolite_driver),
-from L1C (default) or L1D; output=”l2w” (Rrs, default) or “l2r” (rhos).
+from L1B (not ported yet); output=”l2w” (Rrs, default) or “l2r” (rhos).
 EARTHDATA credentials (for ancillary data) are read from the
 HYPSO_ACOLITE_EARTHDATA_USERNAME/_PASSWORD environment variables, never
 from the configuration file.</p></li>
 <li><p>“ocsmart”: OC-SMART (<cite>python OCSMART.py</cite> in its installation directory),
-from L1D; Rrs. OC-SMART reads its paths from a shared OCSMART_Input.txt
+from L1C; Rrs. OC-SMART reads its paths from a shared OCSMART_Input.txt
 in that directory: the file is written and restored under the same lock
 hypso-processing-pipeline uses (.OCSMART_Input.lock), so concurrent runs
 on one installation wait for each other.</p></li>
@@ -622,7 +622,7 @@ directory removed afterwards unless given.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table autosummary">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.atmospheric.correct_atmosphere" title="hypso.processing.atmospheric.correct_atmosphere"><code class="xref py py-obj docutils literal notranslate"><span class="pre">correct_atmosphere</span></code></a>(tree[, method, masked, mask_flags, ...])</p></td>
-<td><p>Atmospheric correction of an L1C or L1D tree.</p></td>
+<td><p>Atmospheric correction of an L1C tree.</p></td>
 </tr>
 </tbody>
 </table>
@@ -633,12 +633,13 @@ directory removed afterwards unless given.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="hypso.processing.atmospheric.correct_atmosphere">
 <span class="sig-prename descclassname"><span class="pre">hypso.processing.atmospheric.</span></span><span class="sig-name descname"><span class="pre">correct_atmosphere</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'machi'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">masked</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask_flags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">work_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/processing/atmospheric.html#correct_atmosphere"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.atmospheric.correct_atmosphere" title="Link to this definition">#</a></dt>
-<dd><p>Atmospheric correction of an L1C or L1D tree.</p>
+<dd><p>Atmospheric correction of an L1C tree.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1C or L1D product tree in sensor geometry (not regridded).</p></li>
-<li><p><strong>method</strong> (<em>{&quot;machi&quot;</em><em>, </em><em>&quot;dps&quot;</em><em>, </em><em>&quot;polymer&quot;</em><em>, </em><em>&quot;acolite&quot;</em><em>, </em><em>&quot;ocsmart&quot;}</em><em>, </em><em>default &quot;machi&quot;</em>) – See the module description.</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1C product tree in sensor geometry (not regridded).</p></li>
+<li><p><strong>method</strong> (<em>{&quot;machi&quot;</em><em>, </em><em>&quot;dps&quot;</em><em>, </em><em>&quot;polymer&quot;</em><em>, </em><em>&quot;acolite&quot;</em><em>, </em><em>&quot;ocsmart&quot;}</em><em>, </em><em>default &quot;machi&quot;</em>) – See the module description. polymer and acolite are not ported to the
+current levels yet and raise NotImplementedError.</p></li>
 <li><p><strong>masked</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default False</em>) – Give the method NaN where <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code> are set (all flags, or only
 <code class="docutils literal notranslate"><span class="pre">mask_flags</span></code>). The input product itself stays unmasked.</p></li>
 <li><p><strong>mask_flags</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Flags to mask with, e.g. <code class="docutils literal notranslate"><span class="pre">[&quot;land&quot;,</span> <span class="pre">&quot;cloud&quot;]</span></code>.</p></li>

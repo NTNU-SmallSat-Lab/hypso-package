@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Products and files &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>Products and files &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="_static/documentation_options.js?v=584b22a9"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'products';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Quick start" href="quickstart.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -537,20 +537,17 @@
 </tr>
 <tr class="row-odd"><td><p>L1B</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Lt</span></code></p></td>
-<td><p>top-of-atmosphere radiance</p></td>
+<td><p>top-of-atmosphere radiance
+(<code class="docutils literal notranslate"><span class="pre">calibrate()</span></code>); with latitude, longitude and
+angles after <code class="docutils literal notranslate"><span class="pre">georeference()</span></code></p></td>
 <td><p>W m-2 um-1 sr-1</p></td>
 </tr>
 <tr class="row-even"><td><p>L1C</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Lt</span></code></p></td>
-<td><p>L1B with latitude, longitude and angles</p></td>
-<td><p>W m-2 um-1 sr-1</p></td>
-</tr>
-<tr class="row-odd"><td><p>L1D</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">rhot</span></code></p></td>
 <td><p>top-of-atmosphere reflectance</p></td>
 <td><p>1</p></td>
 </tr>
-<tr class="row-even"><td><p>L2A</p></td>
+<tr class="row-odd"><td><p>L2A</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">rhos</span></code> or
 <code class="docutils literal notranslate"><span class="pre">Rrs</span></code></p></td>
 <td><p>atmospherically corrected: surface reflectance
@@ -559,7 +556,7 @@ or remote-sensing reflectance <code class="docutils literal notranslate"><span c
 <td><p>1 (<code class="docutils literal notranslate"><span class="pre">rhos</span></code>),
 sr-1 (<code class="docutils literal notranslate"><span class="pre">Rrs</span></code>)</p></td>
 </tr>
-<tr class="row-odd"><td><p>L2B</p></td>
+<tr class="row-even"><td><p>L2B</p></td>
 <td><p>none</p></td>
 <td><p>geophysical products derived from an L2A, one
 group per file (<code class="docutils literal notranslate"><span class="pre">BGC</span></code>: chlorophyll, TSM;
@@ -577,12 +574,12 @@ are described in <a class="reference internal" href="atmospheric_correction.html
 <h2>File names<a class="headerlink" href="#file-names" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>{SAT}_{INSTRUMENT}.{YYYYMMDDTHHMMSS}.{target}.{LEVEL}[.{QUANTITY}.{method}][.{grid}][.{label}].nc
 
-HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc
+HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc
 HYPSO2_HSI.20250304T103805.aeronetvenice.L2A.RHOS.machi.nc
 HYPSO2_HSI.20250304T103805.aeronetvenice.L2A.RRS.polymer.nc
 HYPSO2_HSI.20250304T103805.aeronetvenice.L2B.BGC.oc4.nc
-HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.utm33n_876m.nc      (regridded)
-HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.test.nc             (label)
+HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.utm33n_876m.nc      (regridded)
+HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.test.nc             (label)
 </pre></div>
 </div>
 <p>The first field is the satellite and the instrument, as in NASA’s
@@ -606,12 +603,28 @@ scattering, backscattering and Kd) and its source, the algorithm or the AC
 tool whose own product it is. L2B files written before 2026-11-06 had one
 group per product (<code class="docutils literal notranslate"><span class="pre">CHL</span></code>, <code class="docutils literal notranslate"><span class="pre">TSM</span></code>, <code class="docutils literal notranslate"><span class="pre">KD</span></code>, <code class="docutils literal notranslate"><span class="pre">IOP</span></code>, <code class="docutils literal notranslate"><span class="pre">AOT</span></code>); they are
 still read. A regridded product names its grid (<a class="reference internal" href="grid.html"><span class="doc">Map grids</span></a>),
-at any level: a single capture on a map stays L1D, L2A or L2B (L3 is kept for
+at any level: a single capture on a map stays L1B, L1C, L2A or L2B (L3 is kept for
 future multi-capture composites);
 the optional label is for experiments. The calibration set and masking are
 not part of the name: they are recorded in the file. Older names
 (<code class="docutils literal notranslate"><span class="pre">{target}_{YYYY-MM-DDTHH-MM-SSZ}-{label}-{level}.nc</span></code>) are still read.
 <code class="docutils literal notranslate"><span class="pre">hypso.io.naming</span></code> builds and parses names.</p>
+</section>
+<section id="l1b-with-and-without-geolocation">
+<h2>L1B with and without geolocation<a class="headerlink" href="#l1b-with-and-without-geolocation" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">calibrate()</span></code> makes an L1B with radiance only; <code class="docutils literal notranslate"><span class="pre">georeference()</span></code> adds
+latitude, longitude and the sun and sensor angles, and replaces them on an
+L1B that already has them. An L1B can be written without geolocation, when
+only radiance is needed; that logs a warning, and <code class="docutils literal notranslate"><span class="pre">toa_reflectance()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">regrid()</span></code> and <code class="docutils literal notranslate"><span class="pre">window()</span></code> refuse it. <code class="docutils literal notranslate"><span class="pre">product.is_georeferenced</span></code> and the
+file’s <code class="docutils literal notranslate"><span class="pre">georeferenced</span></code> attribute tell the two apart. Both have the same
+default file name: use a label to keep both.</p>
+</section>
+<section id="files-from-before-format-3-0">
+<h2>Files from before format 3.0<a class="headerlink" href="#files-from-before-format-3-0" title="Link to this heading">#</a></h2>
+<p>Until format 2.0, L1B was radiance without geolocation, L1C the same radiance
+with it, and L1D reflectance. <code class="docutils literal notranslate"><span class="pre">hypso.open</span></code> refuses those L1C and L1D files:
+process the capture again from L1A.</p>
 </section>
 <section id="what-is-in-a-file">
 <h2>What is in a file<a class="headerlink" href="#what-is-in-a-file" title="Link to this heading">#</a></h2>
@@ -620,15 +633,16 @@ not part of the name: they are recorded in the file. Older names
 <code class="docutils literal notranslate"><span class="pre">rhot_413</span></code>, …), each with <code class="docutils literal notranslate"><span class="pre">wavelength</span></code>, <code class="docutils literal notranslate"><span class="pre">radiation_wavelength</span></code>
 (what ESA SNAP reads as the band’s wavelength), <code class="docutils literal notranslate"><span class="pre">fwhm</span></code> and <code class="docutils literal notranslate"><span class="pre">band</span></code> (its
 index). Then <code class="docutils literal notranslate"><span class="pre">latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> and the sun and sensor angles from
-L1C on, <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code> if the product has masks, and any derived 2D
+L1B on (an L1B only after <code class="docutils literal notranslate"><span class="pre">georeference()</span></code>), <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code> if the product has masks, and any derived 2D
 products (an AC tool’s chlorophyll, for example).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">metadata/</span></code></dt><dd><p>Capture configuration, timing, attitude (ADCS), calibration coefficients
-used, ground control points, spectral response functions (L1D and L2A,
+used, ground control points, spectral response functions (L1C and L2A,
 <code class="docutils literal notranslate"><span class="pre">metadata/srf</span></code>) and the processing record (<code class="docutils literal notranslate"><span class="pre">metadata/processing</span></code>).</p>
 </dd>
 <dt>Global attributes</dt><dd><p>CF-1.10 and ACDD-1.3: <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">processing_level</span></code>,
-<code class="docutils literal notranslate"><span class="pre">product_format_version</span></code> (<code class="docutils literal notranslate"><span class="pre">2.0</span></code>; files without it are format 1),
+<code class="docutils literal notranslate"><span class="pre">product_format_version</span></code> (<code class="docutils literal notranslate"><span class="pre">3.0</span></code>; files without it are format 1),
+<code class="docutils literal notranslate"><span class="pre">georeferenced</span></code> (L1B: <code class="docutils literal notranslate"><span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">false</span></code>),
 <code class="docutils literal notranslate"><span class="pre">date_created</span></code>, geographic bounds, and <code class="docutils literal notranslate"><span class="pre">history</span></code> with one line per
 processing step.</p>
 </dd>
@@ -647,8 +661,8 @@ variable instead of one variable per band.</p>
 needs every band, because the smile correction resamples each spectrum across
 bands):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">vis</span> <span class="o">=</span> <span class="n">l1b</span><span class="o">.</span><span class="n">select_bands</span><span class="p">(</span><span class="n">wavelength_range</span><span class="o">=</span><span class="p">(</span><span class="mi">450</span><span class="p">,</span> <span class="mi">700</span><span class="p">))</span>   <span class="c1"># bands centred in 450-700 nm</span>
-<span class="n">rgb</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">select_bands</span><span class="p">(</span><span class="n">wavelengths</span><span class="o">=</span><span class="p">[</span><span class="mi">640</span><span class="p">,</span> <span class="mi">550</span><span class="p">,</span> <span class="mi">460</span><span class="p">])</span>   <span class="c1"># the nearest band to each</span>
-<span class="n">few</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">select_bands</span><span class="p">(</span><span class="n">indices</span><span class="o">=</span><span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">60</span><span class="p">])</span>          <span class="c1"># by index in the full band set</span>
+<span class="n">rgb</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">select_bands</span><span class="p">(</span><span class="n">wavelengths</span><span class="o">=</span><span class="p">[</span><span class="mi">640</span><span class="p">,</span> <span class="mi">550</span><span class="p">,</span> <span class="mi">460</span><span class="p">])</span>   <span class="c1"># the nearest band to each</span>
+<span class="n">few</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">select_bands</span><span class="p">(</span><span class="n">indices</span><span class="o">=</span><span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">60</span><span class="p">])</span>          <span class="c1"># by index in the full band set</span>
 </pre></div>
 </div>
 <p>Each kept band keeps its index in the sensor’s full band set (the
@@ -664,7 +678,7 @@ not been tried on them.</p>
 <h2>Masks<a class="headerlink" href="#masks" title="Link to this heading">#</a></h2>
 <p>Products are written unmasked. Land, cloud and custom masks are bits of one
 <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code> variable with CF <code class="docutils literal notranslate"><span class="pre">flag_masks</span></code> and <code class="docutils literal notranslate"><span class="pre">flag_meanings</span></code>:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">flagged</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">with_masks</span><span class="p">(</span><span class="n">land</span><span class="o">=</span><span class="n">land</span><span class="p">,</span> <span class="n">cloud</span><span class="o">=</span><span class="n">cloud</span><span class="p">,</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">flagged</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">with_masks</span><span class="p">(</span><span class="n">land</span><span class="o">=</span><span class="n">land</span><span class="p">,</span> <span class="n">cloud</span><span class="o">=</span><span class="n">cloud</span><span class="p">,</span>
                          <span class="n">descriptions</span><span class="o">=</span><span class="p">{</span><span class="s2">"cloud"</span><span class="p">:</span> <span class="s2">"my cloud mask v2"</span><span class="p">})</span>
 <span class="n">flagged</span><span class="o">.</span><span class="n">flags</span><span class="p">[</span><span class="s2">"cloud"</span><span class="p">]</span>                     <span class="c1"># boolean DataArray</span>
 <span class="n">l2a</span> <span class="o">=</span> <span class="n">flagged</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"dps"</span><span class="p">,</span> <span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>   <span class="c1"># NaN input where flagged</span>
@@ -694,7 +708,7 @@ the file its current name.</p>
 <h2>ESA SNAP<a class="headerlink" href="#esa-snap" title="Link to this heading">#</a></h2>
 <p>Files open in SNAP with File &gt; Open Product. Bands appear under their names
 with their wavelengths, so the spectrum view works; masks in <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code>
-show in the Mask Manager; products from L1C on are geocoded through
+show in the Mask Manager; georeferenced products are geocoded through
 <code class="docutils literal notranslate"><span class="pre">latitude</span></code> and <code class="docutils literal notranslate"><span class="pre">longitude</span></code>, and regridded products as map-projected
 rasters.</p>
 </section>
@@ -873,6 +887,8 @@ input).</p>
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#levels">Levels</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#file-names">File names</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#l1b-with-and-without-geolocation">L1B with and without geolocation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#files-from-before-format-3-0">Files from before format 3.0</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-is-in-a-file">What is in a file</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#band-subsets">Band subsets</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#masks">Masks</a></li>

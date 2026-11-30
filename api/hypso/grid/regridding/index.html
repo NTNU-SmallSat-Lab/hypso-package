@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.grid.regridding &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.grid.regridding &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/grid/regridding/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.grid.areas" href="../areas/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -584,7 +584,7 @@
                   
   <section id="module-hypso.grid.regridding">
 <span id="hypso-grid-regridding"></span><h1>hypso.grid.regridding<a class="headerlink" href="#module-hypso.grid.regridding" title="Link to this heading">#</a></h1>
-<p>Regridding: a product (L1C, L1D or L2A) from sensor geometry onto a map
+<p>Regridding: a product (georeferenced L1B, L1C or L2A) from sensor geometry onto a map
 grid, as a product of the same level.</p>
 <p>The gridded product has dims (y, x[, bands]) with CF projection coordinates
 x/y and a <cite>crs</cite> grid-mapping variable, which ESA SNAP and GIS tools read as
@@ -625,7 +625,7 @@ longitude replace both georeferencings).</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1C, L1D or L2A product tree.</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – Georeferenced L1B, L1C, L2A or L2B product tree.</p></li>
 <li><p><strong>target</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>pyproj.CRS</em><em> or </em><a class="reference external" href="https://pyresample.readthedocs.io/en/stable/api/pyresample.geometry.html#pyresample.geometry.AreaDefinition" title="(in pyresample v1.35.0)"><em>pyresample.geometry.AreaDefinition</em></a><em>, </em><em>default &quot;utm&quot;</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;utm&quot;</span></code> (WGS84 UTM zone of the scene centre), a CRS pyproj accepts
 (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;EPSG:3035&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">4326</span></code>), or an AreaDefinition (e.g. another
 product’s grid).</p></li>

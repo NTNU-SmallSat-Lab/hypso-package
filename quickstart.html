@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Quick start &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>Quick start &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="_static/documentation_options.js?v=584b22a9"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'quickstart';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Installation" href="installation.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -530,38 +530,40 @@ file layout. Every processing method returns a new, immutable
 
 <span class="n">l1a</span> <span class="o">=</span> <span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc"</span><span class="p">)</span>
 <span class="n">l1b</span> <span class="o">=</span> <span class="n">l1a</span><span class="o">.</span><span class="n">calibrate</span><span class="p">()</span>                    <span class="c1"># radiometric "abs", V3.1 coefficients</span>
-<span class="n">l1c</span> <span class="o">=</span> <span class="n">l1b</span><span class="o">.</span><span class="n">georeference</span><span class="p">(</span><span class="n">latitudes</span><span class="o">=</span><span class="s2">"latitudes_indirectgeoref.dat"</span><span class="p">,</span>
+<span class="n">l1b</span> <span class="o">=</span> <span class="n">l1b</span><span class="o">.</span><span class="n">georeference</span><span class="p">(</span><span class="n">latitudes</span><span class="o">=</span><span class="s2">"latitudes_indirectgeoref.dat"</span><span class="p">,</span>
                        <span class="n">longitudes</span><span class="o">=</span><span class="s2">"longitudes_indirectgeoref.dat"</span><span class="p">)</span>
-<span class="n">l1d</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">toa_reflectance</span><span class="p">()</span>
+<span class="n">l1c</span> <span class="o">=</span> <span class="n">l1b</span><span class="o">.</span><span class="n">toa_reflectance</span><span class="p">()</span>
+
+<span class="n">l1a</span><span class="o">.</span><span class="n">calibrate</span><span class="p">()</span><span class="o">.</span><span class="n">write</span><span class="p">()</span>                  <span class="c1"># radiance only: an L1B without geolocation (warns)</span>
 
 <span class="c1"># or: run only the missing steps</span>
-<span class="n">l1d</span> <span class="o">=</span> <span class="n">l1a</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"L1D"</span><span class="p">,</span> <span class="n">georeference</span><span class="o">=</span><span class="p">{</span><span class="s2">"latitudes"</span><span class="p">:</span> <span class="s2">"latitudes_indirectgeoref.dat"</span><span class="p">,</span>
+<span class="n">l1c</span> <span class="o">=</span> <span class="n">l1a</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"L1C"</span><span class="p">,</span> <span class="n">georeference</span><span class="o">=</span><span class="p">{</span><span class="s2">"latitudes"</span><span class="p">:</span> <span class="s2">"latitudes_indirectgeoref.dat"</span><span class="p">,</span>
                                   <span class="s2">"longitudes"</span><span class="p">:</span> <span class="s2">"longitudes_indirectgeoref.dat"</span><span class="p">})</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">to(&quot;L2A&quot;)</span></code> continues through atmospheric correction with MACHI, the default
-method; <code class="docutils literal notranslate"><span class="pre">to(&quot;L2A&quot;,</span> <span class="pre">correct_atmosphere={&quot;method&quot;:</span> <span class="pre">&quot;polymer&quot;,</span> <span class="pre">&quot;config&quot;:</span> <span class="pre">&quot;ac_tools.yaml&quot;})</span></code>
+method; <code class="docutils literal notranslate"><span class="pre">to(&quot;L2A&quot;,</span> <span class="pre">correct_atmosphere={&quot;method&quot;:</span> <span class="pre">&quot;ocsmart&quot;,</span> <span class="pre">&quot;config&quot;:</span> <span class="pre">&quot;ac_tools.yaml&quot;})</span></code>
 picks another.</p>
 <p>Calibration and the other steps log what they do through Python’s
 <code class="docutils literal notranslate"><span class="pre">logging</span></code>; <code class="docutils literal notranslate"><span class="pre">logging.basicConfig(level=logging.INFO)</span></code> shows it.</p>
 </section>
 <section id="write">
 <h2>Write<a class="headerlink" href="#write" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">l1d</span><span class="o">.</span><span class="n">write</span><span class="p">()</span>                         <span class="c1"># ./HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">out_dir</span><span class="o">=</span><span class="s2">"out"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"test"</span><span class="p">)</span>   <span class="c1"># ...L1D.test.nc, for experiments</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">provenance</span>                      <span class="c1"># how it was made, one entry per step</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">l1c</span><span class="o">.</span><span class="n">write</span><span class="p">()</span>                         <span class="c1"># ./HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">out_dir</span><span class="o">=</span><span class="s2">"out"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"test"</span><span class="p">)</span>   <span class="c1"># ...L1C.test.nc, for experiments</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">provenance</span>                      <span class="c1"># how it was made, one entry per step</span>
 </pre></div>
 </div>
 </section>
 <section id="look-inside">
 <h2>Look inside<a class="headerlink" href="#look-inside" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">l1d</span><span class="o">.</span><span class="n">cube</span>                  <span class="c1"># xarray DataArray (lines, samples, bands)</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">wavelengths</span>           <span class="c1"># band centres, nm</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">geometry</span>              <span class="c1"># latitude, longitude, angles</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">flags</span>                 <span class="c1"># {name: boolean mask} from pixel_flags</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">spectrum</span><span class="p">(</span><span class="mf">45.3139</span><span class="p">,</span> <span class="mf">12.5083</span><span class="p">)</span>            <span class="c1"># nearest pixel's spectrum</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">window</span><span class="p">(</span><span class="mf">45.3139</span><span class="p">,</span> <span class="mf">12.5083</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>      <span class="c1"># 5x5 window and its statistics</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">tree</span>                  <span class="c1"># the whole product as an xarray DataTree</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">l1c</span><span class="o">.</span><span class="n">cube</span>                  <span class="c1"># xarray DataArray (lines, samples, bands)</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">wavelengths</span>           <span class="c1"># band centres, nm</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">geometry</span>              <span class="c1"># latitude, longitude, angles</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">flags</span>                 <span class="c1"># {name: boolean mask} from pixel_flags</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">spectrum</span><span class="p">(</span><span class="mf">45.3139</span><span class="p">,</span> <span class="mf">12.5083</span><span class="p">)</span>            <span class="c1"># nearest pixel's spectrum</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">window</span><span class="p">(</span><span class="mf">45.3139</span><span class="p">,</span> <span class="mf">12.5083</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>      <span class="c1"># 5x5 window and its statistics</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">tree</span>                  <span class="c1"># the whole product as an xarray DataTree</span>
 </pre></div>
 </div>
 </section>
@@ -570,25 +572,25 @@ picks another.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">hypso.masks</span><span class="w"> </span><span class="kn">import</span> <span class="n">sea_land_cloud_masks</span>
 
 <span class="c1"># the ground processing's classification, processing-temp/sea-land-cloud.labels</span>
-<span class="n">slc</span> <span class="o">=</span> <span class="n">sea_land_cloud_masks</span><span class="p">(</span><span class="s2">"sea-land-cloud.labels"</span><span class="p">,</span> <span class="n">l1d</span><span class="o">.</span><span class="n">cube</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">2</span><span class="p">])</span>
-<span class="n">masked</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">with_masks</span><span class="p">(</span><span class="n">land</span><span class="o">=</span><span class="n">slc</span><span class="p">[</span><span class="s2">"land"</span><span class="p">],</span> <span class="n">cloud</span><span class="o">=</span><span class="n">slc</span><span class="p">[</span><span class="s2">"cloud"</span><span class="p">])</span>   <span class="c1"># or any boolean arrays</span>
+<span class="n">slc</span> <span class="o">=</span> <span class="n">sea_land_cloud_masks</span><span class="p">(</span><span class="s2">"sea-land-cloud.labels"</span><span class="p">,</span> <span class="n">l1c</span><span class="o">.</span><span class="n">cube</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">2</span><span class="p">])</span>
+<span class="n">masked</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">with_masks</span><span class="p">(</span><span class="n">land</span><span class="o">=</span><span class="n">slc</span><span class="p">[</span><span class="s2">"land"</span><span class="p">],</span> <span class="n">cloud</span><span class="o">=</span><span class="n">slc</span><span class="p">[</span><span class="s2">"cloud"</span><span class="p">])</span>   <span class="c1"># or any boolean arrays</span>
 <span class="n">with_chl</span> <span class="o">=</span> <span class="n">masked</span><span class="o">.</span><span class="n">with_variables</span><span class="p">(</span><span class="n">chla</span><span class="o">=</span><span class="n">chla_array</span><span class="p">)</span>      <span class="c1"># written alongside the cube</span>
 </pre></div>
 </div>
 </section>
 <section id="atmospheric-correction">
 <h2>Atmospheric correction<a class="headerlink" href="#atmospheric-correction" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">l2a</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">()</span>                    <span class="c1"># MACHI, the default</span>
-<span class="n">l2a</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"dps"</span><span class="p">)</span>
-<span class="n">l2a</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"polymer"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s2">"ac_tools.yaml"</span><span class="p">,</span> <span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">()</span>                    <span class="c1"># MACHI, the default</span>
+<span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"dps"</span><span class="p">)</span>
+<span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"ocsmart"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s2">"ac_tools.yaml"</span><span class="p">,</span> <span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">l2a</span><span class="o">.</span><span class="n">variables</span>             <span class="c1"># the tool's own 2D products and flags</span>
 </pre></div>
 </div>
 </section>
 <section id="map-grids">
 <h2>Map grids<a class="headerlink" href="#map-grids" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">g</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">regrid</span><span class="p">()</span>                                  <span class="c1"># capture's UTM zone, nearest neighbour</span>
-<span class="n">coarse</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="mi">3000</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"average"</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">g</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">regrid</span><span class="p">()</span>                                  <span class="c1"># capture's UTM zone, nearest neighbour</span>
+<span class="n">coarse</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="mi">3000</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"average"</span><span class="p">)</span>
 <span class="n">other</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>                                   <span class="c1"># onto the same grid</span>
 </pre></div>
 </div>

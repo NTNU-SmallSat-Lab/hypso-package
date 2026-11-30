@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.io.product &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.io.product &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/io/product';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -516,7 +516,7 @@
 <span class="sd">    /                     root Dataset</span>
 <span class="sd">        &lt;prefix&gt;          product cube, dims (lines, samples, bands), or</span>
 <span class="sd">                          (y, x, bands) on a map grid (hypso.grid): "dn"</span>
-<span class="sd">                          (L1A), "Lt" (L1B/L1C), "rhot" (L1D), or the AC</span>
+<span class="sd">                          (L1A), "Lt" (L1B), "rhot" (L1C), or the AC</span>
 <span class="sd">                          variable for L2A (e.g. "Rrs", "rhos")</span>
 <span class="sd">        wavelength        coord (bands): nominal band centre, 0.1 nm rounded</span>
 <span class="sd">        radiation_wavelength  coord (bands): precise as-calibrated centre</span>
@@ -600,7 +600,7 @@
 
 <span class="n">ENCODING</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"zlib"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"complevel"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">"shuffle"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
 <span class="c1"># Float band variables (L1B-L2A) keep this many significant mantissa bits by</span>
-<span class="c1"># default (netCDF BitRound; values stay float32): about 40% smaller L1D bands</span>
+<span class="c1"># default (netCDF BitRound; values stay float32): about 40% smaller L1C bands</span>
 <span class="c1"># at most 2**-15 (3.1e-5) relative error, far below the sensor noise</span>
 <span class="c1"># (REFACTOR_PROGRESS.md ×71). Not GranularBitRound: netCDF-C 4.9.3 turns NaN</span>
 <span class="c1"># and Inf into -0.0 with it; BitRound keeps them, and is idempotent.</span>
@@ -626,12 +626,26 @@
     <span class="s2">"relative_azimuth_direct"</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">cf</span><span class="o">.</span><span class="n">azimuth_angle_attrs</span><span class="p">(</span><span class="s2">"Relative Azimuth Angle (Direct)"</span><span class="p">,</span> <span class="n">valid_max</span><span class="o">=</span><span class="mf">180.0</span><span class="p">),</span>
 <span class="p">}</span>
 
+<span class="c1">#: Root variables that georeferencing makes.</span>
+<span class="n">GEOMETRY_VARIABLES</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">_GEOMETRY_ATTRS</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="s2">"crs_wgs84"</span><span class="p">,)</span>
+
 <span class="c1"># Legacy metadata/gcp names collided with root latitude/longitude in SNAP</span>
 <span class="c1"># (b5ff9508); current files use the gcp_ prefix.</span>
 <span class="n">_GCP_RENAMES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"latitude"</span><span class="p">:</span> <span class="s2">"gcp_latitude"</span><span class="p">,</span> <span class="s2">"longitude"</span><span class="p">:</span> <span class="s2">"gcp_longitude"</span><span class="p">,</span>
                 <span class="s2">"sourceX"</span><span class="p">:</span> <span class="s2">"gcp_sourceX"</span><span class="p">,</span> <span class="s2">"sourceY"</span><span class="p">:</span> <span class="s2">"gcp_sourceY"</span><span class="p">}</span>
 
 <span class="n">_LEVEL_ALIASES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"L2"</span><span class="p">:</span> <span class="s2">"L2A"</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_level</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">level</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Refuse products with the levels of format 2 and older: L1D, or an L1C</span>
+<span class="sd">    that holds radiance. Their reflectance and radiance would otherwise be</span>
+<span class="sd">    mistaken for another level's."""</span>
+    <span class="n">expected</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"L1B"</span><span class="p">:</span> <span class="s2">"Lt"</span><span class="p">,</span> <span class="s2">"L1C"</span><span class="p">:</span> <span class="s2">"rhot"</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">level</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"L1D"</span> <span class="ow">or</span> <span class="p">(</span><span class="n">expected</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">prefix</span> <span class="o">!=</span> <span class="n">expected</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: a </span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2"> product with </span><span class="si">{</span><span class="n">prefix</span><span class="si">!r}</span><span class="s2"> uses the levels from before format "</span>
+                         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">PRODUCT_FORMAT_VERSION</span><span class="si">}</span><span class="s2"> (L1C georeferenced radiance, L1D reflectance; now L1B and L1C). "</span>
+                         <span class="sa">f</span><span class="s2">"Process the capture again from L1A."</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_level_key</span><span class="p">(</span><span class="n">processing_level</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -772,7 +786,8 @@
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If no product cube or processing level is found.</span>
+<span class="sd">        If no product cube or processing level is found, or the file uses the</span>
+<span class="sd">        levels from before format 3.0.</span>
 <span class="sd">    """</span>
     <span class="n">raw</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_datatree</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="s2">"netcdf4"</span><span class="p">,</span> <span class="n">mask_and_scale</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">decode_times</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                            <span class="n">decode_coords</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">decode_timedelta</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
@@ -817,6 +832,7 @@
         <span class="n">level</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"processing_level"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">"L1A"</span> <span class="k">if</span> <span class="n">prefix</span> <span class="o">==</span> <span class="s2">"dn"</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">level</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: no processing_level attribute"</span><span class="p">)</span>
+        <span class="n">_check_level</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">_level_key</span><span class="p">(</span><span class="n">level</span><span class="p">),</span> <span class="n">prefix</span><span class="p">)</span>
 
         <span class="n">dims</span> <span class="o">=</span> <span class="n">spatial_dims</span><span class="p">(</span><span class="n">products</span><span class="p">)</span>
         <span class="n">out</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">Dataset</span><span class="p">({}</span> <span class="k">if</span> <span class="n">cubeless</span> <span class="k">else</span> <span class="p">{</span><span class="n">prefix</span><span class="p">:</span> <span class="n">cube</span><span class="p">},</span>
@@ -881,6 +897,14 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.naming</span><span class="w"> </span><span class="kn">import</span> <span class="n">AUX_QUANTITY</span>
     <span class="n">level</span> <span class="o">=</span> <span class="n">_level_key</span><span class="p">(</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"processing_level"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">level</span> <span class="ow">in</span> <span class="n">CUBELESS_LEVELS</span> <span class="ow">or</span> <span class="p">(</span><span class="n">level</span> <span class="o">==</span> <span class="s2">"L2A"</span> <span class="ow">and</span> <span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"l2a_quantity"</span><span class="p">)</span> <span class="o">==</span> <span class="n">AUX_QUANTITY</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="is_georeferenced">
+<a class="viewcode-back" href="../../../api/hypso/io/product/index.html#hypso.is_georeferenced">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_georeferenced</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether the product has pixel coordinates (an L1B only after georeferencing)."""</span>
+    <span class="k">return</span> <span class="s2">"latitude"</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">data_vars</span></div>
 
 
 
@@ -1001,7 +1025,11 @@
     <span class="c1"># provenance.add_step, not from here.</span>
     <span class="n">level</span> <span class="o">=</span> <span class="n">_level_key</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">processing_level</span><span class="p">)</span>
     <span class="n">attrs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">attrs</span><span class="p">)</span>
-    <span class="n">attrs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">cf</span><span class="o">.</span><span class="n">global_attrs</span><span class="p">(</span><span class="n">level</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">title</span><span class="p">))</span>
+    <span class="n">title</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">title</span>
+    <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"L1B"</span><span class="p">:</span>                  <span class="c1"># the one level with and without geometry</span>
+        <span class="n">attrs</span><span class="p">[</span><span class="s2">"georeferenced"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"true"</span> <span class="k">if</span> <span class="n">has_geometry</span> <span class="k">else</span> <span class="s2">"false"</span>
+        <span class="n">title</span> <span class="o">+=</span> <span class="s2">" (georeferenced)"</span> <span class="k">if</span> <span class="n">has_geometry</span> <span class="k">else</span> <span class="s2">""</span>
+    <span class="n">attrs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">cf</span><span class="o">.</span><span class="n">global_attrs</span><span class="p">(</span><span class="n">level</span><span class="p">,</span> <span class="n">title</span><span class="p">))</span>
     <span class="n">attrs</span><span class="p">[</span><span class="s2">"Conventions"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">cf</span><span class="o">.</span><span class="n">CONVENTIONS</span><span class="si">}</span><span class="s2">, ACDD-1.3"</span>
     <span class="n">attrs</span><span class="p">[</span><span class="s2">"processing_level"</span><span class="p">]</span> <span class="o">=</span> <span class="n">level</span>   <span class="c1"># "L2A", not the format-1 "L2"</span>
     <span class="n">attrs</span><span class="p">[</span><span class="s2">"product_format_version"</span><span class="p">]</span> <span class="o">=</span> <span class="n">PRODUCT_FORMAT_VERSION</span>

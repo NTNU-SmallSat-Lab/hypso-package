@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.grid.regridding &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.grid.regridding &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/grid/regridding';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -507,7 +507,7 @@
                 <article class="bd-article">
                   
   <h1>Source code for hypso.grid.regridding</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""Regridding: a product (L1C, L1D or L2A) from sensor geometry onto a map</span>
+<span></span><span class="sd">"""Regridding: a product (georeferenced L1B, L1C or L2A) from sensor geometry onto a map</span>
 <span class="sd">grid, as a product of the same level.</span>
 
 <span class="sd">The gridded product has dims (y, x[, bands]) with CF projection coordinates</span>
@@ -536,7 +536,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyresample.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">AreaDefinition</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.product</span><span class="w"> </span><span class="kn">import</span> <span class="n">GRID_DIMS</span><span class="p">,</span> <span class="n">GRID_MAPPING</span><span class="p">,</span> <span class="n">band_coords</span><span class="p">,</span> <span class="n">has_cube</span><span class="p">,</span> <span class="n">product_name</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.product</span><span class="w"> </span><span class="kn">import</span> <span class="n">GRID_DIMS</span><span class="p">,</span> <span class="n">GRID_MAPPING</span><span class="p">,</span> <span class="n">band_coords</span><span class="p">,</span> <span class="n">has_cube</span><span class="p">,</span> <span class="n">is_georeferenced</span><span class="p">,</span> <span class="n">product_name</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.provenance</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_step</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.masks.flags</span><span class="w"> </span><span class="kn">import</span> <span class="n">FLAGS_NAME</span><span class="p">,</span> <span class="n">decode_flags</span><span class="p">,</span> <span class="n">encode_flags</span>
 
@@ -548,7 +548,7 @@
 
 <span class="n">OUTSIDE_FLAG</span> <span class="o">=</span> <span class="s2">"outside_swath"</span>
 <span class="n">COUNT_NAME</span> <span class="o">=</span> <span class="s2">"source_pixel_count"</span>
-<span class="n">_LEVELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,</span> <span class="s2">"L1D"</span><span class="p">,</span> <span class="s2">"L2A"</span><span class="p">,</span> <span class="s2">"L2B"</span><span class="p">)</span>
+<span class="n">_LEVELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"L1B"</span><span class="p">,</span> <span class="s2">"L1C"</span><span class="p">,</span> <span class="s2">"L2A"</span><span class="p">,</span> <span class="s2">"L2B"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_target_area</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">resolution</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AreaDefinition</span><span class="p">:</span>
@@ -583,7 +583,7 @@
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    tree : xarray.DataTree</span>
-<span class="sd">        L1C, L1D or L2A product tree.</span>
+<span class="sd">        Georeferenced L1B, L1C, L2A or L2B product tree.</span>
 <span class="sd">    target : str, int, pyproj.CRS or pyresample.geometry.AreaDefinition, default "utm"</span>
 <span class="sd">        ``"utm"`` (WGS84 UTM zone of the scene centre), a CRS pyproj accepts</span>
 <span class="sd">        (e.g. ``"EPSG:3035"``, ``4326``), or an AreaDefinition (e.g. another</span>
@@ -607,6 +607,8 @@
     <span class="k">if</span> <span class="n">level</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_LEVELS</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"regrid needs an </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_LEVELS</span><span class="p">)</span><span class="si">}</span><span class="s2"> product, got </span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2"> (no geolocation: "</span>
                          <span class="sa">f</span><span class="s2">"calibrate and georeference it first)"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_georeferenced</span><span class="p">(</span><span class="n">tree</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"regrid needs geolocation and this </span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2"> product has none: run georeference() first"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">METHODS</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"method must be one of </span><span class="si">{</span><span class="n">METHODS</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">method</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">ds</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">to_dataset</span><span class="p">(</span><span class="n">inherit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>

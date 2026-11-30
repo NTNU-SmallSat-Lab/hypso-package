@@ -5,7 +5,7 @@ hypso.processing.georeference
 
 .. autoapi-nested-parse::
 
-   L1B to L1C: pixel latitude and longitude, and sun and sensor angles.
+   Georeferencing of an L1B: pixel latitude and longitude, and sun and sensor angles.
 
    Two sources of pixel coordinates:
 
@@ -26,15 +26,17 @@ Functions
 
 .. autoapisummary::
 
-   hypso.processing.georeference.l1b_to_l1c
+   hypso.processing.georeference.georeference_l1b
 
 
 Module Contents
 ---------------
 
-.. py:function:: l1b_to_l1c(tree, latitudes=None, longitudes=None, direct = True)
+.. py:function:: georeference_l1b(tree, latitudes=None, longitudes=None, direct = True)
 
-   Georeference an L1B tree to L1C.
+   Add pixel coordinates and sun and sensor angles to an L1B tree.
+
+   An already georeferenced L1B gets new geometry; none of the old is kept.
 
    :param tree: L1B product tree.
    :type tree: xarray.DataTree
@@ -51,7 +53,7 @@ Module Contents
                   Skipped with a warning if the telemetry points off the Earth.
    :type direct: bool, default True
 
-   :returns: L1C tree.
+   :returns: L1B tree with geometry.
    :rtype: xarray.DataTree
 
 

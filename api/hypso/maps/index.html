@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.maps &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.maps &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/maps/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.io.schema" href="../io/schema/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -593,7 +593,7 @@ in a mask (e.g. those with data).</p></li>
 <li><p><a class="reference internal" href="#hypso.maps.rgb_image" title="hypso.maps.rgb_image"><code class="xref py py-func docutils literal notranslate"><span class="pre">rgb_image()</span></code></a> and <a class="reference internal" href="#hypso.maps.save_rgb" title="hypso.maps.save_rgb"><code class="xref py py-func docutils literal notranslate"><span class="pre">save_rgb()</span></code></a>: an RGB rendering (bands nearest 640,
 550 and 460 nm; percentile stretch, per channel for L1, one gain for L2A;
 display gamma) in sensor geometry, as an array or a PNG (in the HYPSO
-servers’ orientation by default); from any product with a cube (L1B-L1D
+servers’ orientation by default); from any product with a cube (L1B, L1C
 radiance or rhot, L2A Rrs or rhos).</p></li>
 <li><p><a class="reference internal" href="#hypso.maps.plot_map" title="hypso.maps.plot_map"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_map()</span></code></a>: a product variable (a band of the cube, a 2D variable such
 as <code class="docutils literal notranslate"><span class="pre">chlor_a</span></code>) or an RGB rendering on a map grid (<a class="reference internal" href="../index.html#hypso.Product.regrid" title="hypso.Product.regrid"><code class="xref py py-meth docutils literal notranslate"><span class="pre">hypso.Product.regrid()</span></code></a>),
@@ -648,7 +648,7 @@ PNGs.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>product</strong> (<a class="reference internal" href="../index.html#hypso.Product" title="hypso.Product"><em>hypso.Product</em></a><em> or </em><em>path</em>) – Any georeferenced product (L1C and later), in sensor geometry.</p></li>
+<li><p><strong>product</strong> (<a class="reference internal" href="../index.html#hypso.Product" title="hypso.Product"><em>hypso.Product</em></a><em> or </em><em>path</em>) – Any georeferenced product (L1B after georeferencing, L1C, L2A, L2B), in sensor geometry.</p></li>
 <li><p><strong>mask</strong> (<em>array_like</em><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>&quot;data&quot;</em><em>, </em><em>optional</em>) – Outline only these pixels (lines x samples) instead of the whole
 swath; <code class="docutils literal notranslate"><span class="pre">&quot;data&quot;</span></code> for pixels with data (any finite band of the cube,
 else any finite 2D variable). Pixels are taken in blocks of
@@ -802,7 +802,7 @@ footprints and “satellite” beyond. <code class="docutils literal notranslate
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>product</strong> (<a class="reference internal" href="../index.html#hypso.Product" title="hypso.Product"><em>hypso.Product</em></a><em> or </em><em>path</em>) – A product with a cube (L1B-L1D, L2A); a path is opened with only the
+<li><p><strong>product</strong> (<a class="reference internal" href="../index.html#hypso.Product" title="hypso.Product"><em>hypso.Product</em></a><em> or </em><em>path</em>) – A product with a cube (L1B, L1C, L2A); a path is opened with only the
 three bands.</p></li>
 <li><p><strong>stretch</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – Percentiles over the pixels with data that map to 0 and 1 (with one
 gain for all channels, only the upper one is used: 0 maps to 0).
@@ -860,7 +860,7 @@ images use 3, for pixels closer to square on the ground).</p></li>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>sources</strong> (<a class="reference internal" href="../index.html#hypso.Product" title="hypso.Product"><em>hypso.Product</em></a><em>, </em><em>path</em><em>, </em><em>(</em><em>polygon</em><em>, </em><em>attributes</em><em>) </em><em>pair</em><em>, or </em><em>a list</em><em> of </em><em>them</em>) – Products in sensor geometry; paths are opened (all their bands are
 read, so prefer the smallest file of a capture, e.g. the L2B.BGC or
-the L1D opened with a few bands); pairs from <a class="reference internal" href="#hypso.maps.footprint_record" title="hypso.maps.footprint_record"><code class="xref py py-func docutils literal notranslate"><span class="pre">footprint_record()</span></code></a>
+the L1C opened with a few bands); pairs from <a class="reference internal" href="#hypso.maps.footprint_record" title="hypso.maps.footprint_record"><code class="xref py py-func docutils literal notranslate"><span class="pre">footprint_record()</span></code></a>
 are written as they are (for large batches: no product kept open).</p></li>
 <li><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><em>path</em>) – <code class="docutils literal notranslate"><span class="pre">*.shp</span></code> (writes .shp, .shx, .dbf, .prj and .cpg; needs pyshp) or
 <code class="docutils literal notranslate"><span class="pre">*.geojson</span></code>/<code class="docutils literal notranslate"><span class="pre">*.json</span></code>.</p></li>

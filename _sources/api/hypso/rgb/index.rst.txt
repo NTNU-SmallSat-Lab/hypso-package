@@ -340,7 +340,7 @@ Package Contents
    :param camera: ``(y, x, channel)`` image from :func:`hypso.rgb.read_camera_image`
                   (demosaiced, rotated as the ground processing does).
    :type camera: xarray.DataArray
-   :param hsi: The capture's L1C or L1D product (needs geolocation).
+   :param hsi: The capture's georeferenced L1B or L1C product (needs geolocation).
    :type hsi: hypso.Product
    :param resolution: Pixel size (m) of the UTM map the camera is matched against.
    :type resolution: float, default 150
@@ -372,7 +372,7 @@ Package Contents
    :param geo: From :func:`hypso.rgb.georeference_camera` (R, G, B, latitude, longitude).
    :type geo: xarray.Dataset
    :param target: ``"utm"`` (zone of the image centre), any CRS, or a grid - e.g. the HSI
-                  product's after regridding, ``l1d.regrid(...).area_definition()``, to
+                  product's after regridding, ``l1c.regrid(...).area_definition()``, to
                   put both on the same grid.
    :type target: str, int, pyproj.CRS or pyresample.geometry.AreaDefinition, default "utm"
    :param resolution: Pixel size in the CRS's units; default the camera's own (~30 m). Not

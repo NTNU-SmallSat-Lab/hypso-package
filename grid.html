@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Map grids &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>Map grids &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="_static/documentation_options.js?v=584b22a9"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'grid';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Atmospheric correction" href="atmospheric_correction.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -519,7 +519,7 @@
                   
   <section id="map-grids">
 <h1>Map grids<a class="headerlink" href="#map-grids" title="Link to this heading">#</a></h1>
-<p>Products from L1C on are in sensor (swath) geometry: <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">samples)</span></code>
+<p>Georeferenced products are in sensor (swath) geometry: <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">samples)</span></code>
 pixels, each with its own latitude and longitude. <code class="docutils literal notranslate"><span class="pre">hypso.grid</span></code> puts them on
 map grids.</p>
 <section id="regridding">
@@ -528,16 +528,16 @@ map grids.</p>
 grid:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">hypso</span>
 
-<span class="n">l1d</span> <span class="o">=</span> <span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc"</span><span class="p">)</span>
-<span class="n">g</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">regrid</span><span class="p">()</span>                      <span class="c1"># capture's UTM zone, its own resolution</span>
+<span class="n">l1c</span> <span class="o">=</span> <span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc"</span><span class="p">)</span>
+<span class="n">g</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">regrid</span><span class="p">()</span>                      <span class="c1"># capture's UTM zone, its own resolution</span>
 <span class="n">g</span><span class="o">.</span><span class="n">grid</span>                                <span class="c1"># "utm33n_876m"</span>
-<span class="n">g</span><span class="o">.</span><span class="n">write</span><span class="p">()</span>                             <span class="c1"># ....L1D.utm33n_876m.nc</span>
+<span class="n">g</span><span class="o">.</span><span class="n">write</span><span class="p">()</span>                             <span class="c1"># ....L1C.utm33n_876m.nc</span>
 
-<span class="n">l1d</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>            <span class="c1"># UTM, 300 m</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="s2">"EPSG:4326"</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mf">0.005</span><span class="p">)</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>            <span class="c1"># UTM, 300 m</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="s2">"EPSG:4326"</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mf">0.005</span><span class="p">)</span>
 <span class="n">other</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>                       <span class="c1"># onto g's grid: pixel-by-pixel comparable</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">area_def</span><span class="p">)</span>                  <span class="c1"># any pyresample AreaDefinition</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="mi">3000</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"average"</span><span class="p">)</span>   <span class="c1"># 3 km cell means</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">area_def</span><span class="p">)</span>                  <span class="c1"># any pyresample AreaDefinition</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="mi">3000</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"average"</span><span class="p">)</span>   <span class="c1"># 3 km cell means</span>
 </pre></div>
 </div>
 <p>Grids are snapped to whole multiples of the pixel size, so two captures
@@ -571,8 +571,8 @@ cloud if any of its pixels is.
 does not cover (their spectra are NaN). <code class="docutils literal notranslate"><span class="pre">*_direct</span></code> geolocation and angles
 are dropped. The method, CRS, resolution and coverage are recorded in
 <code class="docutils literal notranslate"><span class="pre">metadata/processing/regrid</span></code>.</p>
-<p>Any level with geolocation can be regridded: L1C, L1D and L2A. Per-pixel
-steps still work on a gridded product (a gridded L1C can be turned into L1D
+<p>Any product with geolocation can be regridded: L1B, L1C and L2A. Per-pixel
+steps still work on a gridded product (a gridded L1B can be turned into L1C
 with <code class="docutils literal notranslate"><span class="pre">toa_reflectance()</span></code>). <code class="docutils literal notranslate"><span class="pre">correct_atmosphere()</span></code> cannot: the AC tools
 read sensor geometry, so correct first, then regrid.</p>
 </section>

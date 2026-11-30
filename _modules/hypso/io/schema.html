@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.io.schema &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.io.schema &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/io/schema';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -511,13 +511,11 @@
 <span class="sd">variable name, units, CF standard name, title, whether there is geometry),</span>
 <span class="sd">so one reader and writer (hypso.io.product) serve every level.</span>
 
-<span class="sd">The single most load-bearing thing this schema captures: whether a level</span>
-<span class="sd">has geometry at all. L1A/L1B are pre-georeferencing and genuinely have no</span>
-<span class="sd">geometry data - encoding that as `has_geometry=False` here means the writer</span>
-<span class="sd">structurally cannot write a dangling `coordinates`/`grid_mapping` reference</span>
-<span class="sd">for those levels (the confirmed bug this whole refactor started from), the</span>
-<span class="sd">same way every other per-level writer file could each independently forget</span>
-<span class="sd">to check.</span>
+<span class="sd">`has_geometry` says whether every product of the level has geometry: L1A</span>
+<span class="sd">never does, L1B only after georeferencing. The writer goes by the data itself</span>
+<span class="sd">(a `latitude` variable), so a product without geometry structurally cannot</span>
+<span class="sd">get a dangling `coordinates`/`grid_mapping` reference (the bug this whole</span>
+<span class="sd">refactor started from).</span>
 <span class="sd">"""</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 
@@ -532,7 +530,7 @@
     <span class="n">product_prefix</span><span class="p">:</span> <span class="nb">str</span>            <span class="c1"># "Lt" (radiance) or "rhot" (reflectance)</span>
     <span class="n">product_units</span><span class="p">:</span> <span class="nb">str</span>             <span class="c1"># CF units string, "" for dimensionless reflectance</span>
     <span class="n">product_long_name</span><span class="p">:</span> <span class="nb">str</span>         <span class="c1"># e.g. "Top-of-Atmosphere Radiance"</span>
-    <span class="n">has_geometry</span><span class="p">:</span> <span class="nb">bool</span>             <span class="c1"># whether this level's capture has been georeferenced yet</span>
+    <span class="n">has_geometry</span><span class="p">:</span> <span class="nb">bool</span>             <span class="c1"># whether every product of this level is georeferenced</span>
     <span class="n">title</span><span class="p">:</span> <span class="nb">str</span>                     <span class="c1"># used for the global `title` attribute</span>
     <span class="c1"># CF standard name of the product variable, checked against the CF</span>
     <span class="c1"># standard name table (v95); None where no name fits.</span>
@@ -558,28 +556,18 @@
     <span class="n">product_prefix</span><span class="o">=</span><span class="s2">"Lt"</span><span class="p">,</span>
     <span class="n">product_units</span><span class="o">=</span><span class="s2">"W m-2 um-1 sr-1"</span><span class="p">,</span>
     <span class="n">product_long_name</span><span class="o">=</span><span class="s2">"Top-of-Atmosphere Radiance"</span><span class="p">,</span>
-    <span class="n">has_geometry</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>  <span class="c1"># confirmed: L1B is pre-georeferencing - see the bug this fixes above</span>
+    <span class="n">has_geometry</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>  <span class="c1"># optional: after Product.georeference()</span>
     <span class="n">title</span><span class="o">=</span><span class="s2">"HYPSO Level 1B Top-of-Atmosphere Radiance"</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="n">L1C_SCHEMA</span> <span class="o">=</span> <span class="n">LevelSchema</span><span class="p">(</span>
     <span class="n">processing_level</span><span class="o">=</span><span class="s2">"L1C"</span><span class="p">,</span>
-    <span class="n">product_standard_name</span><span class="o">=</span><span class="s2">"toa_outgoing_radiance_per_unit_wavelength"</span><span class="p">,</span>
-    <span class="n">product_prefix</span><span class="o">=</span><span class="s2">"Lt"</span><span class="p">,</span>
-    <span class="n">product_units</span><span class="o">=</span><span class="s2">"W m-2 um-1 sr-1"</span><span class="p">,</span>
-    <span class="n">product_long_name</span><span class="o">=</span><span class="s2">"Top-of-Atmosphere Radiance"</span><span class="p">,</span>
-    <span class="n">has_geometry</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">title</span><span class="o">=</span><span class="s2">"HYPSO Level 1C Top-of-Atmosphere Radiance (georeferenced)"</span><span class="p">,</span>
-<span class="p">)</span>
-
-<span class="n">L1D_SCHEMA</span> <span class="o">=</span> <span class="n">LevelSchema</span><span class="p">(</span>
-    <span class="n">processing_level</span><span class="o">=</span><span class="s2">"L1D"</span><span class="p">,</span>
     <span class="n">product_standard_name</span><span class="o">=</span><span class="s2">"toa_bidirectional_reflectance"</span><span class="p">,</span>
     <span class="n">product_prefix</span><span class="o">=</span><span class="s2">"rhot"</span><span class="p">,</span>
     <span class="n">product_units</span><span class="o">=</span><span class="s2">"1"</span><span class="p">,</span>
     <span class="n">product_long_name</span><span class="o">=</span><span class="s2">"Top-of-Atmosphere Reflectance"</span><span class="p">,</span>
     <span class="n">has_geometry</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">title</span><span class="o">=</span><span class="s2">"HYPSO Level 1D Top-of-Atmosphere Reflectance"</span><span class="p">,</span>
+    <span class="n">title</span><span class="o">=</span><span class="s2">"HYPSO Level 1C Top-of-Atmosphere Reflectance"</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="c1"># L2A's product variable depends on the AC method (Rrs, rho_w, rhos); the</span>
@@ -610,7 +598,6 @@
     <span class="s2">"L1A"</span><span class="p">:</span> <span class="n">L1A_SCHEMA</span><span class="p">,</span>
     <span class="s2">"L1B"</span><span class="p">:</span> <span class="n">L1B_SCHEMA</span><span class="p">,</span>
     <span class="s2">"L1C"</span><span class="p">:</span> <span class="n">L1C_SCHEMA</span><span class="p">,</span>
-    <span class="s2">"L1D"</span><span class="p">:</span> <span class="n">L1D_SCHEMA</span><span class="p">,</span>
     <span class="s2">"L2A"</span><span class="p">:</span> <span class="n">L2A_SCHEMA</span><span class="p">,</span>
     <span class="s2">"L2B"</span><span class="p">:</span> <span class="n">L2B_SCHEMA</span><span class="p">,</span>
 <span class="p">}</span>
@@ -619,7 +606,7 @@
 <div class="viewcode-block" id="get_schema">
 <a class="viewcode-back" href="../../../api/hypso/io/schema/index.html#hypso.io.get_schema">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_schema</span><span class="p">(</span><span class="n">level</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LevelSchema</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The :class:`LevelSchema` of a level ("L1A" ... "L1D", "L2A"/"L2", "L2B")."""</span>
+<span class="w">    </span><span class="sd">"""The :class:`LevelSchema` of a level ("L1A" ... "L1C", "L2A"/"L2", "L2B")."""</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">SCHEMAS_BY_LEVEL</span><span class="p">[</span><span class="n">level</span><span class="o">.</span><span class="n">upper</span><span class="p">()]</span>
     <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>

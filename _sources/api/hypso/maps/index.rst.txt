@@ -17,7 +17,7 @@ hypso.maps
    - :func:`rgb_image` and :func:`save_rgb`: an RGB rendering (bands nearest 640,
      550 and 460 nm; percentile stretch, per channel for L1, one gain for L2A;
      display gamma) in sensor geometry, as an array or a PNG (in the HYPSO
-     servers' orientation by default); from any product with a cube (L1B-L1D
+     servers' orientation by default); from any product with a cube (L1B, L1C
      radiance or rhot, L2A Rrs or rhos).
    - :func:`plot_map`: a product variable (a band of the cube, a 2D variable such
      as ``chlor_a``) or an RGB rendering on a map grid (:meth:`hypso.Product.regrid`),
@@ -54,7 +54,7 @@ Module Contents
 
    The product's ground footprint, in WGS84 longitude/latitude.
 
-   :param product: Any georeferenced product (L1C and later), in sensor geometry.
+   :param product: Any georeferenced product (L1B after georeferencing, L1C, L2A, L2B), in sensor geometry.
    :type product: hypso.Product or path
    :param mask: Outline only these pixels (lines x samples) instead of the whole
                 swath; ``"data"`` for pixels with data (any finite band of the cube,
@@ -189,7 +189,7 @@ Module Contents
 
    An RGB rendering of a product's cube, in sensor geometry.
 
-   :param product: A product with a cube (L1B-L1D, L2A); a path is opened with only the
+   :param product: A product with a cube (L1B, L1C, L2A); a path is opened with only the
                    three bands.
    :type product: hypso.Product or path
    :param stretch: Percentiles over the pixels with data that map to 0 and 1 (with one
@@ -237,7 +237,7 @@ Module Contents
 
    :param sources: Products in sensor geometry; paths are opened (all their bands are
                    read, so prefer the smallest file of a capture, e.g. the L2B.BGC or
-                   the L1D opened with a few bands); pairs from :func:`footprint_record`
+                   the L1C opened with a few bands); pairs from :func:`footprint_record`
                    are written as they are (for large batches: no product kept open).
    :type sources: hypso.Product, path, (polygon, attributes) pair, or a list of them
    :param path: ``*.shp`` (writes .shp, .shx, .dbf, .prj and .cpg; needs pyshp) or

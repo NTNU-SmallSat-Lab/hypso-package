@@ -5,9 +5,9 @@ hypso.processing.toa
 
 .. autoapi-nested-parse::
 
-   L1C to L1D: top-of-atmosphere radiance to reflectance.
+   L1B to L1C: top-of-atmosphere radiance to reflectance.
 
-   The L1D tree also carries ``metadata/srf`` (per-band spectral response
+   The L1C tree also carries ``metadata/srf`` (per-band spectral response
    functions, solar irradiance and Earth-Sun distance, from
    :func:`hypso.srf.srf_dataset`) for readers that convert radiance
    themselves, such as Polymer. The spectral response and solar spectra are in
@@ -20,7 +20,7 @@ Functions
 
 .. autoapisummary::
 
-   hypso.processing.toa.l1c_to_l1d
+   hypso.processing.toa.l1b_to_l1c
    hypso.processing.toa.spectral_response
    hypso.processing.toa.srf_node
    hypso.processing.toa.toa_reflectance
@@ -29,11 +29,11 @@ Functions
 Module Contents
 ---------------
 
-.. py:function:: l1c_to_l1d(tree, use_direct_georef = False, ssi_source = 'tsis', use_unbinned = True)
+.. py:function:: l1b_to_l1c(tree, use_direct_georef = False, ssi_source = 'tsis', use_unbinned = True)
 
-   Top-of-atmosphere reflectance ``rhot`` from an L1C tree.
+   Top-of-atmosphere reflectance ``rhot`` from a georeferenced L1B tree.
 
-   :param tree: L1C product tree (sensor geometry or gridded).
+   :param tree: Georeferenced L1B product tree (sensor geometry or gridded).
    :type tree: xarray.DataTree
    :param use_direct_georef: Use ``solar_zenith_direct`` instead of ``solar_zenith``, when present.
    :type use_direct_georef: bool, default False
@@ -43,7 +43,7 @@ Module Contents
                         and bin them, instead of from the binned band centres.
    :type use_unbinned: bool, default True
 
-   :returns: L1D tree with ``metadata/srf``.
+   :returns: L1C tree with ``metadata/srf``.
    :rtype: xarray.DataTree
 
 
@@ -52,7 +52,7 @@ Module Contents
    The :class:`~hypso.srf.SpectralResponse` of a calibrated tree's bands.
 
    Spectral response functions, solar irradiance and effective FWHM: what
-   L1D reflectance and ``metadata/srf`` use.
+   L1C reflectance and ``metadata/srf`` use.
 
 
 .. py:function:: srf_node(tree, ssi_source = 'tsis', use_unbinned = True)

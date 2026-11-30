@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.api &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.api &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/api';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -512,11 +512,11 @@
 <span class="sd">Examples</span>
 <span class="sd">--------</span>
 <span class="sd">&gt;&gt;&gt; import hypso</span>
-<span class="sd">&gt;&gt;&gt; l1d = (hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc")</span>
+<span class="sd">&gt;&gt;&gt; l1c = (hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc")</span>
 <span class="sd">...            .calibrate()</span>
 <span class="sd">...            .georeference(latitudes=lats, longitudes=lons)</span>
 <span class="sd">...            .toa_reflectance())</span>
-<span class="sd">&gt;&gt;&gt; l1d.write()</span>
+<span class="sd">&gt;&gt;&gt; l1c.write()</span>
 
 <span class="sd">Every processing method returns a new Product and leaves the one it was</span>
 <span class="sd">called on unchanged. Underneath are the tree functions in</span>
@@ -535,7 +535,11 @@
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
-<span class="n">LEVELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"L1A"</span><span class="p">,</span> <span class="s2">"L1B"</span><span class="p">,</span> <span class="s2">"L1C"</span><span class="p">,</span> <span class="s2">"L1D"</span><span class="p">)</span>
+<span class="n">LEVELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"L1A"</span><span class="p">,</span> <span class="s2">"L1B"</span><span class="p">,</span> <span class="s2">"L1C"</span><span class="p">)</span>
+
+<span class="c1">#: Logged when an L1B without geolocation is written or asked for.</span>
+<span class="n">_NO_GEOLOCATION</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"</span><span class="si">%s</span><span class="s2"> L1B without geolocation: radiance only. Run georeference() before toa_reflectance(), "</span>
+                   <span class="s2">"regrid() or window()."</span><span class="p">)</span>
 
 <span class="n">_GEOMETRY</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"latitude"</span><span class="p">,</span> <span class="s2">"longitude"</span><span class="p">,</span> <span class="s2">"sensor_zenith"</span><span class="p">,</span> <span class="s2">"sensor_azimuth"</span><span class="p">,</span> <span class="s2">"solar_zenith"</span><span class="p">,</span> <span class="s2">"solar_azimuth"</span><span class="p">,</span>
              <span class="s2">"relative_azimuth"</span><span class="p">)</span>
@@ -557,7 +561,7 @@
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the tree has no valid ``processing_level`` (L1A-L1D, L2A, L2B).</span>
+<span class="sd">        If the tree has no valid ``processing_level`` (L1A-L1C, L2A, L2B).</span>
 <span class="sd">    """</span>
 
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"_tree"</span><span class="p">,)</span>
@@ -612,7 +616,7 @@
 <div class="viewcode-block" id="Product.level">
 <a class="viewcode-back" href="../../api/hypso/api/index.html#hypso.api.Product.level">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">level</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Processing level: ``"L1A"``, ``"L1B"``, ``"L1C"``, ``"L1D"``, ``"L2A"`` or ``"L2B"``."""</span>
+<span class="w">        </span><span class="sd">"""Processing level: ``"L1A"``, ``"L1B"``, ``"L1C"``, ``"L2A"`` or ``"L2B"``."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"processing_level"</span><span class="p">]</span></div>
 
 
@@ -664,12 +668,21 @@
 
 
     <span class="nd">@property</span>
+<div class="viewcode-block" id="Product.is_georeferenced">
+<a class="viewcode-back" href="../../api/hypso/api/index.html#hypso.api.Product.is_georeferenced">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_georeferenced</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether the product has geolocation (an L1B only after :meth:`georeference`)."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.product</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_georeferenced</span>
+        <span class="k">return</span> <span class="n">is_georeferenced</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">)</span></div>
+
+
+    <span class="nd">@property</span>
 <div class="viewcode-block" id="Product.geometry">
 <a class="viewcode-back" href="../../api/hypso/api/index.html#hypso.api.Product.geometry">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">geometry</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">Dataset</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Latitude, longitude and sun and sensor angles, as a Dataset.</span>
 
-<span class="sd">        Empty before georeferencing (L1A, L1B). Includes the ``*_direct``</span>
+<span class="sd">        Empty before georeferencing (L1A, a calibrated L1B). Includes the ``*_direct``</span>
 <span class="sd">        variants when direct georeferencing was computed.</span>
 <span class="sd">        """</span>
         <span class="n">ds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="o">.</span><span class="n">dataset</span>
@@ -1013,7 +1026,7 @@
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
-<span class="sd">        &gt;&gt;&gt; flagged = l1d.with_masks(land=land, cloud=cloud)</span>
+<span class="sd">        &gt;&gt;&gt; flagged = l1c.with_masks(land=land, cloud=cloud)</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.masks.flags</span><span class="w"> </span><span class="kn">import</span> <span class="n">encode_flags</span>
         <span class="n">merged</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">flag</span><span class="o">.</span><span class="n">values</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">flag</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
@@ -1104,13 +1117,17 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_require</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">level</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">level</span> <span class="o">!=</span> <span class="n">level</span><span class="p">:</span>
-            <span class="n">hint</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">' or .to("</span><span class="si">{</span><span class="n">_NEXT</span><span class="p">[</span><span class="n">level</span><span class="p">]</span><span class="si">}</span><span class="s1">")'</span> <span class="k">if</span> <span class="n">level</span> <span class="ow">in</span> <span class="n">_NEXT</span> <span class="k">else</span> <span class="s2">""</span>
+            <span class="n">hint</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">': use .to("</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s1">") first'</span> <span class="k">if</span> <span class="n">level</span> <span class="ow">in</span> <span class="n">LEVELS</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">level</span> <span class="ow">in</span> <span class="n">LEVELS</span> \
+                <span class="ow">and</span> <span class="n">LEVELS</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">level</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">LEVELS</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">level</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">() needs an </span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2"> product, this one is </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">level</span><span class="si">}{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 <div class="viewcode-block" id="Product.calibrate">
 <a class="viewcode-back" href="../../api/hypso/index.html#hypso.api.Product.calibrate">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">calibrate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">coeff_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Product"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Calibrate L1A to L1B: top-of-atmosphere radiance ``Lt``.</span>
+
+<span class="sd">        The L1B has no geolocation until :meth:`georeference`. Leave that out</span>
+<span class="sd">        when only radiance is needed.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1134,13 +1151,15 @@
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.processing</span><span class="w"> </span><span class="kn">import</span> <span class="n">l1a_to_l1b</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_require</span><span class="p">(</span><span class="s2">"L1A"</span><span class="p">,</span> <span class="s2">"calibrate"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">Product</span><span class="p">(</span><span class="n">l1a_to_l1b</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">,</span> <span class="n">coeff_type</span><span class="o">=</span><span class="n">coeff_type</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span></div>
+        <span class="n">product</span> <span class="o">=</span> <span class="n">Product</span><span class="p">(</span><span class="n">l1a_to_l1b</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">,</span> <span class="n">coeff_type</span><span class="o">=</span><span class="n">coeff_type</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Calibrated to L1B without geolocation; georeference() adds it"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">product</span></div>
 
 
 <div class="viewcode-block" id="Product.georeference">
 <a class="viewcode-back" href="../../api/hypso/index.html#hypso.api.Product.georeference">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">georeference</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">latitudes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">longitudes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">direct</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Product"</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Georeference L1B to L1C: latitude, longitude and sun and sensor angles.</span>
+<span class="w">        </span><span class="sd">"""Georeference an L1B: latitude, longitude and sun and sensor angles.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1155,16 +1174,16 @@
 <span class="sd">        -------</span>
 <span class="sd">        Product</span>
 <span class="sd">        """</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.processing</span><span class="w"> </span><span class="kn">import</span> <span class="n">l1b_to_l1c</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.processing</span><span class="w"> </span><span class="kn">import</span> <span class="n">georeference_l1b</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_require</span><span class="p">(</span><span class="s2">"L1B"</span><span class="p">,</span> <span class="s2">"georeference"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">Product</span><span class="p">(</span><span class="n">l1b_to_l1c</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">,</span> <span class="n">latitudes</span><span class="o">=</span><span class="n">latitudes</span><span class="p">,</span> <span class="n">longitudes</span><span class="o">=</span><span class="n">longitudes</span><span class="p">,</span> <span class="n">direct</span><span class="o">=</span><span class="n">direct</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="n">Product</span><span class="p">(</span><span class="n">georeference_l1b</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">,</span> <span class="n">latitudes</span><span class="o">=</span><span class="n">latitudes</span><span class="p">,</span> <span class="n">longitudes</span><span class="o">=</span><span class="n">longitudes</span><span class="p">,</span> <span class="n">direct</span><span class="o">=</span><span class="n">direct</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="Product.toa_reflectance">
 <a class="viewcode-back" href="../../api/hypso/index.html#hypso.api.Product.toa_reflectance">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">toa_reflectance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">use_direct_georef</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">ssi_source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"tsis"</span><span class="p">,</span>
                         <span class="n">use_unbinned</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Product"</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Convert L1C radiance to L1D top-of-atmosphere reflectance ``rhot``.</span>
+<span class="w">        </span><span class="sd">"""Convert georeferenced L1B radiance to L1C top-of-atmosphere reflectance ``rhot``.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1178,11 +1197,11 @@
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        Product</span>
-<span class="sd">            L1D, with the spectral response functions in ``metadata/srf``.</span>
+<span class="sd">            L1C, with the spectral response functions in ``metadata/srf``.</span>
 <span class="sd">        """</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.processing</span><span class="w"> </span><span class="kn">import</span> <span class="n">l1c_to_l1d</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_require</span><span class="p">(</span><span class="s2">"L1C"</span><span class="p">,</span> <span class="s2">"toa_reflectance"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">Product</span><span class="p">(</span><span class="n">l1c_to_l1d</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">,</span> <span class="n">use_direct_georef</span><span class="o">=</span><span class="n">use_direct_georef</span><span class="p">,</span> <span class="n">ssi_source</span><span class="o">=</span><span class="n">ssi_source</span><span class="p">,</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.processing</span><span class="w"> </span><span class="kn">import</span> <span class="n">l1b_to_l1c</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_require</span><span class="p">(</span><span class="s2">"L1B"</span><span class="p">,</span> <span class="s2">"toa_reflectance"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Product</span><span class="p">(</span><span class="n">l1b_to_l1c</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">,</span> <span class="n">use_direct_georef</span><span class="o">=</span><span class="n">use_direct_georef</span><span class="p">,</span> <span class="n">ssi_source</span><span class="o">=</span><span class="n">ssi_source</span><span class="p">,</span>
                                   <span class="n">use_unbinned</span><span class="o">=</span><span class="n">use_unbinned</span><span class="p">))</span></div>
 
 
@@ -1238,18 +1257,20 @@
 
 <div class="viewcode-block" id="Product.to">
 <a class="viewcode-back" href="../../api/hypso/index.html#hypso.api.Product.to">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">to</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">level</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">calibrate</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">georeference</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">level</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">calibrate</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">georeference</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
            <span class="n">toa_reflectance</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">correct_atmosphere</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Product"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Run the processing steps from this level up to ``level``.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        level : {"L1B", "L1C", "L1D", "L2A"}</span>
-<span class="sd">            Target level.</span>
+<span class="sd">        level : {"L1B", "L1C", "L2A"}</span>
+<span class="sd">            Target level. L1B means georeferenced: an L1B without</span>
+<span class="sd">            geolocation is georeferenced first.</span>
 <span class="sd">        calibrate, georeference, toa_reflectance, correct_atmosphere : dict, optional</span>
 <span class="sd">            Options for each step, passed to the method of that name. For</span>
 <span class="sd">            L2A, ``correct_atmosphere={"method": ...}`` picks the method</span>
-<span class="sd">            (default MACHI).</span>
+<span class="sd">            (default MACHI). ``georeference=False``, for L1B only, skips</span>
+<span class="sd">            georeferencing (with a warning).</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1257,21 +1278,32 @@
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
-<span class="sd">        &gt;&gt;&gt; l1d = l1a.to("L1D", calibrate={"version": "V2"},</span>
+<span class="sd">        &gt;&gt;&gt; l1c = l1a.to("L1C", calibrate={"version": "V2"},</span>
 <span class="sd">        ...              georeference={"latitudes": lats, "longitudes": lons})</span>
-<span class="sd">        &gt;&gt;&gt; l2a = l1d.to("L2A")                                        # MACHI</span>
-<span class="sd">        &gt;&gt;&gt; l2a = l1d.to("L2A", correct_atmosphere={"method": "dps"})</span>
+<span class="sd">        &gt;&gt;&gt; l2a = l1c.to("L2A")                                        # MACHI</span>
+<span class="sd">        &gt;&gt;&gt; l2a = l1c.to("L2A", correct_atmosphere={"method": "dps"})</span>
 <span class="sd">        """</span>
         <span class="n">level</span> <span class="o">=</span> <span class="n">level</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
         <span class="n">order</span> <span class="o">=</span> <span class="n">LEVELS</span> <span class="o">+</span> <span class="p">(</span><span class="s2">"L2A"</span><span class="p">,)</span>
         <span class="k">if</span> <span class="n">level</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">order</span> <span class="ow">or</span> <span class="n">order</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">level</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">order</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">level</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot go from </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">level</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">georeference</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">georeference</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">georeference</span> <span class="ow">is</span> <span class="kc">False</span> <span class="ow">and</span> <span class="n">level</span> <span class="o">!=</span> <span class="s2">"L1B"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_georeferenced</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"georeference=False only goes to L1B: </span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2"> needs geolocation"</span><span class="p">)</span>
         <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"calibrate"</span><span class="p">:</span> <span class="n">calibrate</span> <span class="ow">or</span> <span class="p">{},</span> <span class="s2">"georeference"</span><span class="p">:</span> <span class="n">georeference</span> <span class="ow">or</span> <span class="p">{},</span>
                    <span class="s2">"toa_reflectance"</span><span class="p">:</span> <span class="n">toa_reflectance</span> <span class="ow">or</span> <span class="p">{},</span> <span class="s2">"correct_atmosphere"</span><span class="p">:</span> <span class="n">correct_atmosphere</span> <span class="ow">or</span> <span class="p">{}}</span>
         <span class="n">product</span> <span class="o">=</span> <span class="bp">self</span>
-        <span class="k">while</span> <span class="n">product</span><span class="o">.</span><span class="n">level</span> <span class="o">!=</span> <span class="n">level</span><span class="p">:</span>
-            <span class="n">step</span> <span class="o">=</span> <span class="n">_STEPS</span><span class="p">[</span><span class="n">product</span><span class="o">.</span><span class="n">level</span><span class="p">]</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">product</span><span class="o">.</span><span class="n">level</span> <span class="o">==</span> <span class="s2">"L1B"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">product</span><span class="o">.</span><span class="n">is_georeferenced</span> <span class="ow">and</span> <span class="n">georeference</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span><span class="p">:</span>
+                <span class="n">step</span> <span class="o">=</span> <span class="s2">"georeference"</span>
+            <span class="k">elif</span> <span class="n">product</span><span class="o">.</span><span class="n">level</span> <span class="o">==</span> <span class="n">level</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">step</span> <span class="o">=</span> <span class="n">_STEPS</span><span class="p">[</span><span class="n">product</span><span class="o">.</span><span class="n">level</span><span class="p">]</span>
             <span class="n">product</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">product</span><span class="p">,</span> <span class="n">step</span><span class="p">)(</span><span class="o">**</span><span class="n">options</span><span class="p">[</span><span class="n">step</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"L1B"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">product</span><span class="o">.</span><span class="n">is_georeferenced</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">_NO_GEOLOCATION</span><span class="p">,</span> <span class="n">product</span><span class="o">.</span><span class="n">target</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">product</span></div>
 
 
@@ -1292,7 +1324,7 @@
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        str</span>
-<span class="sd">            e.g. ``"HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc"``; L2A</span>
+<span class="sd">            e.g. ``"HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc"``; L2A</span>
 <span class="sd">            names carry the quantity (from the product variable) and the</span>
 <span class="sd">            method, e.g. ``"...L2A.RHOS.machi.nc"``; L2B names the group</span>
 <span class="sd">            and source, e.g. ``"...L2B.BGC.oc4.nc"``.</span>
@@ -1331,7 +1363,7 @@
 <span class="sd">            Write the cube as one 3D variable instead of one per band.</span>
 <span class="sd">        significant_bits : int or None, default 14</span>
 <span class="sd">            Keep this many significant mantissa bits of the float bands</span>
-<span class="sd">            (L1B-L2A): about 40% smaller L1D bands at most 3.1e-5 relative</span>
+<span class="sd">            (L1B-L2A): about 40% smaller L1C bands at most 3.1e-5 relative</span>
 <span class="sd">            error; None writes them lossless.</span>
 <span class="sd">        tool_products : bool, default True</span>
 <span class="sd">            L2A: also write the AC tool's own products (:meth:`tool_products`)</span>
@@ -1348,6 +1380,8 @@
 <span class="sd">        pathlib.Path</span>
 <span class="sd">            The written file (for L2A, the L2A file).</span>
 <span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">level</span> <span class="o">==</span> <span class="s2">"L1B"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_georeferenced</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">_NO_GEOLOCATION</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span> <span class="ow">or</span> <span class="s2">"."</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
         <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
@@ -1454,8 +1488,8 @@
 
 
 
-<span class="n">_STEPS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"L1A"</span><span class="p">:</span> <span class="s2">"calibrate"</span><span class="p">,</span> <span class="s2">"L1B"</span><span class="p">:</span> <span class="s2">"georeference"</span><span class="p">,</span> <span class="s2">"L1C"</span><span class="p">:</span> <span class="s2">"toa_reflectance"</span><span class="p">,</span> <span class="s2">"L1D"</span><span class="p">:</span> <span class="s2">"correct_atmosphere"</span><span class="p">}</span>
-<span class="n">_NEXT</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"L1A"</span><span class="p">:</span> <span class="s2">"L1B"</span><span class="p">,</span> <span class="s2">"L1B"</span><span class="p">:</span> <span class="s2">"L1C"</span><span class="p">,</span> <span class="s2">"L1C"</span><span class="p">:</span> <span class="s2">"L1D"</span><span class="p">,</span> <span class="s2">"L1D"</span><span class="p">:</span> <span class="s2">"L2A"</span><span class="p">}</span>
+<span class="c1"># An L1B is georeferenced first when it is not yet (Product.to).</span>
+<span class="n">_STEPS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"L1A"</span><span class="p">:</span> <span class="s2">"calibrate"</span><span class="p">,</span> <span class="s2">"L1B"</span><span class="p">:</span> <span class="s2">"toa_reflectance"</span><span class="p">,</span> <span class="s2">"L1C"</span><span class="p">:</span> <span class="s2">"correct_atmosphere"</span><span class="p">}</span>
 
 
 <div class="viewcode-block" id="open">
@@ -1478,7 +1512,7 @@
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
 <span class="sd">    &gt;&gt;&gt; import hypso</span>
-<span class="sd">    &gt;&gt;&gt; l1d = hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc")</span>
+<span class="sd">    &gt;&gt;&gt; l1c = hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc")</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">Product</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">wavelength_range</span><span class="o">=</span><span class="n">wavelength_range</span><span class="p">,</span> <span class="n">wavelengths</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">indices</span><span class="o">=</span><span class="n">indices</span><span class="p">)</span></div>
 

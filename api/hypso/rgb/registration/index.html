@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.rgb.registration &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.rgb.registration &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/rgb/registration/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.rgb.product" href="../product/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -590,7 +590,7 @@ image is read (<a class="reference internal" href="../index.html#hypso.rgb.read_
 call <a class="reference internal" href="#hypso.rgb.registration.register_camera" title="hypso.rgb.registration.register_camera"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_camera()</span></code></a> explicitly. It registers the image to the HSI
 capture’s own geolocation:</p>
 <ol class="arabic simple">
-<li><p>the HSI product (L1C or L1D, three bands near red, green and blue) is
+<li><p>the HSI product (georeferenced L1B or L1C, three bands near red, green and blue) is
 regridded onto a UTM map - a true map plane, unlike the pushbroom swath;</p></li>
 <li><p>SIFT keypoints are matched between that map and the (downsampled) camera
 image (scikit-image; ratio test and cross-check);</p></li>
@@ -606,8 +606,8 @@ about 40 s each (REFACTOR_PROGRESS.md ×83).</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">hypso.rgb</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_camera_image</span><span class="p">,</span> <span class="n">read_camera_image</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">camera</span> <span class="o">=</span> <span class="n">read_camera_image</span><span class="p">(</span><span class="n">find_camera_image</span><span class="p">(</span><span class="n">capture_dir</span><span class="p">))</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">reg</span> <span class="o">=</span> <span class="n">register_camera</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">l1d</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">geo</span> <span class="o">=</span> <span class="n">georeference_camera</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">reg</span><span class="p">,</span> <span class="n">l1d</span><span class="p">)</span>       <span class="c1"># per-pixel latitude/longitude</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">reg</span> <span class="o">=</span> <span class="n">register_camera</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">l1c</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">geo</span> <span class="o">=</span> <span class="n">georeference_camera</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">reg</span><span class="p">,</span> <span class="n">l1c</span><span class="p">)</span>       <span class="c1"># per-pixel latitude/longitude</span>
 </pre></div>
 </div>
 <section id="classes">
@@ -746,7 +746,7 @@ camera image of <code class="docutils literal notranslate"><span class="pre">sha
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>camera</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.9.0)"><em>xarray.DataArray</em></a>) – <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x,</span> <span class="pre">channel)</span></code> image from <a class="reference internal" href="../index.html#hypso.rgb.read_camera_image" title="hypso.rgb.read_camera_image"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.rgb.read_camera_image()</span></code></a>
 (demosaiced, rotated as the ground processing does).</p></li>
-<li><p><strong>hsi</strong> (<a class="reference internal" href="../../index.html#hypso.Product" title="hypso.Product"><em>hypso.Product</em></a>) – The capture’s L1C or L1D product (needs geolocation).</p></li>
+<li><p><strong>hsi</strong> (<a class="reference internal" href="../../index.html#hypso.Product" title="hypso.Product"><em>hypso.Product</em></a>) – The capture’s georeferenced L1B or L1C product (needs geolocation).</p></li>
 <li><p><strong>resolution</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default 150</em>) – Pixel size (m) of the UTM map the camera is matched against.</p></li>
 <li><p><strong>downsample</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default 0.25</em>) – Scale of the camera image used for matching.</p></li>
 <li><p><strong>min_inliers</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Quality check: at least this many RANSAC inliers, covering at least

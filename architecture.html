@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Architecture &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>Architecture &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="_static/documentation_options.js?v=584b22a9"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'architecture';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Footprints and maps" href="maps.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -532,8 +532,8 @@ product and return the next level’s product.</p>
      |
 hypso.processing                                   one function per step
   l1a_to_l1b   calibrate.py      radiometric, smile, destriping, spectral
-  l1b_to_l1c   georeference.py   coordinates and viewing/solar angles
-  l1c_to_l1d   toa.py            TOA reflectance, metadata/srf
+  georeference_l1b georeference.py   coordinates and viewing/solar angles
+  l1b_to_l1c   toa.py            TOA reflectance, metadata/srf
   correct_atmosphere  atmospheric.py   MACHI (default), DPS, Polymer, ACOLITE, OC-SMART
   select_bands bands.py          band subsets (from L1B on)
 hypso.grid                                         regrid / resample onto map grids
@@ -564,8 +564,8 @@ split as shown above, and its state is the product tree.</p>
 function takes and returns:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>/                          root Dataset
     &lt;prefix&gt;               product cube (lines, samples, bands), or
-                           (y, x, bands) when regridded: dn (L1A), Lt (L1B/L1C),
-                           rhot (L1D), the method's variable at L2A
+                           (y, x, bands) when regridded: dn (L1A), Lt (L1B),
+                           rhot (L1C), the method's variable at L2A
                            (rhos or Rrs; rho_w in older POLYMER files)
     wavelength             band coordinate: nominal centre, 0.1 nm
     radiation_wavelength   band coordinate: calibrated centre
@@ -574,7 +574,7 @@ function takes and returns:</p>
                            (after select_bands, and on products read from files)
     x, y, crs              regridded products: projection coordinates, grid mapping
     latitude, longitude, crs_wgs84, &lt;angles&gt;, &lt;angles&gt;_direct
-                           from L1C on
+                           from L1B on (an L1B only after georeferencing)
     pixel_flags            optional: masks as CF flags
     &lt;other&gt;                optional: derived (lines, samples) products
     attrs                  global attributes; processing_level is required
@@ -596,19 +596,20 @@ is not written, and steps use it as their recorded input file.</p>
 immutable wrapper around one tree.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">hypso</span>
 
-<span class="n">l1d</span> <span class="o">=</span> <span class="p">(</span><span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"…L1A.nc"</span><span class="p">)</span>
+<span class="n">l1c</span> <span class="o">=</span> <span class="p">(</span><span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"…L1A.nc"</span><span class="p">)</span>
           <span class="o">.</span><span class="n">calibrate</span><span class="p">()</span>                                    <span class="c1"># abs / V3.1</span>
           <span class="o">.</span><span class="n">georeference</span><span class="p">(</span><span class="n">latitudes</span><span class="o">=</span><span class="n">lat_file</span><span class="p">,</span> <span class="n">longitudes</span><span class="o">=</span><span class="n">lon_file</span><span class="p">)</span>
           <span class="o">.</span><span class="n">toa_reflectance</span><span class="p">())</span>
-<span class="n">l2a</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">()</span>                    <span class="c1"># MACHI; or "polymer", config=...</span>
+<span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">()</span>                    <span class="c1"># MACHI; or "ocsmart", config=...</span>
 <span class="n">l2a</span><span class="o">.</span><span class="n">write</span><span class="p">()</span>
 </pre></div>
 </div>
 <p>Every method returns a new <code class="docutils literal notranslate"><span class="pre">Product</span></code>; setting an attribute raises. That
-makes it safe to branch from one product (two AC methods from the same L1D)
+makes it safe to branch from one product (two AC methods from the same L1C)
 and lets pipelines treat each stage as file in, function, file out. Calling a
 step on the wrong level raises an error that says which level it needs and
-suggests <code class="docutils literal notranslate"><span class="pre">.to(level)</span></code>, which runs only the missing steps.</p>
+suggests <code class="docutils literal notranslate"><span class="pre">.to(level)</span></code>, which runs only the missing steps (<code class="docutils literal notranslate"><span class="pre">.to(&quot;L1B&quot;)</span></code>
+georeferences too, unless <code class="docutils literal notranslate"><span class="pre">georeference=False</span></code>).</p>
 <p>Besides the processing steps (and <code class="docutils literal notranslate"><span class="pre">.to(level)</span></code>, up to L2A), <code class="docutils literal notranslate"><span class="pre">Product</span></code>
 offers <code class="docutils literal notranslate"><span class="pre">.cube</span></code>, <code class="docutils literal notranslate"><span class="pre">.wavelengths</span></code>, <code class="docutils literal notranslate"><span class="pre">.geometry</span></code>, <code class="docutils literal notranslate"><span class="pre">.flags</span></code>, <code class="docutils literal notranslate"><span class="pre">.variables</span></code>,
 <code class="docutils literal notranslate"><span class="pre">.provenance</span></code>, <code class="docutils literal notranslate"><span class="pre">.spectrum()</span></code>, <code class="docutils literal notranslate"><span class="pre">.window()</span></code>, <code class="docutils literal notranslate"><span class="pre">.pixel()</span></code>,
@@ -637,18 +638,18 @@ versions, files and SHA-256, corrections
 applied (keystone only on request),
 capture type</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">l1b_to_l1c</span></code></p></td>
-<td><p>L1B -&gt; L1C</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">georeference_l1b</span></code></p></td>
+<td><p>L1B -&gt; L1B</p></td>
 <td><p>indirect or direct georeferencing,
 coordinate files</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">l1c_to_l1d</span></code></p></td>
-<td><p>L1C -&gt; L1D</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">l1b_to_l1c</span></code></p></td>
+<td><p>L1B -&gt; L1C</p></td>
 <td><p>solar irradiance source, SRF grid,
 Earth-Sun distance</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">correct_atmosphere</span></code></p></td>
-<td><p>L1C or L1D -&gt; L2A</p></td>
+<td><p>L1C -&gt; L2A</p></td>
 <td><p>tool, version, installation commit,
 effective and user settings</p></td>
 </tr>
@@ -685,7 +686,7 @@ variable per band is the layout SNAP’s spectrum view expects. All CF
 attributes come from <code class="docutils literal notranslate"><span class="pre">hypso.io.cf</span></code>, so a file read in any supported layout
 is written back in the current one. Float bands keep 14 significant mantissa
 bits by default (netCDF BitRound, at most 3.1e-5 relative error, far below the
-sensor noise; about 40% smaller L1D files); BitRound rather than
+sensor noise; about 40% smaller L1C files); BitRound rather than
 GranularBitRound because the latter turns NaN into -0.0 in netCDF-C 4.9.3.</p>
 </section>
 <section id="sensors-and-calibration">
@@ -739,11 +740,11 @@ into a product’s <code class="docutils literal notranslate"><span class="pre">
 <code class="docutils literal notranslate"><span class="pre">band_index</span></code>) on its own <code class="docutils literal notranslate"><span class="pre">wav_Band_&lt;i&gt;</span></code> grid. Polymer reads its SRFs from this group (its
 <code class="docutils literal notranslate"><span class="pre">srf_getter</span></code> is <code class="docutils literal notranslate"><span class="pre">hypso.ac.ac_polymer_srf_getter_from_l1</span></code>), and readers that
 convert radiance themselves can take F0 and the Earth-Sun distance from it.</p>
-<p><code class="docutils literal notranslate"><span class="pre">hypso.processing.toa</span></code> is the L1C -&gt; L1D step: <code class="docutils literal notranslate"><span class="pre">toa_reflectance</span></code> computes
+<p><code class="docutils literal notranslate"><span class="pre">hypso.processing.toa</span></code> is the L1B -&gt; L1C step: <code class="docutils literal notranslate"><span class="pre">toa_reflectance</span></code> computes
 <code class="docutils literal notranslate"><span class="pre">pi</span> <span class="pre">L</span> <span class="pre">d^2</span> <span class="pre">/</span> <span class="pre">(F0</span> <span class="pre">cos(sza))</span></code>, with the Earth-Sun distance <code class="docutils literal notranslate"><span class="pre">d</span></code> from
 <code class="docutils literal notranslate"><span class="pre">hypso.srf.earth_sun_distance</span></code>; <code class="docutils literal notranslate"><span class="pre">spectral_response(tree)</span></code> and
 <code class="docutils literal notranslate"><span class="pre">srf_node(tree)</span></code> build the above for a product (atmospheric correction uses
-<code class="docutils literal notranslate"><span class="pre">srf_node</span></code> to give Polymer SRFs for an L1C input).</p>
+<code class="docutils literal notranslate"><span class="pre">srf_node</span></code> to give Polymer SRFs for an L1B input).</p>
 </section>
 <section id="atmospheric-correction">
 <h2>Atmospheric correction<a class="headerlink" href="#atmospheric-correction" title="Link to this heading">#</a></h2>
@@ -771,11 +772,11 @@ bands. See <a class="reference internal" href="atmospheric_correction.html"><spa
 <section id="satpy">
 <h2>Satpy<a class="headerlink" href="#satpy" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">Product.to_satpy()</span></code> builds a <code class="docutils literal notranslate"><span class="pre">satpy.Scene</span></code> from a product. Separately,
-<code class="docutils literal notranslate"><span class="pre">hypso_l1c</span></code>, <code class="docutils literal notranslate"><span class="pre">hypso_l1d</span></code> and <code class="docutils literal notranslate"><span class="pre">hypso_l2a</span></code> are registered Satpy reader plugins, so files
+<code class="docutils literal notranslate"><span class="pre">hypso_l1b</span></code>, <code class="docutils literal notranslate"><span class="pre">hypso_l1c</span></code> and <code class="docutils literal notranslate"><span class="pre">hypso_l2a</span></code> are registered Satpy reader plugins, so files
 open through Satpy’s own interface without this package’s API:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">satpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Scene</span>
 
-<span class="n">scene</span> <span class="o">=</span> <span class="n">Scene</span><span class="p">(</span><span class="n">reader</span><span class="o">=</span><span class="s2">"hypso_l1c"</span><span class="p">,</span> <span class="n">filenames</span><span class="o">=</span><span class="p">[</span><span class="s2">"HYPSO2_HSI.….L1C.nc"</span><span class="p">])</span>
+<span class="n">scene</span> <span class="o">=</span> <span class="n">Scene</span><span class="p">(</span><span class="n">reader</span><span class="o">=</span><span class="s2">"hypso_l1b"</span><span class="p">,</span> <span class="n">filenames</span><span class="o">=</span><span class="p">[</span><span class="s2">"HYPSO2_HSI.….L1B.nc"</span><span class="p">])</span>
 <span class="n">scene</span><span class="o">.</span><span class="n">load</span><span class="p">([</span><span class="s2">"Lt_550"</span><span class="p">,</span> <span class="s2">"latitude"</span><span class="p">,</span> <span class="s2">"longitude"</span><span class="p">])</span>
 </pre></div>
 </div>

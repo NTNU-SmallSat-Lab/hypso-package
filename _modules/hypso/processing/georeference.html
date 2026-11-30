@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.georeference &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.processing.georeference &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/georeference';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -507,7 +507,7 @@
                 <article class="bd-article">
                   
   <h1>Source code for hypso.processing.georeference</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""L1B to L1C: pixel latitude and longitude, and sun and sensor angles.</span>
+<span></span><span class="sd">"""Georeferencing of an L1B: pixel latitude and longitude, and sun and sensor angles.</span>
 
 <span class="sd">Two sources of pixel coordinates:</span>
 
@@ -528,7 +528,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_local_angles</span><span class="p">,</span> <span class="n">direct_georeference</span><span class="p">,</span> <span class="n">interpolate_at_frame_nc</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.product</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPATIAL_DIMS</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.product</span><span class="w"> </span><span class="kn">import</span> <span class="n">GEOMETRY_VARIABLES</span><span class="p">,</span> <span class="n">SPATIAL_DIMS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.provenance</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_step</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.capture</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaptureParams</span><span class="p">,</span> <span class="n">capture_params</span>
@@ -576,10 +576,12 @@
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">fromfile</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
 
 
-<div class="viewcode-block" id="l1b_to_l1c">
-<a class="viewcode-back" href="../../../api/hypso/processing/index.html#hypso.processing.georeference.l1b_to_l1c">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">l1b_to_l1c</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">latitudes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">longitudes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">direct</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Georeference an L1B tree to L1C.</span>
+<div class="viewcode-block" id="georeference_l1b">
+<a class="viewcode-back" href="../../../api/hypso/processing/index.html#hypso.processing.georeference.georeference_l1b">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">georeference_l1b</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">latitudes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">longitudes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">direct</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Add pixel coordinates and sun and sensor angles to an L1B tree.</span>
+
+<span class="sd">    An already georeferenced L1B gets new geometry; none of the old is kept.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -597,10 +599,12 @@
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    xarray.DataTree</span>
-<span class="sd">        L1C tree.</span>
+<span class="sd">        L1B tree with geometry.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"processing_level"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"L1B"</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"l1b_to_l1c needs an L1B tree, got </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'processing_level'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"georeference_l1b needs an L1B tree, got </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'processing_level'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"grid"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"georeference needs a product in sensor geometry, this one is on grid </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s1">'grid'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">if</span> <span class="p">(</span><span class="n">latitudes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">longitudes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"give both latitudes and longitudes, or neither"</span><span class="p">)</span>
     <span class="n">params</span> <span class="o">=</span> <span class="n">capture_params</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
@@ -610,6 +614,7 @@
     <span class="n">framepose</span> <span class="o">=</span> <span class="n">_framepose</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 
     <span class="n">out</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">to_dataset</span><span class="p">(</span><span class="n">inherit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">drop_vars</span><span class="p">([</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">GEOMETRY_VARIABLES</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">out</span><span class="o">.</span><span class="n">variables</span><span class="p">])</span>
     <span class="k">if</span> <span class="n">latitudes</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">latitudes</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">shape</span> <span class="ow">or</span> <span class="n">longitudes</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">shape</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"coordinates have shape </span><span class="si">{</span><span class="n">latitudes</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">longitudes</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">, capture is </span><span class="si">{</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -639,7 +644,6 @@
             <span class="n">direct_done</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="k">if</span> <span class="s2">"latitude"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no coordinates: none given and direct georeferencing failed"</span><span class="p">)</span>
-    <span class="n">out</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"processing_level"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"L1C"</span>
 
     <span class="n">result</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">result</span><span class="o">.</span><span class="n">dataset</span> <span class="o">=</span> <span class="n">out</span>
@@ -649,7 +653,7 @@
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">sources</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
             <span class="n">parameters</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_file"</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
-    <span class="n">add_step</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"l1c"</span><span class="p">,</span> <span class="n">input_file</span><span class="o">=</span><span class="n">source</span> <span class="ow">or</span> <span class="s2">"L1B (in memory)"</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="n">parameters</span><span class="p">)</span>
+    <span class="n">add_step</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"georeference"</span><span class="p">,</span> <span class="n">input_file</span><span class="o">=</span><span class="n">source</span> <span class="ow">or</span> <span class="s2">"L1B (in memory)"</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="n">parameters</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">result</span></div>
 
 </pre></div>

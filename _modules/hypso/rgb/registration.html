@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.rgb.registration &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.rgb.registration &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/rgb/registration';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -514,7 +514,7 @@
 <span class="sd">call :func:`register_camera` explicitly. It registers the image to the HSI</span>
 <span class="sd">capture's own geolocation:</span>
 
-<span class="sd">1. the HSI product (L1C or L1D, three bands near red, green and blue) is</span>
+<span class="sd">1. the HSI product (georeferenced L1B or L1C, three bands near red, green and blue) is</span>
 <span class="sd">   regridded onto a UTM map - a true map plane, unlike the pushbroom swath;</span>
 <span class="sd">2. SIFT keypoints are matched between that map and the (downsampled) camera</span>
 <span class="sd">   image (scikit-image; ratio test and cross-check);</span>
@@ -532,8 +532,8 @@
 <span class="sd">--------</span>
 <span class="sd">&gt;&gt;&gt; from hypso.rgb import find_camera_image, read_camera_image</span>
 <span class="sd">&gt;&gt;&gt; camera = read_camera_image(find_camera_image(capture_dir))</span>
-<span class="sd">&gt;&gt;&gt; reg = register_camera(camera, l1d)</span>
-<span class="sd">&gt;&gt;&gt; geo = georeference_camera(camera, reg, l1d)       # per-pixel latitude/longitude</span>
+<span class="sd">&gt;&gt;&gt; reg = register_camera(camera, l1c)</span>
+<span class="sd">&gt;&gt;&gt; geo = georeference_camera(camera, reg, l1c)       # per-pixel latitude/longitude</span>
 <span class="sd">"""</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 
@@ -610,7 +610,7 @@
 <span class="sd">        ``(y, x, channel)`` image from :func:`hypso.rgb.read_camera_image`</span>
 <span class="sd">        (demosaiced, rotated as the ground processing does).</span>
 <span class="sd">    hsi : hypso.Product</span>
-<span class="sd">        The capture's L1C or L1D product (needs geolocation).</span>
+<span class="sd">        The capture's georeferenced L1B or L1C product (needs geolocation).</span>
 <span class="sd">    resolution : float, default 150</span>
 <span class="sd">        Pixel size (m) of the UTM map the camera is matched against.</span>
 <span class="sd">    downsample : float, default 0.25</span>

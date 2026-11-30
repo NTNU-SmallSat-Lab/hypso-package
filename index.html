@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="_static/documentation_options.js?v=584b22a9"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'index';</script>
@@ -48,7 +48,7 @@
     <link rel="next" title="Installation" href="installation.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -110,7 +110,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -493,14 +493,14 @@ reflectance, and reads and writes them as CF-compliant NetCDF files that open
 in ESA SNAP.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">hypso</span>
 
-<span class="n">l1d</span> <span class="o">=</span> <span class="p">(</span><span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc"</span><span class="p">)</span>
+<span class="n">l1c</span> <span class="o">=</span> <span class="p">(</span><span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc"</span><span class="p">)</span>
            <span class="o">.</span><span class="n">calibrate</span><span class="p">()</span>
            <span class="o">.</span><span class="n">georeference</span><span class="p">(</span><span class="n">latitudes</span><span class="o">=</span><span class="s2">"latitudes_indirectgeoref.dat"</span><span class="p">,</span>
                          <span class="n">longitudes</span><span class="o">=</span><span class="s2">"longitudes_indirectgeoref.dat"</span><span class="p">)</span>
            <span class="o">.</span><span class="n">toa_reflectance</span><span class="p">())</span>
-<span class="n">l1d</span><span class="o">.</span><span class="n">write</span><span class="p">()</span>                          <span class="c1"># HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc</span>
+<span class="n">l1c</span><span class="o">.</span><span class="n">write</span><span class="p">()</span>                          <span class="c1"># HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc</span>
 
-<span class="n">l2a</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">()</span>        <span class="c1"># MACHI; or "polymer", config="ac_tools.yaml"</span>
+<span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">()</span>        <span class="c1"># MACHI; or "ocsmart", config="ac_tools.yaml"</span>
 <span class="n">l2a</span><span class="o">.</span><span class="n">window</span><span class="p">(</span><span class="mf">45.3139</span><span class="p">,</span> <span class="mf">12.5083</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>  <span class="c1"># matchup window at AAOT</span>
 </pre></div>
 </div>
@@ -517,18 +517,16 @@ in ESA SNAP.</p>
 <td><p>ground station</p></td>
 </tr>
 <tr class="row-odd"><td><p>L1B</p></td>
-<td><p>top-of-atmosphere radiance (<code class="docutils literal notranslate"><span class="pre">Lt</span></code>)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">calibrate()</span></code></p></td>
+<td><p>top-of-atmosphere radiance (<code class="docutils literal notranslate"><span class="pre">Lt</span></code>)
+with latitude, longitude and angles</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">calibrate()</span></code>
+<code class="docutils literal notranslate"><span class="pre">georeference()</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>L1C</p></td>
-<td><p>L1B with latitude, longitude and angles</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">georeference()</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>L1D</p></td>
 <td><p>top-of-atmosphere reflectance (<code class="docutils literal notranslate"><span class="pre">rhot</span></code>)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">toa_reflectance()</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>L2A</p></td>
+<tr class="row-odd"><td><p>L2A</p></td>
 <td><p>atmospherically corrected reflectance</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">correct_atmosphere()</span></code></p></td>
 </tr>

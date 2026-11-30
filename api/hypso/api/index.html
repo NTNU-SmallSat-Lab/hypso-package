@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.api &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.api &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/api/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.ac.machi" href="../ac/machi/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -584,11 +584,11 @@
 <p>The public API: one immutable <a class="reference internal" href="#hypso.api.Product" title="hypso.api.Product"><code class="xref py py-class docutils literal notranslate"><span class="pre">Product</span></code></a> per capture and level.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">hypso</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">l1d</span> <span class="o">=</span> <span class="p">(</span><span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">l1c</span> <span class="o">=</span> <span class="p">(</span><span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc"</span><span class="p">)</span>
 <span class="gp">... </span>           <span class="o">.</span><span class="n">calibrate</span><span class="p">()</span>
 <span class="gp">... </span>           <span class="o">.</span><span class="n">georeference</span><span class="p">(</span><span class="n">latitudes</span><span class="o">=</span><span class="n">lats</span><span class="p">,</span> <span class="n">longitudes</span><span class="o">=</span><span class="n">lons</span><span class="p">)</span>
 <span class="gp">... </span>           <span class="o">.</span><span class="n">toa_reflectance</span><span class="p">())</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">l1d</span><span class="o">.</span><span class="n">write</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">l1c</span><span class="o">.</span><span class="n">write</span><span class="p">()</span>
 </pre></div>
 </div>
 <p>Every processing method returns a new Product and leaves the one it was
@@ -630,7 +630,7 @@ immutable: processing methods return a new Product.</p>
 <dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – A product tree as read by <a class="reference internal" href="../io/product/index.html#hypso.io.product.read_product" title="hypso.io.product.read_product"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.io.product.read_product()</span></code></a>.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the tree has no valid <code class="docutils literal notranslate"><span class="pre">processing_level</span></code> (L1A-L1D, L2A, L2B).</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the tree has no valid <code class="docutils literal notranslate"><span class="pre">processing_level</span></code> (L1A-L1C, L2A, L2B).</p>
 </dd>
 </dl>
 <dl class="py method">
@@ -648,6 +648,8 @@ immutable: processing methods return a new Product.</p>
 <dt class="sig sig-object py" id="hypso.api.Product.calibrate">
 <span class="sig-name descname"><span class="pre">calibrate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coeff_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/api.html#Product.calibrate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.api.Product.calibrate" title="Link to this definition">#</a></dt>
 <dd><p>Calibrate L1A to L1B: top-of-atmosphere radiance <code class="docutils literal notranslate"><span class="pre">Lt</span></code>.</p>
+<p>The L1B has no geolocation until <a class="reference internal" href="#hypso.api.Product.georeference" title="hypso.api.Product.georeference"><code class="xref py py-meth docutils literal notranslate"><span class="pre">georeference()</span></code></a>. Leave that out
+when only radiance is needed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -748,7 +750,7 @@ See <a class="reference internal" href="../processing/l2b_algorithms/index.html#
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>e.g. <code class="docutils literal notranslate"><span class="pre">&quot;HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc&quot;</span></code>; L2A
+<dd class="field-even"><p>e.g. <code class="docutils literal notranslate"><span class="pre">&quot;HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc&quot;</span></code>; L2A
 names carry the quantity (from the product variable) and the
 method, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;...L2A.RHOS.machi.nc&quot;</span></code>; L2B names the group
 and source, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;...L2B.BGC.oc4.nc&quot;</span></code>.</p>
@@ -778,7 +780,7 @@ with data only).</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="hypso.api.Product.georeference">
 <span class="sig-name descname"><span class="pre">georeference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">latitudes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">longitudes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direct</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/api.html#Product.georeference"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.api.Product.georeference" title="Link to this definition">#</a></dt>
-<dd><p>Georeference L1B to L1C: latitude, longitude and sun and sensor angles.</p>
+<dd><p>Georeference an L1B: latitude, longitude and sun and sensor angles.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1002,19 +1004,24 @@ reflectance, SRFs) give the same values as on all bands.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>level</strong> (<em>{&quot;L1B&quot;</em><em>, </em><em>&quot;L1C&quot;</em><em>, </em><em>&quot;L1D&quot;</em><em>, </em><em>&quot;L2A&quot;}</em>) – Target level.</p></li>
+<li><p><strong>level</strong> (<em>{&quot;L1B&quot;</em><em>, </em><em>&quot;L1C&quot;</em><em>, </em><em>&quot;L2A&quot;}</em>) – Target level. L1B means georeferenced: an L1B without
+geolocation is georeferenced first.</p></li>
 <li><p><strong>calibrate</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – Options for each step, passed to the method of that name. For
 L2A, <code class="docutils literal notranslate"><span class="pre">correct_atmosphere={&quot;method&quot;:</span> <span class="pre">...}</span></code> picks the method
-(default MACHI).</p></li>
+(default MACHI). <code class="docutils literal notranslate"><span class="pre">georeference=False</span></code>, for L1B only, skips
+georeferencing (with a warning).</p></li>
 <li><p><strong>georeference</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – Options for each step, passed to the method of that name. For
 L2A, <code class="docutils literal notranslate"><span class="pre">correct_atmosphere={&quot;method&quot;:</span> <span class="pre">...}</span></code> picks the method
-(default MACHI).</p></li>
+(default MACHI). <code class="docutils literal notranslate"><span class="pre">georeference=False</span></code>, for L1B only, skips
+georeferencing (with a warning).</p></li>
 <li><p><strong>toa_reflectance</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – Options for each step, passed to the method of that name. For
 L2A, <code class="docutils literal notranslate"><span class="pre">correct_atmosphere={&quot;method&quot;:</span> <span class="pre">...}</span></code> picks the method
-(default MACHI).</p></li>
+(default MACHI). <code class="docutils literal notranslate"><span class="pre">georeference=False</span></code>, for L1B only, skips
+georeferencing (with a warning).</p></li>
 <li><p><strong>correct_atmosphere</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – Options for each step, passed to the method of that name. For
 L2A, <code class="docutils literal notranslate"><span class="pre">correct_atmosphere={&quot;method&quot;:</span> <span class="pre">...}</span></code> picks the method
-(default MACHI).</p></li>
+(default MACHI). <code class="docutils literal notranslate"><span class="pre">georeference=False</span></code>, for L1B only, skips
+georeferencing (with a warning).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1022,10 +1029,10 @@ L2A, <code class="docutils literal notranslate"><span class="pre">correct_atmosp
 </dd>
 </dl>
 <p class="rubric">Examples</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">l1d</span> <span class="o">=</span> <span class="n">l1a</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"L1D"</span><span class="p">,</span> <span class="n">calibrate</span><span class="o">=</span><span class="p">{</span><span class="s2">"version"</span><span class="p">:</span> <span class="s2">"V2"</span><span class="p">},</span>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">l1c</span> <span class="o">=</span> <span class="n">l1a</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"L1C"</span><span class="p">,</span> <span class="n">calibrate</span><span class="o">=</span><span class="p">{</span><span class="s2">"version"</span><span class="p">:</span> <span class="s2">"V2"</span><span class="p">},</span>
 <span class="gp">... </span>             <span class="n">georeference</span><span class="o">=</span><span class="p">{</span><span class="s2">"latitudes"</span><span class="p">:</span> <span class="n">lats</span><span class="p">,</span> <span class="s2">"longitudes"</span><span class="p">:</span> <span class="n">lons</span><span class="p">})</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">l2a</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"L2A"</span><span class="p">)</span>                                        <span class="c1"># MACHI</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">l2a</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"L2A"</span><span class="p">,</span> <span class="n">correct_atmosphere</span><span class="o">=</span><span class="p">{</span><span class="s2">"method"</span><span class="p">:</span> <span class="s2">"dps"</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"L2A"</span><span class="p">)</span>                                        <span class="c1"># MACHI</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"L2A"</span><span class="p">,</span> <span class="n">correct_atmosphere</span><span class="o">=</span><span class="p">{</span><span class="s2">"method"</span><span class="p">:</span> <span class="s2">"dps"</span><span class="p">})</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -1044,7 +1051,7 @@ L2A, <code class="docutils literal notranslate"><span class="pre">correct_atmosp
 <dl class="py method">
 <dt class="sig sig-object py" id="hypso.api.Product.toa_reflectance">
 <span class="sig-name descname"><span class="pre">toa_reflectance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">use_direct_georef</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ssi_source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'tsis'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_unbinned</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/api.html#Product.toa_reflectance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.api.Product.toa_reflectance" title="Link to this definition">#</a></dt>
-<dd><p>Convert L1C radiance to L1D top-of-atmosphere reflectance <code class="docutils literal notranslate"><span class="pre">rhot</span></code>.</p>
+<dd><p>Convert georeferenced L1B radiance to L1C top-of-atmosphere reflectance <code class="docutils literal notranslate"><span class="pre">rhot</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1054,7 +1061,7 @@ L2A, <code class="docutils literal notranslate"><span class="pre">correct_atmosp
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>L1D, with the spectral response functions in <code class="docutils literal notranslate"><span class="pre">metadata/srf</span></code>.</p>
+<dd class="field-even"><p>L1C, with the spectral response functions in <code class="docutils literal notranslate"><span class="pre">metadata/srf</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="#hypso.api.Product" title="hypso.api.Product">Product</a></p>
@@ -1131,7 +1138,7 @@ flagged. Names may contain letters, digits and <code class="docutils literal not
 </dd>
 </dl>
 <p class="rubric">Examples</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">flagged</span> <span class="o">=</span> <span class="n">l1d</span><span class="o">.</span><span class="n">with_masks</span><span class="p">(</span><span class="n">land</span><span class="o">=</span><span class="n">land</span><span class="p">,</span> <span class="n">cloud</span><span class="o">=</span><span class="n">cloud</span><span class="p">)</span>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">flagged</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">with_masks</span><span class="p">(</span><span class="n">land</span><span class="o">=</span><span class="n">land</span><span class="p">,</span> <span class="n">cloud</span><span class="o">=</span><span class="n">cloud</span><span class="p">)</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -1168,7 +1175,7 @@ and read back by <a class="reference internal" href="../index.html#hypso.open" t
 <li><p><strong>label</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Label for the default name.</p></li>
 <li><p><strong>datacube</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default False</em>) – Write the cube as one 3D variable instead of one per band.</p></li>
 <li><p><strong>significant_bits</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> or </em><em>None</em><em>, </em><em>default 14</em>) – Keep this many significant mantissa bits of the float bands
-(L1B-L2A): about 40% smaller L1D bands at most 3.1e-5 relative
+(L1B-L2A): about 40% smaller L1C bands at most 3.1e-5 relative
 error; None writes them lossless.</p></li>
 <li><p><strong>tool_products</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default True</em>) – L2A: also write the AC tool’s own products (<a class="reference internal" href="#hypso.api.Product.tool_products" title="hypso.api.Product.tool_products"><code class="xref py py-meth docutils literal notranslate"><span class="pre">tool_products()</span></code></a>)
 as L2B files in the same directory. The L2A file never holds them;
@@ -1248,7 +1255,7 @@ products are <a class="reference internal" href="#hypso.api.Product.variables" t
 <dt class="sig sig-object py" id="hypso.api.Product.geometry">
 <em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">geometry</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.9.0)"><span class="pre">xarray.Dataset</span></a></em><a class="reference internal" href="../../../_modules/hypso/api.html#Product.geometry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.api.Product.geometry" title="Link to this definition">#</a></dt>
 <dd><p>Latitude, longitude and sun and sensor angles, as a Dataset.</p>
-<p>Empty before georeferencing (L1A, L1B). Includes the <code class="docutils literal notranslate"><span class="pre">*_direct</span></code>
+<p>Empty before georeferencing (L1A, a calibrated L1B). Includes the <code class="docutils literal notranslate"><span class="pre">*_direct</span></code>
 variants when direct georeferencing was computed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -1265,9 +1272,20 @@ variants when direct georeferencing was computed.</p>
 </dd></dl>
 
 <dl class="py property">
+<dt class="sig sig-object py" id="hypso.api.Product.is_georeferenced">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">is_georeferenced</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></em><a class="reference internal" href="../../../_modules/hypso/api.html#Product.is_georeferenced"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.api.Product.is_georeferenced" title="Link to this definition">#</a></dt>
+<dd><p>Whether the product has geolocation (an L1B only after <a class="reference internal" href="#hypso.api.Product.georeference" title="hypso.api.Product.georeference"><code class="xref py py-meth docutils literal notranslate"><span class="pre">georeference()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
 <dt class="sig sig-object py" id="hypso.api.Product.level">
 <em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">level</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="reference internal" href="../../../_modules/hypso/api.html#Product.level"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.api.Product.level" title="Link to this definition">#</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">&quot;L1A&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;L1B&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;L1C&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;L1D&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;L2A&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;L2B&quot;</span></code>.</p>
+<dd><p><code class="docutils literal notranslate"><span class="pre">&quot;L1A&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;L1B&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;L1C&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;L2A&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;L2B&quot;</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Processing level</p>
@@ -1408,7 +1426,7 @@ older grouped format, or a ground-station L1A.</p></li>
 </dl>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">hypso</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">l1d</span> <span class="o">=</span> <span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">l1c</span> <span class="o">=</span> <span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc"</span><span class="p">)</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -1496,6 +1514,7 @@ older grouped format, or a ground-station L1A.</p></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.api.Product.flags"><code class="docutils literal notranslate"><span class="pre">Product.flags</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.api.Product.geometry"><code class="docutils literal notranslate"><span class="pre">Product.geometry</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.api.Product.grid"><code class="docutils literal notranslate"><span class="pre">Product.grid</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.api.Product.is_georeferenced"><code class="docutils literal notranslate"><span class="pre">Product.is_georeferenced</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.api.Product.level"><code class="docutils literal notranslate"><span class="pre">Product.level</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.api.Product.provenance"><code class="docutils literal notranslate"><span class="pre">Product.provenance</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.api.Product.resolution"><code class="docutils literal notranslate"><span class="pre">Product.resolution</span></code></a></li>

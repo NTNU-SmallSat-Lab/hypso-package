@@ -58,7 +58,8 @@ Module Contents
                     warns; sensors without a model raise ValueError.
    :type keystone: bool, default False
 
-   :returns: L1B tree. The files used, their checksums and the package versions
+   :returns: L1B tree, without geometry (:func:`hypso.processing.georeference_l1b` adds
+             it). The files used, their checksums and the package versions
              are recorded in ``metadata/processing/l1b``, and a summary is logged.
    :rtype: xarray.DataTree
 

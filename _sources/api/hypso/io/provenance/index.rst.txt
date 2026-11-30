@@ -11,7 +11,7 @@ hypso.io.provenance
    step, kept when the product is read and written again, so a file holds its
    whole lineage) and one line to the global `history` attribute:
 
-       2026-10-26T10:02:11Z: l1d from HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.nc,
+       2026-10-26T10:02:11Z: l1c from HYPSO2_HSI.20250612T095802.aeronetvenice.L1B.nc,
            hypso-package 26.10.0 (git 25f4c3bf)
 
    Node attributes: date_utc, software / software_version /

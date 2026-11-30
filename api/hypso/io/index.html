@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.io &#8212; hypso 26.11.0-2-g635d291f</title>
+    <title>hypso.io &#8212; hypso 26.11.1-2-gfcea03ad</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e94e92b8"></script>
+    <script src="../../../_static/documentation_options.js?v=584b22a9"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/io/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.grid.resample" href="../grid/resample/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.11.1" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.11.0-2-g635d291f</p>
+    <p class="title logo__title">hypso 26.11.1-2-gfcea03ad</p>
   
 </a></div>
     
@@ -615,7 +615,7 @@ and the CF attribute builders and per-level schema they use.</p>
 <td><p>Convert a product file of any supported layout to the current format.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.get_schema" title="hypso.io.get_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_schema</span></code></a>(level)</p></td>
-<td><p>The <a class="reference internal" href="#hypso.io.LevelSchema" title="hypso.io.LevelSchema"><code class="xref py py-class docutils literal notranslate"><span class="pre">LevelSchema</span></code></a> of a level (&quot;L1A&quot; ... &quot;L1D&quot;, &quot;L2A&quot;/&quot;L2&quot;, &quot;L2B&quot;).</p></td>
+<td><p>The <a class="reference internal" href="#hypso.io.LevelSchema" title="hypso.io.LevelSchema"><code class="xref py py-class docutils literal notranslate"><span class="pre">LevelSchema</span></code></a> of a level (&quot;L1A&quot; ... &quot;L1C&quot;, &quot;L2A&quot;/&quot;L2&quot;, &quot;L2B&quot;).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.list_band_variables" title="hypso.io.list_band_variables"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_band_variables</span></code></a>(path)</p></td>
 <td><p>Per-band metadata of a product file, without reading pixel data.</p></td>
@@ -669,7 +669,7 @@ recorded; the source file is left untouched.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="hypso.io.get_schema">
 <span class="sig-prename descclassname"><span class="pre">hypso.io.</span></span><span class="sig-name descname"><span class="pre">get_schema</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">level</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/io/schema.html#get_schema"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.io.get_schema" title="Link to this definition">#</a></dt>
-<dd><p>The <a class="reference internal" href="#hypso.io.LevelSchema" title="hypso.io.LevelSchema"><code class="xref py py-class docutils literal notranslate"><span class="pre">LevelSchema</span></code></a> of a level (“L1A” … “L1D”, “L2A”/”L2”, “L2B”).</p>
+<dd><p>The <a class="reference internal" href="#hypso.io.LevelSchema" title="hypso.io.LevelSchema"><code class="xref py py-class docutils literal notranslate"><span class="pre">LevelSchema</span></code></a> of a level (“L1A” … “L1C”, “L2A”/”L2”, “L2B”).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>level</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p>
@@ -723,7 +723,7 @@ None for a single-cube (datacube) file. Used by the Satpy readers.</p>
 <li><p><strong>sat_id</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – e.g. <code class="docutils literal notranslate"><span class="pre">&quot;HYPSO-2&quot;</span></code>.</p></li>
 <li><p><strong>time</strong> (<a class="reference external" href="https://docs.python.org/3/library/datetime.html#datetime.datetime" title="(in Python v3.15)"><em>datetime.datetime</em></a>) – Capture start; converted to UTC if timezone-aware.</p></li>
 <li><p><strong>target</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Capture target, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;aeronetvenice&quot;</span></code>.</p></li>
-<li><p><strong>level</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – <code class="docutils literal notranslate"><span class="pre">&quot;L1A&quot;</span></code> … <code class="docutils literal notranslate"><span class="pre">&quot;L1D&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;L2A&quot;</span></code>.</p></li>
+<li><p><strong>level</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – <code class="docutils literal notranslate"><span class="pre">&quot;L1A&quot;</span></code> … <code class="docutils literal notranslate"><span class="pre">&quot;L1C&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;L2A&quot;</span></code>.</p></li>
 <li><p><strong>ac</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Atmospheric correction method (L2A) or source (L2B: algorithm or
 tool); required there, not allowed otherwise.</p></li>
 <li><p><strong>label</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Free-text label for experiments (letters, digits, <code class="docutils literal notranslate"><span class="pre">_</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code>).</p></li>
@@ -773,7 +773,8 @@ path (not written back).</p>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If no product cube or processing level is found.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If no product cube or processing level is found, or the file uses the
+levels from before format 3.0.</p>
 </dd>
 </dl>
 </dd></dl>

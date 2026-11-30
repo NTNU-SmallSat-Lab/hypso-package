@@ -1,30 +1,34 @@
 Atmospheric correction
 ======================
 
-``Product.correct_atmosphere(method, ...)`` turns an L1C or L1D product into an
+``Product.correct_atmosphere(method, ...)`` turns an L1C product into an
 L2A product. Without a method it uses MACHI, which needs nothing installed:
 
 .. code-block:: python
 
    import hypso
 
-   l1d = hypso.open("....L1D.nc")
-   l2a = l1d.correct_atmosphere()                    # MACHI (default)
-   l2a = l1d.correct_atmosphere("polymer", config="ac_tools.yaml")
-   l2a.write()      # HYPSO2_HSI.<time>.<target>.L2A.RRS.polymer.nc
+   l1c = hypso.open("....L1C.nc")
+   l2a = l1c.correct_atmosphere()                    # MACHI (default)
+   l2a = l1c.correct_atmosphere("ocsmart", config="ac_tools.yaml")
+   l2a.write()      # HYPSO2_HSI.<time>.<target>.L2A.RRS.ocsmart.nc
 
 ==============  ===========  ==============================  ============================
 Method          Input        Product                         Runs
 ==============  ===========  ==============================  ============================
-``machi``       L1D          ``rhos``                        in this process (default)
-``dps``         L1D          ``rhos``                        in this process
-``polymer``     L1C or L1D   ``Rrs`` (Polymer's ``rho_w``    Polymer, in a subprocess
+``machi``       L1C          ``rhos``                        in this process (default)
+``dps``         L1C          ``rhos``                        in this process
+``polymer``     L1B [#f1]_   ``Rrs`` (Polymer's ``rho_w``    Polymer, in a subprocess
                              divided by pi)
-``acolite``     L1C or L1D   ``Rrs`` (``output="l2w"``,      ACOLITE, in a subprocess
+``acolite``     L1B [#f1]_   ``Rrs`` (``output="l2w"``,      ACOLITE, in a subprocess
                              default) or ``rhos``
                              (``output="l2r"``)
-``ocsmart``     L1D          ``Rrs``                         OC-SMART (``OCSMART.py``)
+``ocsmart``     L1C          ``Rrs``                         OC-SMART (``OCSMART.py``)
 ==============  ===========  ==============================  ============================
+
+.. [#f1] Not ported yet: POLYMER's and ACOLITE's HYPSO readers know the
+   levels from before format 3.0, so ``correct_atmosphere`` raises
+   ``NotImplementedError`` for them.
 
 The L2A product keeps the input's geometry, ``pixel_flags`` and metadata. Its
 cube is on the input's bands; bands the method does not return are NaN. The
@@ -101,7 +105,7 @@ smooth, gas absorption is not. ``A`` starts from the darkest pixel per band.
 
 .. code-block:: python
 
-   l2a = l1d.correct_atmosphere("machi", est_min_R=0.05, tol=0.01)
+   l2a = l1c.correct_atmosphere("machi", est_min_R=0.05, tol=0.01)
    l2a.tree["metadata/machi"]        # the fitted T and A, and the objective per iteration
 
 Options: ``est_min_R`` (expected minimum surface reflectance, default 0.05),
@@ -146,7 +150,7 @@ flags in ``mask_flags``) become NaN in the input the method sees.
 
 .. code-block:: python
 
-   l1d.correct_atmosphere("dps", masked=True, mask_flags=["land", "cloud"])
+   l1c.correct_atmosphere("dps", masked=True, mask_flags=["land", "cloud"])
 
 Tool configuration
 ------------------
@@ -202,8 +206,7 @@ Notes per tool
 --------------
 
 * **Polymer** reads the per-band spectral response functions from the input
-  file. They are added when the input has none (an L1C made directly by
-  ``georeference``).
+  file. They are added when the input has none (L1B files have none).
 * **OC-SMART** reads its paths from ``OCSMART_Input.txt`` in its installation
   directory. The package writes that file for the run and restores it
   afterwards, under the same lock file hypso-processing-pipeline uses, so runs
