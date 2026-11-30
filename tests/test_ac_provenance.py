@@ -40,11 +40,11 @@ def test_git_identity(tmp_path):
 
 
 @requires_real_capture
-def test_l2a_global_attributes(l1d, tmp_path):
+def test_l2a_global_attributes(l1c, tmp_path):
     import xarray as xr
     from hypso.versioning import package_info
     info = package_info("hypso")
-    l2a = l1d.correct_atmosphere("dps")
+    l2a = l1c.correct_atmosphere("dps")
     assert l2a.tree.attrs["ac_tool"] == "dps" and l2a.tree.attrs["ac_version"] == f"hypso {info['version']}"
     assert l2a.tree.attrs["ac_git_commit"] == (info["git_commit"] or "")
     path = l2a.write(out_dir=tmp_path)

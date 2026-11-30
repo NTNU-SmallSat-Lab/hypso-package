@@ -4,7 +4,7 @@ Each processing step adds a `metadata/processing/<step>` node (one per
 step, kept when the product is read and written again, so a file holds its
 whole lineage) and one line to the global `history` attribute:
 
-    2026-10-26T10:02:11Z: l1d from HYPSO2_HSI.20250612T095802.aeronetvenice.L1C.nc,
+    2026-10-26T10:02:11Z: l1c from HYPSO2_HSI.20250612T095802.aeronetvenice.L1B.nc,
         hypso-package 26.10.0 (git 25f4c3bf)
 
 Node attributes: date_utc, software / software_version /
@@ -30,7 +30,9 @@ import xarray as xr
 from hypso.calibration.manifest import sha256_file
 from hypso.versioning import package_info
 
-PRODUCT_FORMAT_VERSION = "2.0"   # files without the attribute are format 1
+# 3.0: L1B is radiance with or without geometry, L1C is reflectance (2.0: L1C
+# georeferenced radiance, L1D reflectance). Files without the attribute are format 1.
+PRODUCT_FORMAT_VERSION = "3.0"
 
 # EARTHDATA_u / EARTHDATA_p (ACOLITE), *_password, *_token, ...
 _SECRET_KEY = re.compile(r"(_u|_p|user(name)?|pass(word)?|token|secret|credential|api_?key)$", re.IGNORECASE)

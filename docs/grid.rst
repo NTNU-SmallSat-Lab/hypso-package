@@ -1,7 +1,7 @@
 Map grids
 =========
 
-Products from L1C on are in sensor (swath) geometry: ``(lines, samples)``
+Georeferenced products are in sensor (swath) geometry: ``(lines, samples)``
 pixels, each with its own latitude and longitude. ``hypso.grid`` puts them on
 map grids.
 
@@ -15,16 +15,16 @@ grid:
 
    import hypso
 
-   l1d = hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc")
-   g = l1d.regrid()                      # capture's UTM zone, its own resolution
+   l1c = hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc")
+   g = l1c.regrid()                      # capture's UTM zone, its own resolution
    g.grid                                # "utm33n_876m"
-   g.write()                             # ....L1D.utm33n_876m.nc
+   g.write()                             # ....L1C.utm33n_876m.nc
 
-   l1d.regrid(resolution=300)            # UTM, 300 m
-   l1d.regrid("EPSG:4326", resolution=0.005)
+   l1c.regrid(resolution=300)            # UTM, 300 m
+   l1c.regrid("EPSG:4326", resolution=0.005)
    other.regrid(g)                       # onto g's grid: pixel-by-pixel comparable
-   l1d.regrid(area_def)                  # any pyresample AreaDefinition
-   l1d.regrid(resolution=3000, method="average")   # 3 km cell means
+   l1c.regrid(area_def)                  # any pyresample AreaDefinition
+   l1c.regrid(resolution=3000, method="average")   # 3 km cell means
 
 Grids are snapped to whole multiples of the pixel size, so two captures
 regridded to the same CRS and resolution share pixel boundaries.
@@ -58,8 +58,8 @@ does not cover (their spectra are NaN). ``*_direct`` geolocation and angles
 are dropped. The method, CRS, resolution and coverage are recorded in
 ``metadata/processing/regrid``.
 
-Any level with geolocation can be regridded: L1C, L1D and L2A. Per-pixel
-steps still work on a gridded product (a gridded L1C can be turned into L1D
+Any product with geolocation can be regridded: L1B, L1C and L2A. Per-pixel
+steps still work on a gridded product (a gridded L1B can be turned into L1C
 with ``toa_reflectance()``). ``correct_atmosphere()`` cannot: the AC tools
 read sensor geometry, so correct first, then regrid.
 

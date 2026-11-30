@@ -1,7 +1,7 @@
 # %% [markdown]
 # # HYPSO processing demo
 #
-# One capture from L1A to L1D, atmospheric correction, masks and derived
+# One capture from L1A to L1C, atmospheric correction, masks and derived
 # products, and map grids, with the `hypso.Product` API. Cells are
 # separated by `# %%`, so this file runs as a script or cell by cell in VS
 # Code / Jupyter; `demo_processing.ipynb` is generated from it
@@ -35,7 +35,7 @@ OUT_DIR.mkdir(exist_ok=True)
 SITE = (45.3139, 12.5083)   # AAOT, the AERONET-OC platform off Venice
 
 # %% [markdown]
-# ## L1A to L1D
+# ## L1A to L1C
 #
 # Each step returns a new, immutable `Product`; the one it was called on is
 # unchanged. `hypso.open` reads any level and any supported file layout.
@@ -45,12 +45,15 @@ l1a = hypso.open(L1A_FILE)
 print(l1a)
 
 l1b = l1a.calibrate()                                   # radiometric "abs", V3.1 coefficients (defaults)
-l1c = l1b.georeference(latitudes=LATITUDES, longitudes=LONGITUDES)
-l1d = l1c.toa_reflectance()
-print(l1d)
+l1b = l1b.georeference(latitudes=LATITUDES, longitudes=LONGITUDES)
+l1c = l1b.toa_reflectance()
+print(l1c)
+
+# Radiance only, without the cost of georeferencing: write the L1B right after
+# calibrate() (logs a warning).
 
 # The same in one call, running only the missing steps:
-# l1d = l1a.to("L1D", georeference={"latitudes": LATITUDES, "longitudes": LONGITUDES})
+# l1c = l1a.to("L1C", georeference={"latitudes": LATITUDES, "longitudes": LONGITUDES})
 
 # Other calibration choices (docs/calibration.rst). For OC-SMART, whose band
 # table uses the pre-V3 band names, V3.1 with the V2 spectral calibration:
@@ -65,35 +68,35 @@ print(l1d)
 # How a product was made is recorded in the file (`metadata/processing`).
 
 # %%
-path = l1d.write(out_dir=OUT_DIR)
+path = l1c.write(out_dir=OUT_DIR)
 print(path.name)
-print(l1d.write(out_dir=OUT_DIR, label="test").name)    # experiments: an optional label
+print(l1c.write(out_dir=OUT_DIR, label="test").name)    # experiments: an optional label
 
-for step in l1d.provenance:
+for step in l1c.provenance:
     print(step["step"], step.get("software_version"), step.get("coefficient_release", ""))
 
 reread = hypso.open(path)
 # bands are stored with 14 significant bits by default (write(significant_bits=None): lossless)
-assert np.allclose(reread.cube.values, l1d.cube.values, rtol=5e-5)
+assert np.allclose(reread.cube.values, l1c.cube.values, rtol=5e-5)
 
 # %% [markdown]
 # ## Contents: cube, wavelengths, geometry, spectra
 
 # %%
-print("cube", dict(l1d.cube.sizes), l1d.cube.dtype)
-print("wavelengths", l1d.wavelengths[:3], "...", l1d.wavelengths[-1])
-print("geometry", list(l1d.geometry.data_vars))
-print(f"resolution {l1d.resolution:.0f} m")
+print("cube", dict(l1c.cube.sizes), l1c.cube.dtype)
+print("wavelengths", l1c.wavelengths[:3], "...", l1c.wavelengths[-1])
+print("geometry", list(l1c.geometry.data_vars))
+print(f"resolution {l1c.resolution:.0f} m")
 
-line, sample = l1d.pixel(*SITE)
-spectrum = l1d.spectrum(*SITE)
+line, sample = l1c.pixel(*SITE)
+spectrum = l1c.spectrum(*SITE)
 
 fig, axs = plt.subplots(1, 3, figsize=(15, 4))
-band = int(np.argmin(np.abs(l1d.wavelengths - 550)))
-axs[0].imshow(l1d.cube.values[:, :, band], cmap="gray")
+band = int(np.argmin(np.abs(l1c.wavelengths - 550)))
+axs[0].imshow(l1c.cube.values[:, :, band], cmap="gray")
 axs[0].plot(sample, line, "r+", ms=12, mew=2)
-axs[0].set_title(f"L1D rhot, {l1d.wavelengths[band]:.0f} nm")
-axs[1].imshow(l1d.geometry["solar_zenith"].values)
+axs[0].set_title(f"L1C rhot, {l1c.wavelengths[band]:.0f} nm")
+axs[1].imshow(l1c.geometry["solar_zenith"].values)
 axs[1].set_title("solar_zenith")
 axs[2].plot(spectrum["wavelength"], spectrum.values)
 axs[2].set(title=f"rhot at AAOT (pixel {line}, {sample})", xlabel="wavelength (nm)")
@@ -110,16 +113,16 @@ plt.show()
 # cv_median over 405-570 nm and the window's mean angles.
 
 # %%
-w3 = l1d.window(*SITE, size=3)
-w5 = l1d.window(*SITE, size=5)
+w3 = l1c.window(*SITE, size=3)
+w5 = l1c.window(*SITE, size=5)
 print({k: w5.attrs[k] for k in ("box_size", "center_distance_m", "pixel_valid", "cv_median", "mean_solar_zenith")})
 
-# Leave flagged pixels out: l1d.window(*SITE, size=5, exclude_flags=["land", "cloud"])
+# Leave flagged pixels out: l1c.window(*SITE, size=5, exclude_flags=["land", "cloud"])
 
 fig, axs = plt.subplots(1, 2, figsize=(13, 4))
 zoom = 12
-red, green, blue = (int(np.argmin(np.abs(l1d.wavelengths - w))) for w in (640, 550, 460))
-crop = l1d.cube.values[line - zoom:line + zoom + 1, sample - zoom:sample + zoom + 1][:, :, [red, green, blue]]
+red, green, blue = (int(np.argmin(np.abs(l1c.wavelengths - w))) for w in (640, 550, 460))
+crop = l1c.cube.values[line - zoom:line + zoom + 1, sample - zoom:sample + zoom + 1][:, :, [red, green, blue]]
 low, high = np.nanpercentile(crop, [2, 98], axis=(0, 1))
 crop = np.clip((crop - low) / (high - low), 0, 1)
 axs[0].imshow(crop, extent=[sample - zoom - 0.5, sample + zoom + 0.5, line + zoom + 0.5, line - zoom - 0.5],
@@ -149,10 +152,10 @@ plt.show()
 # %%
 from hypso.rgb import HSI2RGB
 
-rgb = HSI2RGB(l1d.wavelengths, l1d.cube.values)
+rgb = HSI2RGB(l1c.wavelengths, l1c.cube.values)
 plt.figure(figsize=(6, 4))
 plt.imshow(rgb, aspect="auto")
-plt.title("L1D, HSI2RGB")
+plt.title("L1C, HSI2RGB")
 plt.show()
 
 # %% [markdown]
@@ -175,10 +178,10 @@ if image_file is None:
     print("no RGB camera image in", CAPTURE_DIR)
 else:
     camera = read_camera_image(image_file)
-    reg = register_camera(camera, l1d)
+    reg = register_camera(camera, l1c)
     print("registered:", reg.ok, reg.reason, f"{reg.inliers} inliers, RMS {reg.rms_m:.0f} m")
     if reg.ok:
-        camera_l1a = camera_product(camera, reg, l1d)
+        camera_l1a = camera_product(camera, reg, l1c)
         print(write_camera(camera_l1a, out_dir=OUT_DIR).name)
         plot_rgb_map(regrid_camera(camera_l1a), graticule=True, scale_bar=True, north_arrow=True,
                      coastlines=True)
@@ -192,10 +195,10 @@ else:
 # written alongside the cube.
 
 # %%
-water = l1d.cube.values[:, :, int(np.argmin(np.abs(l1d.wavelengths - 800)))] < 0.05
-masked = l1d.with_masks(land=~water, descriptions={"land": "rhot(800 nm) >= 0.05"})
-ndvi_bands = [int(np.argmin(np.abs(l1d.wavelengths - w))) for w in (670, 800)]
-red, nir = (l1d.cube.values[:, :, i] for i in ndvi_bands)
+water = l1c.cube.values[:, :, int(np.argmin(np.abs(l1c.wavelengths - 800)))] < 0.05
+masked = l1c.with_masks(land=~water, descriptions={"land": "rhot(800 nm) >= 0.05"})
+ndvi_bands = [int(np.argmin(np.abs(l1c.wavelengths - w))) for w in (670, 800)]
+red, nir = (l1c.cube.values[:, :, i] for i in ndvi_bands)
 with_ndvi = masked.with_variables(ndvi=((nir - red) / (nir + red)).astype(np.float32))
 print(list(with_ndvi.flags), list(with_ndvi.variables.data_vars))
 
@@ -218,9 +221,8 @@ model = machi.tree["metadata/machi"].dataset            # the fitted spectra
 l2a = with_ndvi.correct_atmosphere("dps", masked=True, mask_flags=["land"])
 print(l2a, l2a.filename())
 
-# l2a = l1d.correct_atmosphere("polymer", config="ac_tools.yaml")
-# l2a = l1c.correct_atmosphere("acolite", config="ac_tools.yaml", output="l2w")
-# l2a = l1d.correct_atmosphere("ocsmart", config="ac_tools.yaml")
+# (polymer and acolite are not ported to the new levels yet)
+# l2a = l1c.correct_atmosphere("ocsmart", config="ac_tools.yaml")
 # l2a.variables    # the tool's 2D outputs and flags, e.g. chla, polymer_flags
 # l2a.tool_products()["BGC"]    # its chlorophyll as an L2B product; l2a.write() writes it too
 
@@ -245,7 +247,7 @@ plt.show()
 # the same values as on all bands.
 
 # %%
-visible = l1d.select_bands(wavelength_range=(450, 700))
+visible = l1c.select_bands(wavelength_range=(450, 700))
 print(dict(visible.cube.sizes), visible.cube["band_index"].values[[0, -1]])
 three = hypso.open(path, wavelengths=[640, 550, 460])
 print(three.wavelengths)
@@ -253,19 +255,19 @@ print(three.wavelengths)
 # %% [markdown]
 # ## Map grids
 #
-# `regrid()` puts a product (L1C, L1D or L2A) on a map grid as a product of
+# `regrid()` puts a product (georeferenced L1B, L1C or L2A) on a map grid as a product of
 # the same level: by default the capture's UTM zone at its own resolution,
 # nearest neighbour, so every pixel keeps one measured spectrum. Grid pixels
 # the capture does not cover are flagged `outside_swath`.
 
 # %%
-grid = l1d.regrid()
+grid = l1c.regrid()
 print(grid, grid.grid)
 print(grid.write(out_dir=OUT_DIR).name)
 
-fine = l1d.regrid(resolution=300)                       # finer UTM grid
-coarse = l1d.regrid(resolution=3000, method="average")  # 3 km cell means
-geographic = l1d.regrid("EPSG:4326", resolution=0.01)
+fine = l1c.regrid(resolution=300)                       # finer UTM grid
+coarse = l1c.regrid(resolution=3000, method="average")  # 3 km cell means
+geographic = l1c.regrid("EPSG:4326", resolution=0.01)
 
 def quick_rgb(product, wavelengths=(640, 550, 460)):
     """Three bands, each stretched between its 2nd and 98th percentile
@@ -294,7 +296,7 @@ plt.tight_layout()
 plt.show()
 
 # Another capture onto the same grid, for pixel-by-pixel comparison:
-# other_on_same_grid = other_l1d.regrid(grid)
+# other_on_same_grid = other_l1c.regrid(grid)
 
 # %% [markdown]
 # ## Resampling onto anything else
@@ -307,15 +309,15 @@ from pyresample.geometry import AreaDefinition
 
 area = AreaDefinition("aaot", "around AAOT", "aaot", "EPSG:4326", 80, 60,
                       (SITE[1] - 0.2, SITE[0] - 0.15, SITE[1] + 0.2, SITE[0] + 0.15))
-around_site = l1d.resample(area)
+around_site = l1c.resample(area)
 print(around_site)
 
 # %% [markdown]
 # ## Satpy
 #
 # `to_satpy()` gives a Satpy Scene; installed, the package also registers
-# Satpy readers for the product files (`hypso_l1a` ... `hypso_l1d`).
+# Satpy readers for the product files (`hypso_l1a` ... `hypso_l1c`).
 
 # %%
-scene = l1d.to_satpy()
+scene = l1c.to_satpy()
 print(len(scene.keys()), "bands")

@@ -2,13 +2,11 @@
 variable name, units, CF standard name, title, whether there is geometry),
 so one reader and writer (hypso.io.product) serve every level.
 
-The single most load-bearing thing this schema captures: whether a level
-has geometry at all. L1A/L1B are pre-georeferencing and genuinely have no
-geometry data - encoding that as `has_geometry=False` here means the writer
-structurally cannot write a dangling `coordinates`/`grid_mapping` reference
-for those levels (the confirmed bug this whole refactor started from), the
-same way every other per-level writer file could each independently forget
-to check.
+`has_geometry` says whether every product of the level has geometry: L1A
+never does, L1B only after georeferencing. The writer goes by the data itself
+(a `latitude` variable), so a product without geometry structurally cannot
+get a dangling `coordinates`/`grid_mapping` reference (the bug this whole
+refactor started from).
 """
 from dataclasses import dataclass
 
@@ -21,7 +19,7 @@ class LevelSchema:
     product_prefix: str            # "Lt" (radiance) or "rhot" (reflectance)
     product_units: str             # CF units string, "" for dimensionless reflectance
     product_long_name: str         # e.g. "Top-of-Atmosphere Radiance"
-    has_geometry: bool             # whether this level's capture has been georeferenced yet
+    has_geometry: bool             # whether every product of this level is georeferenced
     title: str                     # used for the global `title` attribute
     # CF standard name of the product variable, checked against the CF
     # standard name table (v95); None where no name fits.
@@ -46,28 +44,18 @@ L1B_SCHEMA = LevelSchema(
     product_prefix="Lt",
     product_units="W m-2 um-1 sr-1",
     product_long_name="Top-of-Atmosphere Radiance",
-    has_geometry=False,  # confirmed: L1B is pre-georeferencing - see the bug this fixes above
+    has_geometry=False,  # optional: after Product.georeference()
     title="HYPSO Level 1B Top-of-Atmosphere Radiance",
 )
 
 L1C_SCHEMA = LevelSchema(
     processing_level="L1C",
-    product_standard_name="toa_outgoing_radiance_per_unit_wavelength",
-    product_prefix="Lt",
-    product_units="W m-2 um-1 sr-1",
-    product_long_name="Top-of-Atmosphere Radiance",
-    has_geometry=True,
-    title="HYPSO Level 1C Top-of-Atmosphere Radiance (georeferenced)",
-)
-
-L1D_SCHEMA = LevelSchema(
-    processing_level="L1D",
     product_standard_name="toa_bidirectional_reflectance",
     product_prefix="rhot",
     product_units="1",
     product_long_name="Top-of-Atmosphere Reflectance",
     has_geometry=True,
-    title="HYPSO Level 1D Top-of-Atmosphere Reflectance",
+    title="HYPSO Level 1C Top-of-Atmosphere Reflectance",
 )
 
 # L2A's product variable depends on the AC method (Rrs, rho_w, rhos); the
@@ -98,14 +86,13 @@ SCHEMAS_BY_LEVEL = {
     "L1A": L1A_SCHEMA,
     "L1B": L1B_SCHEMA,
     "L1C": L1C_SCHEMA,
-    "L1D": L1D_SCHEMA,
     "L2A": L2A_SCHEMA,
     "L2B": L2B_SCHEMA,
 }
 
 
 def get_schema(level: str) -> LevelSchema:
-    """The :class:`LevelSchema` of a level ("L1A" ... "L1D", "L2A"/"L2", "L2B")."""
+    """The :class:`LevelSchema` of a level ("L1A" ... "L1C", "L2A"/"L2", "L2B")."""
     try:
         return SCHEMAS_BY_LEVEL[level.upper()]
     except KeyError:

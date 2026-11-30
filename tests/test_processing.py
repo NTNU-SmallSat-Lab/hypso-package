@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from conftest import COEFF_TYPE, COEFF_VERSION, LATS_PATH, LONS_PATH, requires_real_capture
-from hypso.processing import capture_params, l1a_to_l1b, l1b_to_l1c, l1c_to_l1d
+from hypso.processing import capture_params, l1a_to_l1b, georeference_l1b, l1b_to_l1c
 
 pytestmark = requires_real_capture
 
@@ -35,41 +35,52 @@ def test_l1a_to_l1b_leaves_input_unchanged(l1a):
     np.testing.assert_array_equal(tree.dataset["dn"].values, before)
 
 
-def test_steps_reject_wrong_levels(l1a, l1b, l1c):
+def test_steps_reject_wrong_levels(l1a, l1b_raw, l1c):
     with pytest.raises(ValueError, match="L1A"):
-        l1a_to_l1b(l1b.tree)
+        l1a_to_l1b(l1b_raw.tree)
     with pytest.raises(ValueError, match="L1B"):
-        l1b_to_l1c(l1c.tree)
-    with pytest.raises(ValueError, match="L1C"):
-        l1c_to_l1d(l1a.tree)
+        georeference_l1b(l1c.tree)
+    with pytest.raises(ValueError, match="L1B"):
+        l1b_to_l1c(l1a.tree)
+    with pytest.raises(ValueError, match="run georeference"):
+        l1b_to_l1c(l1b_raw.tree)
 
 
-def test_l1b_provenance(l1b):
-    step = l1b.tree["metadata/processing/l1b"].attrs
+def test_georeference_again_replaces_the_geometry(l1b_raw, l1b):
+    assert not [n for n in l1b_raw.tree.dataset.data_vars if "latitude" in n or "zenith" in n]
+    both = georeference_l1b(l1b_raw.tree, latitudes=LATS_PATH, longitudes=LONS_PATH, direct=True)
+    again = georeference_l1b(both, latitudes=LATS_PATH, longitudes=LONS_PATH, direct=False)
+    assert set(again.dataset.data_vars) == set(l1b.tree.dataset.data_vars)       # no *_direct left over
+    for name in again.dataset.data_vars:
+        np.testing.assert_array_equal(again.dataset[name].values, l1b.tree.dataset[name].values)
+
+
+def test_l1b_raw_provenance(l1b_raw):
+    step = l1b_raw.tree["metadata/processing/l1b"].attrs
     assert step["coeff_type"] == COEFF_TYPE and step["coefficient_release"] == COEFF_VERSION
     assert "radiometric" in step["corrections_applied"] and len(step["radiometric_sha256"]) == 64
 
 
-def test_l1b_to_l1c_direct_and_fallback(l1b):
-    with_direct = l1b_to_l1c(l1b.tree, latitudes=LATS_PATH, longitudes=LONS_PATH, direct=True).dataset
+def test_georeference_direct_and_fallback(l1b_raw):
+    with_direct = georeference_l1b(l1b_raw.tree, latitudes=LATS_PATH, longitudes=LONS_PATH, direct=True).dataset
     assert {"latitude_direct", "solar_zenith_direct"} <= set(with_direct.data_vars)
     # Without coordinates the direct georeferencing becomes the main geometry.
-    fallback = l1b_to_l1c(l1b.tree).dataset
+    fallback = georeference_l1b(l1b_raw.tree).dataset
     np.testing.assert_array_equal(fallback["latitude"].values, with_direct["latitude_direct"].values)
     np.testing.assert_array_equal(fallback["solar_zenith"].values, with_direct["solar_zenith_direct"].values)
 
 
-def test_l1b_to_l1c_argument_errors(l1b):
+def test_georeference_argument_errors(l1b_raw):
     with pytest.raises(ValueError, match="both"):
-        l1b_to_l1c(l1b.tree, latitudes=LATS_PATH)
+        georeference_l1b(l1b_raw.tree, latitudes=LATS_PATH)
     with pytest.raises(ValueError, match="shape"):
-        l1b_to_l1c(l1b.tree, latitudes=np.zeros((2, 2)), longitudes=np.zeros((2, 2)))
+        georeference_l1b(l1b_raw.tree, latitudes=np.zeros((2, 2)), longitudes=np.zeros((2, 2)))
 
 
-def test_l1d_provenance_and_srfs(l1d):
-    step = l1d.tree["metadata/processing/l1d"].attrs
+def test_l1c_provenance_and_srfs(l1c):
+    step = l1c.tree["metadata/processing/l1c"].attrs
     assert step["ssi_source"] == "tsis" and step["solar_zenith"] == "solar_zenith"
-    srf = l1d.tree["metadata/srf"]
+    srf = l1c.tree["metadata/srf"]
     assert np.isclose(step["earth_sun_distance_au"], srf.attrs["earth_sun_distance_au"])
     assert len([n for n in srf.dataset.data_vars if n.startswith("Band_")]) == 120
 
@@ -102,9 +113,9 @@ def test_as_is_radiometric_shape_mismatch_raises():
                               bin_factor=9, crop_mode="as_is")
 
 
-def test_srf_metadata_names_the_solar_spectrum_used(l1c):
-    tsis = l1c_to_l1d(l1c.tree)["metadata/srf/F0"].attrs["description"]
-    thuillier = l1c_to_l1d(l1c.tree, ssi_source="thuillier")["metadata/srf/F0"].attrs["description"]
+def test_srf_metadata_names_the_solar_spectrum_used(l1b):
+    tsis = l1b_to_l1c(l1b.tree)["metadata/srf/F0"].attrs["description"]
+    thuillier = l1b_to_l1c(l1b.tree, ssi_source="thuillier")["metadata/srf/F0"].attrs["description"]
     assert "TSIS-1" in tsis and "Thuillier" in thuillier and "TSIS" not in thuillier
 
 

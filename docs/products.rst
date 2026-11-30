@@ -9,8 +9,9 @@ Level      Cube            Contents                                         Unit
 =========  ==============  ===============================================  ===================
 L1A        ``dn``          raw counts, as downlinked                        1 (counts)
 L1B        ``Lt``          top-of-atmosphere radiance                       W m-2 um-1 sr-1
-L1C        ``Lt``          L1B with latitude, longitude and angles          W m-2 um-1 sr-1
-L1D        ``rhot``        top-of-atmosphere reflectance                    1
+                           (``calibrate()``); with latitude, longitude and
+                           angles after ``georeference()``
+L1C        ``rhot``        top-of-atmosphere reflectance                    1
 L2A        ``rhos`` or     atmospherically corrected: surface reflectance   1 (``rhos``),
            ``Rrs``         ``rhos`` (MACHI, the default; DPS; ACOLITE L2R)  sr-1 (``Rrs``)
                            or remote-sensing reflectance ``Rrs``
@@ -30,12 +31,12 @@ File names
 
    {SAT}_{INSTRUMENT}.{YYYYMMDDTHHMMSS}.{target}.{LEVEL}[.{QUANTITY}.{method}][.{grid}][.{label}].nc
 
-   HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc
+   HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc
    HYPSO2_HSI.20250304T103805.aeronetvenice.L2A.RHOS.machi.nc
    HYPSO2_HSI.20250304T103805.aeronetvenice.L2A.RRS.polymer.nc
    HYPSO2_HSI.20250304T103805.aeronetvenice.L2B.BGC.oc4.nc
-   HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.utm33n_876m.nc      (regridded)
-   HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.test.nc             (label)
+   HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.utm33n_876m.nc      (regridded)
+   HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.test.nc             (label)
 
 The first field is the satellite and the instrument, as in NASA's
 ``{MISSION}_{INSTRUMENT}`` names (``PACE_OCI``): ``HYPSO2_HSI`` is the
@@ -58,12 +59,30 @@ scattering, backscattering and Kd) and its source, the algorithm or the AC
 tool whose own product it is. L2B files written before 2026-11-06 had one
 group per product (``CHL``, ``TSM``, ``KD``, ``IOP``, ``AOT``); they are
 still read. A regridded product names its grid (:doc:`grid`),
-at any level: a single capture on a map stays L1D, L2A or L2B (L3 is kept for
+at any level: a single capture on a map stays L1B, L1C, L2A or L2B (L3 is kept for
 future multi-capture composites);
 the optional label is for experiments. The calibration set and masking are
 not part of the name: they are recorded in the file. Older names
 (``{target}_{YYYY-MM-DDTHH-MM-SSZ}-{label}-{level}.nc``) are still read.
 ``hypso.io.naming`` builds and parses names.
+
+L1B with and without geolocation
+--------------------------------
+
+``calibrate()`` makes an L1B with radiance only; ``georeference()`` adds
+latitude, longitude and the sun and sensor angles, and replaces them on an
+L1B that already has them. An L1B can be written without geolocation, when
+only radiance is needed; that logs a warning, and ``toa_reflectance()``,
+``regrid()`` and ``window()`` refuse it. ``product.is_georeferenced`` and the
+file's ``georeferenced`` attribute tell the two apart. Both have the same
+default file name: use a label to keep both.
+
+Files from before format 3.0
+----------------------------
+
+Until format 2.0, L1B was radiance without geolocation, L1C the same radiance
+with it, and L1D reflectance. ``hypso.open`` refuses those L1C and L1D files:
+process the capture again from L1A.
 
 What is in a file
 -----------------
@@ -73,17 +92,18 @@ Root group
    ``rhot_413``, ...), each with ``wavelength``, ``radiation_wavelength``
    (what ESA SNAP reads as the band's wavelength), ``fwhm`` and ``band`` (its
    index). Then ``latitude``, ``longitude`` and the sun and sensor angles from
-   L1C on, ``pixel_flags`` if the product has masks, and any derived 2D
+   L1B on (an L1B only after ``georeference()``), ``pixel_flags`` if the product has masks, and any derived 2D
    products (an AC tool's chlorophyll, for example).
 
 ``metadata/``
    Capture configuration, timing, attitude (ADCS), calibration coefficients
-   used, ground control points, spectral response functions (L1D and L2A,
+   used, ground control points, spectral response functions (L1C and L2A,
    ``metadata/srf``) and the processing record (``metadata/processing``).
 
 Global attributes
    CF-1.10 and ACDD-1.3: ``title``, ``processing_level``,
-   ``product_format_version`` (``2.0``; files without it are format 1),
+   ``product_format_version`` (``3.0``; files without it are format 1),
+   ``georeferenced`` (L1B: ``true`` or ``false``),
    ``date_created``, geographic bounds, and ``history`` with one line per
    processing step.
 
@@ -105,8 +125,8 @@ bands):
 .. code-block:: python
 
    vis = l1b.select_bands(wavelength_range=(450, 700))   # bands centred in 450-700 nm
-   rgb = l1d.select_bands(wavelengths=[640, 550, 460])   # the nearest band to each
-   few = l1d.select_bands(indices=[20, 40, 60])          # by index in the full band set
+   rgb = l1c.select_bands(wavelengths=[640, 550, 460])   # the nearest band to each
+   few = l1c.select_bands(indices=[20, 40, 60])          # by index in the full band set
 
 Each kept band keeps its index in the sensor's full band set (the
 ``band_index`` coordinate; ``band`` attribute in files), so processing a subset
@@ -125,7 +145,7 @@ Products are written unmasked. Land, cloud and custom masks are bits of one
 
 .. code-block:: python
 
-   flagged = l1d.with_masks(land=land, cloud=cloud,
+   flagged = l1c.with_masks(land=land, cloud=cloud,
                             descriptions={"cloud": "my cloud mask v2"})
    flagged.flags["cloud"]                     # boolean DataArray
    l2a = flagged.correct_atmosphere("dps", masked=True)   # NaN input where flagged
@@ -157,7 +177,7 @@ ESA SNAP
 
 Files open in SNAP with File > Open Product. Bands appear under their names
 with their wavelengths, so the spectrum view works; masks in ``pixel_flags``
-show in the Mask Manager; products from L1C on are geocoded through
+show in the Mask Manager; georeferenced products are geocoded through
 ``latitude`` and ``longitude``, and regridded products as map-projected
 rasters.
 

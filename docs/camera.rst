@@ -29,10 +29,10 @@ capture:
 
    from hypso.rgb import register_camera, georeference_camera
 
-   l1d = hypso.open(l1d_path, wavelengths=[640, 550, 460])   # three bands suffice
-   reg = register_camera(camera, l1d)
+   l1c = hypso.open(l1c_path, wavelengths=[640, 550, 460])   # three bands suffice
+   reg = register_camera(camera, l1c)
    reg.ok, reg.inliers, reg.rms_m, reg.coverage
-   geo = georeference_camera(camera, reg, l1d)      # R, G, B, latitude, longitude, in_hsi_swath
+   geo = georeference_camera(camera, reg, l1c)      # R, G, B, latitude, longitude, in_hsi_swath
 
 How it works: the HSI bands near red, green and blue are regridded onto a UTM
 map (150 m); SIFT keypoints are matched between that map and the camera image;
@@ -55,7 +55,7 @@ Maps
 
    from hypso.rgb import regrid_camera, plot_rgb_map
 
-   on_hsi_grid = regrid_camera(geo, l1d.regrid(resolution=300).area_definition())
+   on_hsi_grid = regrid_camera(geo, l1c.regrid(resolution=300).area_definition())
    own_grid = regrid_camera(geo)                     # UTM, the camera's ~30 m
    plot_rgb_map(own_grid, graticule=True, scale_bar=True, north_arrow=True, coastlines=True)
 
@@ -106,7 +106,7 @@ SRFs); a camera product is an xarray Dataset in the same CF/ACDD conventions:
 
    from hypso.rgb import camera_product, write_camera, open_camera
 
-   camera_l1a = camera_product(camera, reg, l1d)    # reg may be None or failed
+   camera_l1a = camera_product(camera, reg, l1c)    # reg may be None or failed
    path = write_camera(camera_l1a, out_dir=".")     # HYPSO2_RGB.20250404T022723.ariake.L1A.nc
    camera_l1a = open_camera(path)
 

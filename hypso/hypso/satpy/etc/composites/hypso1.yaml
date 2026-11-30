@@ -1,4 +1,4 @@
-# True-color composite for the hypso_l1c/hypso_l1d Satpy readers.
+# True-color composite for the hypso_l1b/hypso_l1c Satpy readers.
 #
 # Prerequisites are WAVELENGTHS (micrometers, Satpy's convention), not band
 # names - deliberately. HYPSO's band set varies by binning/calibration
@@ -6,11 +6,11 @@
 # plot/composites/hypso1.yaml with its position-based band_89/band_70/band_59)
 # breaks the moment the band layout changes. Wavelength-based prerequisites are
 # resolved against each band dataset's WavelengthRange by Satpy itself, so this
-# recipe works for every binning configuration and for both L1C (Lt_*) and L1D
+# recipe works for every binning configuration and for both L1B (Lt_*) and L1C
 # (rhot_*) inputs.
 #
 # Usage:
-#   scn = Scene(reader="hypso_l1c", filenames=[...])
+#   scn = Scene(reader="hypso_l1b", filenames=[...])
 #   scn.load(["true_color"])
 sensor_name: visir/hypso1
 

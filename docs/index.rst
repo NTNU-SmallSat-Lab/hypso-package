@@ -10,14 +10,14 @@ in ESA SNAP.
 
    import hypso
 
-   l1d = (hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc")
+   l1c = (hypso.open("HYPSO2_HSI.20250304T103805.aeronetvenice.L1A.nc")
               .calibrate()
               .georeference(latitudes="latitudes_indirectgeoref.dat",
                             longitudes="longitudes_indirectgeoref.dat")
               .toa_reflectance())
-   l1d.write()                          # HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc
+   l1c.write()                          # HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc
 
-   l2a = l1d.correct_atmosphere()        # MACHI; or "polymer", config="ac_tools.yaml"
+   l2a = l1c.correct_atmosphere()        # MACHI; or "ocsmart", config="ac_tools.yaml"
    l2a.window(45.3139, 12.5083, size=3)  # matchup window at AAOT
 
 =========  ===============================================  =================
@@ -25,8 +25,8 @@ Level      Contents                                         Made by
 =========  ===============================================  =================
 L1A        raw counts (``dn``)                              ground station
 L1B        top-of-atmosphere radiance (``Lt``)              ``calibrate()``
-L1C        L1B with latitude, longitude and angles          ``georeference()``
-L1D        top-of-atmosphere reflectance (``rhot``)         ``toa_reflectance()``
+           with latitude, longitude and angles              ``georeference()``
+L1C        top-of-atmosphere reflectance (``rhot``)         ``toa_reflectance()``
 L2A        atmospherically corrected reflectance            ``correct_atmosphere()``
 =========  ===============================================  =================
 

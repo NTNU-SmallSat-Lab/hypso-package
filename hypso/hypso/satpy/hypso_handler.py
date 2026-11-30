@@ -1,6 +1,6 @@
 """Satpy FileHandlers for HYPSO NetCDF files.
 
-HypsoL1FileHandler reads HSI L1C, L1D and L2A products as written by
+HypsoL1FileHandler reads HSI L1B, L1C and L2A products as written by
 hypso.io.product.write_product (Product.write): the flat root-group layout,
 per-band variables (Lt_<wave>, rhot_<wave>, an L2A method's Rrs_<wave>, ...)
 and latitude/longitude as root-level siblings, swath or regridded.
@@ -10,10 +10,10 @@ HypsoRGBFileHandler reads RGB camera products (hypso.rgb.write_camera).
 
 Registered via the [project.entry-points."satpy.readers"] entry in
 hypso/pyproject.toml pointing at the hypso.satpy module - Satpy looks for
-etc/readers/*.yaml next to that module (hypso_l1c, hypso_l1d, hypso_l2a and
+etc/readers/*.yaml next to that module (hypso_l1b, hypso_l1c, hypso_l2a and
 hypso_rgb_l1a reference these classes by file_reader).
 
-L1B is pre-georeferencing and not covered; Product.to_satpy() works for any
+An L1B without geolocation is refused; Product.to_satpy() works for any
 georeferenced product.
 """
 from datetime import datetime
@@ -27,12 +27,17 @@ from satpy.dataset.dataid import WavelengthRange
 from hypso.io.product import list_band_variables
 
 class HypsoL1FileHandler(NetCDF4FileHandler):
-    """One handler class shared by the hypso_l1c, hypso_l1d and hypso_l2a
+    """One handler class shared by the hypso_l1b, hypso_l1c and hypso_l2a
     readers: the bands are discovered from the file itself, whatever the
     cube variable (Lt, rhot, or an L2A product's Rrs or rhos; rho_w in older files)."""
 
     def __init__(self, filename, filename_info, filetype_info):
         super().__init__(filename, filename_info, filetype_info)
+
+        if "latitude" not in self:
+            raise ValueError(f"{filename}: no geolocation; georeference the L1B first")
+        if self.get("/attr/processing_level") == "L1C" and any(name.startswith("Lt_") for name in self.file_content):
+            raise ValueError(f"{filename}: an L1C with radiance, from before product format 3.0")
 
         sat_id = self["/attr/sat_id"]
         # Matches hypso.sensors.hypso1.HYPSO1_PROFILE.key / hypso2's .key -

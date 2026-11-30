@@ -61,7 +61,7 @@ def select_bands(tree: xr.DataTree, wavelength_range=None, wavelengths=None, ind
     Parameters
     ----------
     tree : xarray.DataTree
-        L1B, L1C, L1D or L2A product tree.
+        L1B, L1C or L2A product tree.
     wavelength_range : tuple of float, optional
         ``(min, max)`` in nm: the bands whose centre lies within it.
     wavelengths : array_like, optional

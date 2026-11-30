@@ -14,10 +14,10 @@ Footprints
    import hypso
    from hypso import maps
 
-   l1d = hypso.open("HYPSO2_HSI.20261006T022612.koreanCalValUB03.L1D.nc", wavelengths=[460, 550, 640])
-   l1d.footprint()                          # shapely Polygon, WGS84 lon/lat: the swath outline
-   l1d.footprint(mask="data")               # only the pixels with data (blocks of 8 x 8)
-   l1d.write_footprint("footprint.shp")     # .shp .shx .dbf .prj .cpg, EPSG:4326
+   l1c = hypso.open("HYPSO2_HSI.20261006T022612.koreanCalValUB03.L1C.nc", wavelengths=[460, 550, 640])
+   l1c.footprint()                          # shapely Polygon, WGS84 lon/lat: the swath outline
+   l1c.footprint(mask="data")               # only the pixels with data (blocks of 8 x 8)
+   l1c.write_footprint("footprint.shp")     # .shp .shx .dbf .prj .cpg, EPSG:4326
    maps.write_footprints([a, b, c], "all.geojson")   # one feature per capture
 
 The swath outline traces the outer ring of the pixel grid (a vertex every 10
@@ -30,8 +30,8 @@ capture     ``<target>_<YYYY-MM-DDTHH-MM-SSZ>``, as on the HYPSO servers
 satellite   HYPSO-1 or HYPSO-2
 target      the capture's target name
 start_utc   acquisition start
-level       L1C, L1D, L2A, L2B
-product     e.g. ``L1D``, ``L2A.RRS.ocsmart``, ``L2B.BGC.ocsmart``
+level       L1B, L1C, L2A, L2B
+product     e.g. ``L1C``, ``L2A.RRS.ocsmart``, ``L2B.BGC.ocsmart``
 georef      ``indirect`` (GCP-corrected), ``direct`` or ``unknown``
 calib       radiometric calibration file
 ac_method   atmospheric correction (L2)
@@ -61,7 +61,7 @@ Maps
 
 .. code-block:: python
 
-   maps.plot_map(l1d)                                   # RGB
+   maps.plot_map(l1c)                                   # RGB
    maps.plot_map(hypso.open(rrs_file, wavelengths=[560]), "Rrs", 560)
    maps.plot_map(hypso.open(bgc_file), "chlor_a_oci")   # log scale for concentrations and IOPs
    maps.plot_overview([p1, p2, p3])                     # footprints of several captures

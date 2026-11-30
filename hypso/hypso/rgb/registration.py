@@ -5,7 +5,7 @@ image is read (:func:`hypso.rgb.read_camera_image` only reads and demosaics);
 call :func:`register_camera` explicitly. It registers the image to the HSI
 capture's own geolocation:
 
-1. the HSI product (L1C or L1D, three bands near red, green and blue) is
+1. the HSI product (georeferenced L1B or L1C, three bands near red, green and blue) is
    regridded onto a UTM map - a true map plane, unlike the pushbroom swath;
 2. SIFT keypoints are matched between that map and the (downsampled) camera
    image (scikit-image; ratio test and cross-check);
@@ -23,8 +23,8 @@ Examples
 --------
 >>> from hypso.rgb import find_camera_image, read_camera_image
 >>> camera = read_camera_image(find_camera_image(capture_dir))
->>> reg = register_camera(camera, l1d)
->>> geo = georeference_camera(camera, reg, l1d)       # per-pixel latitude/longitude
+>>> reg = register_camera(camera, l1c)
+>>> geo = georeference_camera(camera, reg, l1c)       # per-pixel latitude/longitude
 """
 from dataclasses import dataclass, field
 
@@ -93,7 +93,7 @@ def register_camera(camera: xr.DataArray, hsi, resolution: float = 150.0, downsa
         ``(y, x, channel)`` image from :func:`hypso.rgb.read_camera_image`
         (demosaiced, rotated as the ground processing does).
     hsi : hypso.Product
-        The capture's L1C or L1D product (needs geolocation).
+        The capture's georeferenced L1B or L1C product (needs geolocation).
     resolution : float, default 150
         Pixel size (m) of the UTM map the camera is matched against.
     downsample : float, default 0.25

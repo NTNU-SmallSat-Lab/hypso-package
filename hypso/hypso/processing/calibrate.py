@@ -109,7 +109,8 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
     Returns
     -------
     xarray.DataTree
-        L1B tree. The files used, their checksums and the package versions
+        L1B tree, without geometry (:func:`hypso.processing.georeference_l1b` adds
+        it). The files used, their checksums and the package versions
         are recorded in ``metadata/processing/l1b``, and a summary is logged.
     """
     if tree.attrs.get("processing_level") != "L1A":

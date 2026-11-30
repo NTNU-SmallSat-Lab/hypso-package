@@ -19,8 +19,8 @@ product and return the next level's product.
         |
    hypso.processing                                   one function per step
      l1a_to_l1b   calibrate.py      radiometric, smile, destriping, spectral
-     l1b_to_l1c   georeference.py   coordinates and viewing/solar angles
-     l1c_to_l1d   toa.py            TOA reflectance, metadata/srf
+     georeference_l1b georeference.py   coordinates and viewing/solar angles
+     l1b_to_l1c   toa.py            TOA reflectance, metadata/srf
      correct_atmosphere  atmospheric.py   MACHI (default), DPS, Polymer, ACOLITE, OC-SMART
      select_bands bands.py          band subsets (from L1B on)
    hypso.grid                                         regrid / resample onto map grids
@@ -54,8 +54,8 @@ function takes and returns:
 
    /                          root Dataset
        <prefix>               product cube (lines, samples, bands), or
-                              (y, x, bands) when regridded: dn (L1A), Lt (L1B/L1C),
-                              rhot (L1D), the method's variable at L2A
+                              (y, x, bands) when regridded: dn (L1A), Lt (L1B),
+                              rhot (L1C), the method's variable at L2A
                               (rhos or Rrs; rho_w in older POLYMER files)
        wavelength             band coordinate: nominal centre, 0.1 nm
        radiation_wavelength   band coordinate: calibrated centre
@@ -64,7 +64,7 @@ function takes and returns:
                               (after select_bands, and on products read from files)
        x, y, crs              regridded products: projection coordinates, grid mapping
        latitude, longitude, crs_wgs84, <angles>, <angles>_direct
-                              from L1C on
+                              from L1B on (an L1B only after georeferencing)
        pixel_flags            optional: masks as CF flags
        <other>                optional: derived (lines, samples) products
        attrs                  global attributes; processing_level is required
@@ -90,18 +90,19 @@ immutable wrapper around one tree.
 
    import hypso
 
-   l1d = (hypso.open("…L1A.nc")
+   l1c = (hypso.open("…L1A.nc")
              .calibrate()                                    # abs / V3.1
              .georeference(latitudes=lat_file, longitudes=lon_file)
              .toa_reflectance())
-   l2a = l1d.correct_atmosphere()                    # MACHI; or "polymer", config=...
+   l2a = l1c.correct_atmosphere()                    # MACHI; or "ocsmart", config=...
    l2a.write()
 
 Every method returns a new ``Product``; setting an attribute raises. That
-makes it safe to branch from one product (two AC methods from the same L1D)
+makes it safe to branch from one product (two AC methods from the same L1C)
 and lets pipelines treat each stage as file in, function, file out. Calling a
 step on the wrong level raises an error that says which level it needs and
-suggests ``.to(level)``, which runs only the missing steps.
+suggests ``.to(level)``, which runs only the missing steps (``.to("L1B")``
+georeferences too, unless ``georeference=False``).
 
 Besides the processing steps (and ``.to(level)``, up to L2A), ``Product``
 offers ``.cube``, ``.wavelengths``, ``.geometry``, ``.flags``, ``.variables``,
@@ -125,11 +126,11 @@ Function                  Levels             Records in ``metadata/processing``
                                              versions, files and SHA-256, corrections
                                              applied (keystone only on request),
                                              capture type
-``l1b_to_l1c``            L1B -> L1C         indirect or direct georeferencing,
+``georeference_l1b``      L1B -> L1B         indirect or direct georeferencing,
                                              coordinate files
-``l1c_to_l1d``            L1C -> L1D         solar irradiance source, SRF grid,
+``l1b_to_l1c``            L1B -> L1C         solar irradiance source, SRF grid,
                                              Earth-Sun distance
-``correct_atmosphere``    L1C or L1D -> L2A  tool, version, installation commit,
+``correct_atmosphere``    L1C -> L2A         tool, version, installation commit,
                                              effective and user settings
 ``select_bands``          same level         selection, bands kept
 ``hypso.grid.regrid``     same level         grid, CRS, method, coverage
@@ -159,7 +160,7 @@ variable per band is the layout SNAP's spectrum view expects. All CF
 attributes come from ``hypso.io.cf``, so a file read in any supported layout
 is written back in the current one. Float bands keep 14 significant mantissa
 bits by default (netCDF BitRound, at most 3.1e-5 relative error, far below the
-sensor noise; about 40% smaller L1D files); BitRound rather than
+sensor noise; about 40% smaller L1C files); BitRound rather than
 GranularBitRound because the latter turns NaN into -0.0 in netCDF-C 4.9.3.
 
 Sensors and calibration
@@ -219,11 +220,11 @@ into a product's ``metadata/srf`` group: ``F0``, effective FWHM,
 ``srf_getter`` is ``hypso.ac.ac_polymer_srf_getter_from_l1``), and readers that
 convert radiance themselves can take F0 and the Earth-Sun distance from it.
 
-``hypso.processing.toa`` is the L1C -> L1D step: ``toa_reflectance`` computes
+``hypso.processing.toa`` is the L1B -> L1C step: ``toa_reflectance`` computes
 ``pi L d^2 / (F0 cos(sza))``, with the Earth-Sun distance ``d`` from
 ``hypso.srf.earth_sun_distance``; ``spectral_response(tree)`` and
 ``srf_node(tree)`` build the above for a product (atmospheric correction uses
-``srf_node`` to give Polymer SRFs for an L1C input).
+``srf_node`` to give Polymer SRFs for an L1B input).
 
 Atmospheric correction
 ----------------------
@@ -253,12 +254,12 @@ Satpy
 -----
 
 ``Product.to_satpy()`` builds a ``satpy.Scene`` from a product. Separately,
-``hypso_l1c``, ``hypso_l1d`` and ``hypso_l2a`` are registered Satpy reader plugins, so files
+``hypso_l1b``, ``hypso_l1c`` and ``hypso_l2a`` are registered Satpy reader plugins, so files
 open through Satpy's own interface without this package's API::
 
     from satpy import Scene
 
-    scene = Scene(reader="hypso_l1c", filenames=["HYPSO2_HSI.….L1C.nc"])
+    scene = Scene(reader="hypso_l1b", filenames=["HYPSO2_HSI.….L1B.nc"])
     scene.load(["Lt_550", "latitude", "longitude"])
 
 The readers share ``HypsoL1FileHandler`` (``hypso/satpy/hypso_handler.py``).

@@ -1,4 +1,4 @@
-"""Regridding: a product (L1C, L1D or L2A) from sensor geometry onto a map
+"""Regridding: a product (georeferenced L1B, L1C or L2A) from sensor geometry onto a map
 grid, as a product of the same level.
 
 The gridded product has dims (y, x[, bands]) with CF projection coordinates
@@ -27,7 +27,7 @@ import pyproj
 import xarray as xr
 from pyresample.geometry import AreaDefinition
 
-from hypso.io.product import GRID_DIMS, GRID_MAPPING, band_coords, has_cube, product_name
+from hypso.io.product import GRID_DIMS, GRID_MAPPING, band_coords, has_cube, is_georeferenced, product_name
 from hypso.io.provenance import add_step
 from hypso.masks.flags import FLAGS_NAME, decode_flags, encode_flags
 
@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 OUTSIDE_FLAG = "outside_swath"
 COUNT_NAME = "source_pixel_count"
-_LEVELS = ("L1C", "L1D", "L2A", "L2B")
+_LEVELS = ("L1B", "L1C", "L2A", "L2B")
 
 
 def _target_area(tree, target, resolution) -> AreaDefinition:
@@ -72,7 +72,7 @@ def regrid(tree: xr.DataTree, target="utm", resolution: float = None, method: st
     Parameters
     ----------
     tree : xarray.DataTree
-        L1C, L1D or L2A product tree.
+        Georeferenced L1B, L1C, L2A or L2B product tree.
     target : str, int, pyproj.CRS or pyresample.geometry.AreaDefinition, default "utm"
         ``"utm"`` (WGS84 UTM zone of the scene centre), a CRS pyproj accepts
         (e.g. ``"EPSG:3035"``, ``4326``), or an AreaDefinition (e.g. another
@@ -96,6 +96,8 @@ def regrid(tree: xr.DataTree, target="utm", resolution: float = None, method: st
     if level not in _LEVELS:
         raise ValueError(f"regrid needs an {', '.join(_LEVELS)} product, got {level} (no geolocation: "
                          f"calibrate and georeference it first)")
+    if not is_georeferenced(tree):
+        raise ValueError(f"regrid needs geolocation and this {level} product has none: run georeference() first")
     if method not in METHODS:
         raise ValueError(f"method must be one of {METHODS}, got {method!r}")
     ds = tree.to_dataset(inherit=False)

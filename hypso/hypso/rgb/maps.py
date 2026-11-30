@@ -45,7 +45,7 @@ def regrid_camera(geo: xr.Dataset, target="utm", resolution: float = None, metho
         From :func:`hypso.rgb.georeference_camera` (R, G, B, latitude, longitude).
     target : str, int, pyproj.CRS or pyresample.geometry.AreaDefinition, default "utm"
         ``"utm"`` (zone of the image centre), any CRS, or a grid - e.g. the HSI
-        product's after regridding, ``l1d.regrid(...).area_definition()``, to
+        product's after regridding, ``l1c.regrid(...).area_definition()``, to
         put both on the same grid.
     resolution : float, optional
         Pixel size in the CRS's units; default the camera's own (~30 m). Not

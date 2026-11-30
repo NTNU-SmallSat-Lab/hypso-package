@@ -12,12 +12,12 @@ from hypso.io.schema import get_schema, SCHEMAS_BY_LEVEL
 # --- schema ---
 
 def test_all_levels_present():
-    assert set(SCHEMAS_BY_LEVEL) == {"L1A", "L1B", "L1C", "L1D", "L2A", "L2B"}
+    assert set(SCHEMAS_BY_LEVEL) == {"L1A", "L1B", "L1C", "L2A", "L2B"}
 
 
 @pytest.mark.parametrize("level,expected", [
-    ("L1A", False), ("L1B", False),  # pre-georeferencing: structurally no geometry
-    ("L1C", True), ("L1D", True), ("L2A", True),
+    ("L1A", False), ("L1B", False),  # L1B: only after georeferencing
+    ("L1C", True), ("L2A", True),
 ])
 def test_has_geometry_per_level(level, expected):
     # L1B has_geometry=False is the structural fix for the original
@@ -26,7 +26,7 @@ def test_has_geometry_per_level(level, expected):
 
 
 def test_get_schema_case_insensitive_and_unknown():
-    assert get_schema("l1c") is get_schema("L1C")
+    assert get_schema("l1b") is get_schema("L1B")
     with pytest.raises(KeyError):
         get_schema("l3")
 
@@ -40,8 +40,7 @@ def test_spatial_dims_default():
 def test_product_standard_names():
     # Checked against the CF standard name table v95 (cfconventions.org).
     assert get_schema("L1B").product_standard_name == "toa_outgoing_radiance_per_unit_wavelength"
-    assert get_schema("L1C").product_standard_name == "toa_outgoing_radiance_per_unit_wavelength"
-    assert get_schema("L1D").product_standard_name == "toa_bidirectional_reflectance"
+    assert get_schema("L1C").product_standard_name == "toa_bidirectional_reflectance"
     assert get_schema("L1A").product_standard_name is None
 
 def test_latitude_attrs_fixed():
@@ -72,9 +71,9 @@ def test_zenith_and_azimuth_ranges_differentiated():
 
 def test_global_attrs_have_conventions():
     # Bug: no Conventions attribute existed anywhere pre-refactor.
-    attrs = cf.global_attrs("L1C", "some title")
+    attrs = cf.global_attrs("L1B", "some title")
     assert attrs["Conventions"].startswith("CF-")
-    assert attrs["processing_level"] == "L1C"
+    assert attrs["processing_level"] == "L1B"
     assert attrs["title"] == "some title"
 
 

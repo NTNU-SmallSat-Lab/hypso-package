@@ -12,8 +12,8 @@ pytestmark = requires_real_capture
 
 
 def test_product_is_immutable(l1a):
-    l1b = l1a.calibrate()
-    assert l1a.level == "L1A" and l1b.level == "L1B"
+    l1b_raw = l1a.calibrate()
+    assert l1a.level == "L1A" and l1b_raw.level == "L1B"
     with pytest.raises(AttributeError):
         l1a.level = "L1B"
     tree = l1a.tree
@@ -21,38 +21,88 @@ def test_product_is_immutable(l1a):
     assert l1a.level == "L1A"
 
 
-def test_contents(l1d):
-    assert l1d.level == "L1D" and l1d.sat_id == "HYPSO-2" and l1d.target == "aeronetvenice"
-    assert l1d.cube.name == "rhot" and l1d.cube.dims == ("lines", "samples", "bands")
-    assert {"latitude", "longitude", "solar_zenith"} <= set(l1d.geometry.data_vars)
-    assert l1d.flags == {}
-    assert [s["step"] for s in l1d.provenance] == ["l1b", "l1c", "l1d"]
-    assert l1d.provenance[0]["coefficient_release"] == COEFF_VERSION
-    assert "rhot" in repr(l1d)
+def test_contents(l1c):
+    assert l1c.level == "L1C" and l1c.sat_id == "HYPSO-2" and l1c.target == "aeronetvenice"
+    assert l1c.cube.name == "rhot" and l1c.cube.dims == ("lines", "samples", "bands")
+    assert {"latitude", "longitude", "solar_zenith"} <= set(l1c.geometry.data_vars)
+    assert l1c.flags == {}
+    assert [s["step"] for s in l1c.provenance] == ["l1b", "georeference", "l1c"]
+    assert l1c.provenance[0]["coefficient_release"] == COEFF_VERSION
+    assert "rhot" in repr(l1c)
 
 
 def test_wrong_level_explains(l1a):
-    with pytest.raises(ValueError, match=r'needs an L1C product, this one is L1A or \.to\("L1D"\)'):
+    with pytest.raises(ValueError, match=r'needs an L1B product, this one is L1A: use \.to\("L1B"\) first'):
         l1a.toa_reflectance()
 
 
-def test_to_runs_missing_steps(l1a, l1d):
-    via_to = l1a.to("L1D", calibrate={"coeff_type": COEFF_TYPE, "version": COEFF_VERSION},
+def test_to_runs_missing_steps(l1a, l1c):
+    via_to = l1a.to("L1C", calibrate={"coeff_type": COEFF_TYPE, "version": COEFF_VERSION},
                     georeference={"latitudes": LATS_PATH, "longitudes": LONS_PATH, "direct": False})
-    np.testing.assert_array_equal(via_to.cube.values, l1d.cube.values)
+    np.testing.assert_array_equal(via_to.cube.values, l1c.cube.values)
     with pytest.raises(ValueError):
-        l1d.to("L1B")
+        l1c.to("L1B")
 
 
-def test_write_names_and_round_trips(l1d, tmp_path):
-    path = l1d.write(out_dir=tmp_path)
-    assert path.name == "HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.nc"
+def test_l1b_with_and_without_geolocation(l1a, l1b_raw, l1b, l1c, tmp_path, caplog):
+    assert not l1b_raw.is_georeferenced and l1b.is_georeferenced and l1c.is_georeferenced
+    caplog.set_level("WARNING", logger="hypso")
+
+    # a normal chain, in memory and written, warns nowhere
+    chain = l1a.calibrate(COEFF_TYPE, version=COEFF_VERSION).georeference(latitudes=LATS_PATH, longitudes=LONS_PATH,
+                                                                         direct=False)
+    path = chain.write(out_dir=tmp_path)
+    assert "without geolocation" not in caplog.text
+    assert path.name == "HYPSO2_HSI.20250304T103805.aeronetvenice.L1B.nc"
     reopened = hypso.open(path)
-    assert reopened.level == "L1D"
+    assert reopened.is_georeferenced and reopened.tree.attrs["georeferenced"] == "true"
+    assert reopened.tree.attrs["title"].endswith("(georeferenced)")
+    assert "georeferenced" not in reopened.toa_reflectance().tree.attrs
+
+    # radiance only: written with a warning
+    raw_path = l1b_raw.write(out_dir=tmp_path, label="radiance")
+    assert "without geolocation" in caplog.text and "georeference()" in caplog.text
+    raw = hypso.open(raw_path)
+    assert not raw.is_georeferenced and raw.tree.attrs["georeferenced"] == "false"
+    np.testing.assert_allclose(raw.cube.values, l1b.cube.values, rtol=5e-5)
+
+    for use in (lambda p: p.toa_reflectance(), lambda p: p.regrid()):
+        with pytest.raises(ValueError, match=r"run georeference\(\) first"):
+            use(l1b_raw)
+    with pytest.raises(ValueError, match="geolocation"):
+        l1b_raw.window(45.3, 12.5)
+    with pytest.raises(ValueError, match="sensor geometry"):
+        l1b.regrid().georeference()
+    # georeferencing a reopened radiance file gives the same geometry
+    again = raw.georeference(latitudes=LATS_PATH, longitudes=LONS_PATH, direct=False)
+    np.testing.assert_array_equal(again.geometry["solar_zenith"].values, l1b.geometry["solar_zenith"].values)
+
+
+def test_to_and_georeferencing(l1a, l1b_raw, l1b, l1c, caplog):
+    caplog.set_level("WARNING", logger="hypso")
+    calibrate = {"coeff_type": COEFF_TYPE, "version": COEFF_VERSION}
+    georeference = {"latitudes": LATS_PATH, "longitudes": LONS_PATH, "direct": False}
+    assert l1a.to("L1B", calibrate=calibrate, georeference=georeference).is_georeferenced
+    assert l1b_raw.to("L1B", georeference=georeference).is_georeferenced
+    np.testing.assert_array_equal(l1b_raw.to("L1C", georeference=georeference).cube.values, l1c.cube.values)
+    np.testing.assert_array_equal(l1b.to("L1C", georeference=False).cube.values, l1c.cube.values)    # nothing to skip
+    assert "without geolocation" not in caplog.text
+    assert not l1a.to("L1B", calibrate=calibrate, georeference=False).is_georeferenced
+    assert "without geolocation" in caplog.text
+    for product in (l1a, l1b_raw):
+        with pytest.raises(ValueError, match="needs geolocation"):
+            product.to("L1C", georeference=False)
+
+
+def test_write_names_and_round_trips(l1c, tmp_path):
+    path = l1c.write(out_dir=tmp_path)
+    assert path.name == "HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.nc"
+    reopened = hypso.open(path)
+    assert reopened.level == "L1C"
     # bands keep 14 significant bits by default (×71)
-    np.testing.assert_allclose(reopened.cube.values, l1d.cube.values, rtol=5e-5)
-    assert [s["step"] for s in reopened.provenance] == ["l1b", "l1c", "l1d"]
-    assert path.with_name(l1d.filename(label="test")).name.endswith(".L1D.test.nc")
+    np.testing.assert_allclose(reopened.cube.values, l1c.cube.values, rtol=5e-5)
+    assert [s["step"] for s in reopened.provenance] == ["l1b", "georeference", "l1c"]
+    assert path.with_name(l1c.filename(label="test")).name.endswith(".L1C.test.nc")
 
 
 # Production outputs for the reference capture (HYPSO_DATA_AOC_REPROCESS_AULUS2):
@@ -74,17 +124,17 @@ def _assert_same_cube(l2a, production, scale=1.0):
     np.testing.assert_allclose(l2a.cube.values, production.cube.values * scale, rtol=1e-6, equal_nan=True)
 
 
-def test_quantization(l1d, tmp_path):
+def test_quantization(l1c, tmp_path):
     import netCDF4 as nc
-    exact = l1d.cube.values.astype(np.float32)
-    lossless = hypso.open(l1d.write(out_dir=tmp_path, label="lossless", significant_bits=None))
+    exact = l1c.cube.values.astype(np.float32)
+    lossless = hypso.open(l1c.write(out_dir=tmp_path, label="lossless", significant_bits=None))
     np.testing.assert_array_equal(lossless.cube.values, exact)
-    path = l1d.write(out_dir=tmp_path)
+    path = l1c.write(out_dir=tmp_path)
     quantized = hypso.open(path).cube.values
     np.testing.assert_allclose(quantized, exact, rtol=5e-5)
     assert not np.array_equal(quantized, exact)
     # NaN survives (GranularBitRound would turn it into -0.0) and rewriting changes nothing
-    tree = l1d.tree
+    tree = l1c.tree
     root = tree.to_dataset(inherit=False)
     values = root["rhot"].values.copy()          # .tree shares arrays: never modify them in place
     values[:5] = np.nan
@@ -96,16 +146,16 @@ def test_quantization(l1d, tmp_path):
     np.testing.assert_array_equal(again, with_nan.cube.values)
     with nc.Dataset(path) as f:
         assert f.band_quantization == "BitRound, 14 significant bits (max relative error 3.1e-05)"
-    with nc.Dataset(tmp_path / l1d.filename(label="lossless")) as f:
+    with nc.Dataset(tmp_path / l1c.filename(label="lossless")) as f:
         assert f.band_quantization == "none (lossless)"
 
 
-def test_dps(l1d):
+def test_dps(l1c):
     # Dark pixel subtraction: per-band minimum subtracted, clipped at 0; a
     # surface reflectance, rhos (2026-10-28; 2026-10-26 to -28 it was divided
     # by pi and stored as Rrs).
-    l2a = l1d.correct_atmosphere("dps")
-    cube = l1d.cube.values
+    l2a = l1c.correct_atmosphere("dps")
+    cube = l1c.cube.values
     np.testing.assert_allclose(l2a.cube.values, np.clip(cube - cube.min(axis=(0, 1)), 0, None), rtol=1e-6)
     assert l2a.level == "L2A" and l2a.cube.name == "rhos" and l2a.atmospheric_correction == "dps"
     assert l2a.filename() == "HYPSO2_HSI.20250304T103805.aeronetvenice.L2A.RHOS.dps.nc"
@@ -114,11 +164,11 @@ def test_dps(l1d):
     assert "latitude" in l2a.geometry
 
 
-def test_dps_masked_ignores_flagged_pixels(l1d):
+def test_dps_masked_ignores_flagged_pixels(l1c):
     from hypso.masks.flags import FLAGS_NAME, encode_flags
-    land = np.zeros(l1d.cube.shape[:2], bool)
+    land = np.zeros(l1c.cube.shape[:2], bool)
     land[:100] = True
-    tree = l1d.tree
+    tree = l1c.tree
     root = tree.to_dataset(inherit=False)
     root[FLAGS_NAME] = encode_flags({"land": land})
     tree.dataset = root
@@ -126,16 +176,16 @@ def test_dps_masked_ignores_flagged_pixels(l1d):
     l2a = flagged.correct_atmosphere("dps", masked=True)
     assert np.isnan(l2a.cube.values[:100]).all()
     assert not np.isnan(l2a.cube.values[100:]).any()
-    dark = np.nanmin(np.where(land[..., None], np.nan, l1d.cube.values), axis=(0, 1))
-    np.testing.assert_allclose(l2a.cube.values[100:], np.clip(l1d.cube.values[100:] - dark, 0, None), rtol=1e-6)
+    dark = np.nanmin(np.where(land[..., None], np.nan, l1c.cube.values), axis=(0, 1))
+    np.testing.assert_allclose(l2a.cube.values[100:], np.clip(l1c.cube.values[100:] - dark, 0, None), rtol=1e-6)
     with pytest.raises(ValueError, match="pixel_flags"):
-        l1d.correct_atmosphere("dps", masked=True)
+        l1c.correct_atmosphere("dps", masked=True)
 
 
-def test_l2a_written_attributes(l1d, tmp_path):
+def test_l2a_written_attributes(l1c, tmp_path):
     import netCDF4 as nc
     from hypso.io.cf import L2A_PRODUCTS
-    path = l1d.correct_atmosphere("dps").write(out_dir=tmp_path)
+    path = l1c.correct_atmosphere("dps").write(out_dir=tmp_path)
     with nc.Dataset(path) as f:
         band = f[next(v for v in f.variables if v.startswith("rhos_"))]
         assert band.units == "1" and band.long_name.startswith("Surface Reflectance")
@@ -146,11 +196,11 @@ def test_l2a_written_attributes(l1d, tmp_path):
                                                     "to_downwelling_radiative_flux_in_air")
 
 
-def test_correct_atmosphere_level_and_method_errors(l1a, l1d):
-    with pytest.raises(ValueError, match="needs an L1D"):
+def test_correct_atmosphere_level_and_method_errors(l1a, l1c):
+    with pytest.raises(ValueError, match="needs an L1C"):
         l1a.correct_atmosphere("dps")
     with pytest.raises(ValueError, match="unknown method"):
-        l1d.correct_atmosphere("magic")
+        l1c.correct_atmosphere("magic")
 
 
 def _fake_polymer(monkeypatch, calls):
@@ -167,6 +217,7 @@ def _fake_polymer(monkeypatch, calls):
         return {"status": "ok", "output_file": str(out)}
 
     monkeypatch.setattr(atmospheric, "run_subprocess_driver", run)
+    monkeypatch.setattr(atmospheric, "_NOT_PORTED", ())       # the adapter code is kept tested until it is ported
 
 
 POLYMER_CONFIG = {"polymer": {"base_path": "/opt/polymer", "polymer_path": "/opt/polymer/polymer", "version": "v2",
@@ -174,15 +225,15 @@ POLYMER_CONFIG = {"polymer": {"base_path": "/opt/polymer", "polymer_path": "/opt
 
 
 @requires_ac_outputs
-def test_polymer_mocked(l1c, monkeypatch, tmp_path):
+def test_polymer_mocked(l1b, monkeypatch, tmp_path):
     import netCDF4 as nc
     from hypso.processing.atmospheric import POLYMER_FLAGS
     calls = []
     _fake_polymer(monkeypatch, calls)
-    l2a = l1c.correct_atmosphere("polymer", config=POLYMER_CONFIG, settings={"bands_corr": [448, 660]},
+    l2a = l1b.correct_atmosphere("polymer", config=POLYMER_CONFIG, settings={"bands_corr": [448, 660]},
                                  work_dir=tmp_path / "work")
     staged = calls[0]["staged"]
-    assert staged.level == "L1C"
+    assert staged.level == "L1B"
     assert any(n.startswith("Band_") for n in staged.tree["metadata/srf"].dataset.data_vars)   # SRFs added
     assert calls[0]["config"]["polymer_settings"] == {"band_cloudmask": 790, "bands_corr": [448, 660]}
     assert (tmp_path / "work").is_dir()                                                           # kept
@@ -193,7 +244,7 @@ def test_polymer_mocked(l1c, monkeypatch, tmp_path):
     step = l2a.provenance[-1]
     assert step["step"] == "l2a_polymer" and step["ac_tool"] == "polymer" and step["ac_version"] == "v2"
     assert '"band_cloudmask": 790' in step["settings_effective"] and "bands_corr" in step["settings_user"]
-    assert step["input_level"] == "L1C" and step["bands_returned"] == 113
+    assert step["input_level"] == "L1B" and step["bands_returned"] == 113
     assert l2a.filename().endswith(".L2A.RRS.polymer.nc") and l2a.tree.attrs["l2a_quantity"] == "RRS"
     assert step["converted"] == "Rrs = rho_w / pi"
 
@@ -222,31 +273,39 @@ def test_polymer_mocked(l1c, monkeypatch, tmp_path):
 
 
 @requires_ac_outputs
-def test_polymer_masked_input_and_temp_cleanup(l1d, monkeypatch):
+def test_polymer_masked_input_and_temp_cleanup(l1b, monkeypatch):
     from hypso.masks.flags import FLAGS_NAME, encode_flags
     calls = []
     _fake_polymer(monkeypatch, calls)
-    land = np.zeros(l1d.cube.shape[:2], bool)
+    land = np.zeros(l1b.cube.shape[:2], bool)
     land[:50] = True
-    tree = l1d.tree
+    tree = l1b.tree
     root = tree.to_dataset(inherit=False)
     root[FLAGS_NAME] = encode_flags({"land": land})
     tree.dataset = root
     l2a = hypso.Product(tree).correct_atmosphere("polymer", masked=True, config=POLYMER_CONFIG)
     staged = calls[0]["staged"]
-    assert staged.level == "L1D"
+    assert staged.level == "L1B"
     assert np.isnan(staged.cube.values[:50]).all() and not np.isnan(staged.cube.values[50:]).any()
-    np.testing.assert_array_equal(staged.cube.values[50:], l1d.cube.values[50:].astype(np.float32))   # lossless
+    np.testing.assert_array_equal(staged.cube.values[50:], l1b.cube.values[50:].astype(np.float32))   # lossless
     assert not Path(calls[0]["config"]["polymer_output_dir"]).exists()   # temporary work_dir removed
     assert l2a.flags["land"].values[:50].all()
 
 
-def test_polymer_needs_configuration(l1d, monkeypatch):
+@pytest.mark.parametrize("method", ["polymer", "acolite"])
+def test_polymer_and_acolite_are_not_ported_yet(l1b, method):
+    with pytest.raises(NotImplementedError, match="not yet ported"):
+        l1b.correct_atmosphere(method, config={method: {}})
+
+
+def test_polymer_needs_configuration(l1b, monkeypatch):
+    import hypso.processing.atmospheric as atmospheric
+    monkeypatch.setattr(atmospheric, "_NOT_PORTED", ())
     monkeypatch.delenv("HYPSO_AC_CONFIG", raising=False)
     with pytest.raises(ValueError, match="HYPSO_AC_CONFIG"):
-        l1d.correct_atmosphere("polymer")
+        l1b.correct_atmosphere("polymer")
     with pytest.raises(ValueError, match="no 'polymer' section"):
-        l1d.correct_atmosphere("polymer", config={"acolite": {}})
+        l1b.correct_atmosphere("polymer", config={"acolite": {}})
 
 
 def _fake_acolite(monkeypatch, calls):
@@ -264,20 +323,21 @@ def _fake_acolite(monkeypatch, calls):
         return {"status": "ok", "settings": {**overrides, "dsf_wave_range": "450,800", "sensor": config["sensor"]}}
 
     monkeypatch.setattr(atmospheric, "run_subprocess_driver", run)
+    monkeypatch.setattr(atmospheric, "_NOT_PORTED", ())       # the adapter code is kept tested until it is ported
 
 
 ACOLITE_CONFIG = {"acolite": {"path": "/opt/acolite", "settings": {"dsf_aot_estimate": "tiled"}}}
 
 
 @requires_ac_outputs
-def test_acolite_mocked(l1c, monkeypatch, tmp_path):
+def test_acolite_mocked(l1b, monkeypatch, tmp_path):
     import netCDF4 as nc
     calls = []
     _fake_acolite(monkeypatch, calls)
     work = tmp_path / "work"
-    l2w = l1c.correct_atmosphere("acolite", config=ACOLITE_CONFIG, work_dir=work)
+    l2w = l1b.correct_atmosphere("acolite", config=ACOLITE_CONFIG, work_dir=work)
     config = calls[0]["config"]
-    assert config["sensor"] == "HYPSO2" and calls[0]["staged"].level == "L1C"
+    assert config["sensor"] == "HYPSO2" and calls[0]["staged"].level == "L1B"
     assert config["settings_overrides"]["dsf_aot_estimate"] == "tiled"        # config settings applied
     assert config["settings_overrides"]["l2w_parameters"][0] == "Rrs_*"       # adapter defaults kept
     assert l2w.cube.name == "Rrs" and l2w.atmospheric_correction == "acolite_l2w"
@@ -303,14 +363,14 @@ def test_acolite_mocked(l1c, monkeypatch, tmp_path):
                                rtol=1e-6, equal_nan=True)
 
     # L2R from the same run: no second ACOLITE run, no 2D products
-    l2r = l1c.correct_atmosphere("acolite", output="l2r", config=ACOLITE_CONFIG, work_dir=work, reuse_output=True)
+    l2r = l1b.correct_atmosphere("acolite", output="l2r", config=ACOLITE_CONFIG, work_dir=work, reuse_output=True)
     assert len(calls) == 1
     assert l2r.cube.name == "rhos" and l2r.atmospheric_correction == "acolite_l2r"
     _assert_same_cube(l2r, _production_l2a("acolite_l2r"))
     assert l2r.provenance[-1]["reused_output"] == "true"
     assert l2r.filename().endswith(".L2A.RHOS.acolite.nc")
     with pytest.raises(ValueError, match="output must be"):
-        l1c.correct_atmosphere("acolite", output="l3", config=ACOLITE_CONFIG)
+        l1b.correct_atmosphere("acolite", output="l3", config=ACOLITE_CONFIG)
 
 
 # Stands in for OCSMART.py: checks the staged input against the
@@ -336,7 +396,7 @@ shutil.copy(REAL_OUTPUT, l2 / staged[0].name.replace(".nc", "_L2_OCSMART.h5"))
 @requires_ac_outputs
 @pytest.mark.parametrize("per_satellite, masked", [(False, False), (True, False), (True, True)],
                          ids=["v2.6.3", "fork", "fork-masked"])
-def test_ocsmart_with_fake_installation(l1d, tmp_path, per_satellite, masked):
+def test_ocsmart_with_fake_installation(l1c, tmp_path, per_satellite, masked):
     # v2.6.3 knows one sensor HYPSO_HSI; the fork's hypso-refactor branch has
     # HYPSO1_HSI / HYPSO2_HSI, recognised by its sensorinfo files.
     install = tmp_path / "OCSMART_Linux_v2.6.3"
@@ -353,11 +413,11 @@ def test_ocsmart_with_fake_installation(l1d, tmp_path, per_satellite, masked):
     (install / "OCSMART_Input.txt").write_text("original contents\n")
     config = {"ocsmart": {"dir": str(install), "python": __import__("sys").executable}}
 
-    source = l1d.with_masks(land=np.zeros(l1d.cube.shape[:2], bool)) if masked else l1d
+    source = l1c.with_masks(land=np.zeros(l1c.cube.shape[:2], bool)) if masked else l1c
     l2a = source.correct_atmosphere("ocsmart", masked=masked, config=config, work_dir=tmp_path / "work")
     assert (install / "OCSMART_Input.txt").read_text() == "original contents\n"     # restored
     assert (install / ".OCSMART_Input.lock").exists()                              # pipeline's lock file
-    output = tmp_path / "work" / "ocsmart" / f"{prefix}_aeronetvenice_2025-03-04T10-38-05Z-l1d_L2_OCSMART.h5"
+    output = tmp_path / "work" / "ocsmart" / f"{prefix}_aeronetvenice_2025-03-04T10-38-05Z-l1c_L2_OCSMART.h5"
     assert output.is_file()
     assert l2a.cube.name == "Rrs" and l2a.atmospheric_correction == "ocsmart"
     _assert_same_cube(l2a, _production_l2a("ocsmart"))
@@ -377,29 +437,29 @@ def test_ocsmart_with_fake_installation(l1d, tmp_path, per_satellite, masked):
         np.testing.assert_allclose(variables[name].values, production[name].values, rtol=1e-6, equal_nan=True)
 
 
-def test_ocsmart_errors(l1d, tmp_path):
+def test_ocsmart_errors(l1c, tmp_path):
     from hypso.ac.adapters.base import ACRunError
     install = tmp_path / "ocsmart_install"
     install.mkdir()
     (install / "OCSMART.py").write_text("print('no output written')\n")
     config = {"ocsmart": {"dir": str(install), "python": __import__("sys").executable}}
     with pytest.raises(ValueError, match="contains '.'"):
-        l1d.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work.v2")
+        l1c.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work.v2")
     with pytest.raises(ACRunError, match="no OC-SMART output"):
-        l1d.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work")
+        l1c.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work")
     (install / "OCSMART.py").write_text("raise SystemExit(3)\n")
     with pytest.raises(ACRunError):
-        l1d.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work2")
+        l1c.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work2")
 
 
-def test_with_masks_and_variables_round_trip(l1d, tmp_path):
+def test_with_masks_and_variables_round_trip(l1c, tmp_path):
     import xarray as xr
-    land = np.zeros(l1d.cube.shape[:2], bool)
+    land = np.zeros(l1c.cube.shape[:2], bool)
     land[:20] = True
     cloud = np.zeros_like(land)
     cloud[:, :30] = True
-    masked = l1d.with_masks(land=land, descriptions={"land": "test land"}).with_masks(cloud=cloud)
-    assert list(masked.flags) == ["land", "cloud"] and l1d.flags == {}
+    masked = l1c.with_masks(land=land, descriptions={"land": "test land"}).with_masks(cloud=cloud)
+    assert list(masked.flags) == ["land", "cloud"] and l1c.flags == {}
     np.testing.assert_array_equal(masked.flags["land"].values, land)
     with_var = masked.with_variables(ndwi=xr.DataArray(np.ones(land.shape, np.float32), dims=("lines", "samples"),
                                                        attrs={"units": "1", "long_name": "test index"}))
@@ -408,84 +468,84 @@ def test_with_masks_and_variables_round_trip(l1d, tmp_path):
     assert list(back.flags) == ["land", "cloud"]
     assert "test land" in back.tree.dataset["pixel_flags"].attrs["comment"]
     with pytest.raises(ValueError, match="already"):
-        l1d.with_variables(latitude=np.zeros(land.shape))
+        l1c.with_variables(latitude=np.zeros(land.shape))
     with pytest.raises(ValueError, match="shape"):
-        l1d.with_variables(bad=np.zeros((2, 2)))
+        l1c.with_variables(bad=np.zeros((2, 2)))
 
 
-def test_spectrum_pixel_resolution(l1d):
-    line, sample = l1d.pixel(45.314, 12.508)
-    spectrum = l1d.spectrum(45.314, 12.508)
+def test_spectrum_pixel_resolution(l1c):
+    line, sample = l1c.pixel(45.314, 12.508)
+    spectrum = l1c.spectrum(45.314, 12.508)
     assert spectrum.dims == ("bands",) and "radiation_wavelength" in spectrum.coords
-    np.testing.assert_array_equal(spectrum.values, l1d.cube.values[line, sample])
-    np.testing.assert_array_equal(l1d.spectrum(line=3, sample=4).values, l1d.cube.values[3, 4])
+    np.testing.assert_array_equal(spectrum.values, l1c.cube.values[line, sample])
+    np.testing.assert_array_equal(l1c.spectrum(line=3, sample=4).values, l1c.cube.values[3, 4])
     # same ground resolution the capture-object API computed (876.38 m on this capture)
-    assert abs(l1d.resolution - 876.3778) < 0.01
+    assert abs(l1c.resolution - 876.3778) < 0.01
 
 
-def test_window(l1d):
+def test_window(l1c):
     site = (45.3139, 12.5083)
-    line, sample = l1d.pixel(*site)
-    w = l1d.window(*site, size=5)
-    box = l1d.cube.values[line - 2:line + 3, sample - 2:sample + 3].astype(np.float64)   # window() works in float64
+    line, sample = l1c.pixel(*site)
+    w = l1c.window(*site, size=5)
+    box = l1c.cube.values[line - 2:line + 3, sample - 2:sample + 3].astype(np.float64)   # window() works in float64
     assert w.attrs["box_size"] == "5x5" and w.attrs["box_pixel_count"] == 25
     assert (w.attrs["center_line"], w.attrs["center_sample"]) == (line, sample) and w.attrs["center_distance_m"] < 500
     np.testing.assert_allclose(w["mean"].values, box.mean(axis=(0, 1)))
     np.testing.assert_allclose(w["cv"].values, box.std(axis=(0, 1)) / np.median(box, axis=(0, 1)))
-    in_range = (l1d.wavelengths >= 405) & (l1d.wavelengths <= 570)
+    in_range = (l1c.wavelengths >= 405) & (l1c.wavelengths <= 570)
     assert np.isclose(w.attrs["cv_median"], np.median(w["cv"].values[in_range]))
     assert w.attrs["pixel_valid"] == 25 and 0 < w.attrs["mean_solar_zenith"] < 90
     # flagged pixels are left out
-    land = np.zeros(l1d.cube.shape[:2], bool)
+    land = np.zeros(l1c.cube.shape[:2], bool)
     land[line - 2] = True
-    masked = l1d.with_masks(land=land).window(*site, size=5, exclude_flags=["land"])
+    masked = l1c.with_masks(land=land).window(*site, size=5, exclude_flags=["land"])
     assert masked.attrs["pixel_valid"] == 20
     np.testing.assert_allclose(masked["mean"].values, box[1:].mean(axis=(0, 1)))
     # clipped at the image edge
-    corner = l1d.window(float(l1d.geometry["latitude"].values[0, 0]),
-                        float(l1d.geometry["longitude"].values[0, 0]), size=3)
+    corner = l1c.window(float(l1c.geometry["latitude"].values[0, 0]),
+                        float(l1c.geometry["longitude"].values[0, 0]), size=3)
     assert corner.attrs["box_size"] == "2x2"
     with pytest.raises(ValueError, match="odd"):
-        l1d.window(*site, size=4)
+        l1c.window(*site, size=4)
     with pytest.raises(ValueError, match="unknown flags"):
-        l1d.with_masks(land=land).window(*site, exclude_flags=["cloud"])
+        l1c.with_masks(land=land).window(*site, exclude_flags=["cloud"])
 
 
-def test_resample_and_satpy(l1d, tmp_path):
+def test_resample_and_satpy(l1c, tmp_path):
     from pyresample.geometry import AreaDefinition
     from satpy import Scene
     area = AreaDefinition("t", "t", "t", "EPSG:4326", 60, 40, (12.3, 45.2, 12.7, 45.45))
-    land = np.zeros(l1d.cube.shape[:2], bool)
+    land = np.zeros(l1c.cube.shape[:2], bool)
     land[:20] = True
-    ds = l1d.with_masks(land=land).resample(area)
+    ds = l1c.with_masks(land=land).resample(area)
     assert ds["rhot"].shape == (40, 60, 120) and ds["flag_land"].dtype == bool
     assert np.isfinite(ds["rhot"].values[:, :, 50]).all()
-    assert len(l1d.to_satpy().keys()) == 120
+    assert len(l1c.to_satpy().keys()) == 120
     # the Satpy reader plugin reads current-format file names
-    scene = Scene(filenames=[str(l1d.write(out_dir=tmp_path))], reader="hypso_l1d")
+    scene = Scene(filenames=[str(l1c.write(out_dir=tmp_path))], reader="hypso_l1c")
     assert "rhot_413" in scene.available_dataset_names()
 
 
-def test_resample_bilinear_and_swath_target(l1d):
+def test_resample_bilinear_and_swath_target(l1c):
     from pyresample.geometry import AreaDefinition
     area = AreaDefinition("t", "t", "t", "EPSG:4326", 60, 40, (12.3, 45.2, 12.7, 45.45))
-    nearest, bilinear = l1d.resample(area), l1d.resample(area, method="bilinear")
+    nearest, bilinear = l1c.resample(area), l1c.resample(area, method="bilinear")
     assert bilinear.attrs["resample_method"] == "bilinear"
     np.testing.assert_allclose(np.nanmean(bilinear["rhot"].values), np.nanmean(nearest["rhot"].values), rtol=0.02)
     # onto a swath (e.g. another sensor's, for matchups): its own swath gives the product back
-    same = l1d.resample(l1d.swath_definition())
-    np.testing.assert_array_equal(same["rhot"].values, l1d.cube.values)
+    same = l1c.resample(l1c.swath_definition())
+    np.testing.assert_array_equal(same["rhot"].values, l1c.cube.values)
 
 
-def test_regrid_utm(l1d, tmp_path):
+def test_regrid_utm(l1c, tmp_path):
     import netCDF4 as nc
     from hypso.grid import OUTSIDE_FLAG
-    g = l1d.regrid()
+    g = l1c.regrid()
     # default: the capture's UTM zone at its own (coarser) resolution
-    assert g.level == "L1D" and g.grid == "utm33n_876m" and g.resolution == 876.0
-    assert g.cube.dims == ("y", "x", "bands") and g.cube.dtype == l1d.cube.dtype
-    np.testing.assert_array_equal(g.wavelengths, l1d.wavelengths)
-    assert g.filename() == "HYPSO2_HSI.20250304T103805.aeronetvenice.L1D.utm33n_876m.nc"
+    assert g.level == "L1C" and g.grid == "utm33n_876m" and g.resolution == 876.0
+    assert g.cube.dims == ("y", "x", "bands") and g.cube.dtype == l1c.cube.dtype
+    np.testing.assert_array_equal(g.wavelengths, l1c.wavelengths)
+    assert g.filename() == "HYPSO2_HSI.20250304T103805.aeronetvenice.L1C.utm33n_876m.nc"
     outside = g.flags[OUTSIDE_FLAG].values
     assert 0.3 < outside.mean() < 0.8                                  # tilted swath in a north-up box
     assert np.isnan(g.cube.values[outside]).all() and np.isfinite(g.cube.values[~outside][:, 50]).all()
@@ -495,9 +555,9 @@ def test_regrid_utm(l1d, tmp_path):
     # nearest neighbour: every grid spectrum is one measured spectrum, unmixed
     site = (45.3139, 12.5083)
     spectrum = g.spectrum(*site).values
-    swath = l1d.cube.values.reshape(-1, l1d.cube.shape[2])
+    swath = l1c.cube.values.reshape(-1, l1c.cube.shape[2])
     assert (swath == spectrum).all(axis=1).any()
-    bilinear = l1d.regrid(method="bilinear")
+    bilinear = l1c.regrid(method="bilinear")
     np.testing.assert_allclose(bilinear.spectrum(*site).values[20:100], spectrum[20:100], rtol=0.05)
 
     path = g.write(out_dir=tmp_path)
@@ -516,19 +576,19 @@ def test_regrid_utm(l1d, tmp_path):
         g.correct_atmosphere("dps")
 
 
-def test_regrid_l1c_then_toa_matches_toa_then_regrid(l1c, l1d):
+def test_regrid_l1b_then_toa_matches_toa_then_regrid(l1b, l1c):
     # nearest neighbour picks the same source pixel for radiance and solar
     # zenith, so the per-pixel TOA step commutes with regridding
-    a = l1c.regrid().toa_reflectance()
-    b = l1d.regrid()
-    assert a.level == "L1D" and a.grid == b.grid
+    a = l1b.regrid().toa_reflectance()
+    b = l1c.regrid()
+    assert a.level == "L1C" and a.grid == b.grid
     np.testing.assert_allclose(a.cube.values, b.cube.values, rtol=1e-6, equal_nan=True)
 
 
-def test_regrid_flags_variables_and_options(l1d):
-    land = np.zeros(l1d.cube.shape[:2], bool)
+def test_regrid_flags_variables_and_options(l1c):
+    land = np.zeros(l1c.cube.shape[:2], bool)
     land[:100] = True
-    product = l1d.with_masks(land=land).with_variables(
+    product = l1c.with_masks(land=land).with_variables(
         counts=np.arange(land.size, dtype=np.int32).reshape(land.shape),
         chla=np.full(land.shape, 2.0, dtype=np.float32))
     g = product.regrid("EPSG:4326")
@@ -537,28 +597,28 @@ def test_regrid_flags_variables_and_options(l1d):
     assert np.nanmax(np.abs(g.variables["chla"].values - 2.0)) < 1e-6
     assert g.flags["land"].values.any() and not (g.flags["land"].values & g.flags["outside_swath"].values).any()
     with pytest.raises(ValueError, match="GB cube"):
-        l1d.regrid(resolution=30)
+        l1c.regrid(resolution=30)
     with pytest.raises(ValueError, match="georeference"):
         hypso.open(L1A_PATH).regrid()
     with pytest.raises(ValueError, match="method"):
-        l1d.regrid(method="cubic")
+        l1c.regrid(method="cubic")
 
 
-def test_regrid_average(l1d):
-    land = np.zeros(l1d.cube.shape[:2], bool)
+def test_regrid_average(l1c):
+    land = np.zeros(l1c.cube.shape[:2], bool)
     land[:100] = True
-    g = l1d.with_masks(land=land).regrid(resolution=3000, method="average")
+    g = l1c.with_masks(land=land).regrid(resolution=3000, method="average")
     count = g.variables["source_pixel_count"].values
     assert count.sum() == land.size                                     # every pixel in exactly one cell
     assert g.provenance[-1]["flags_method"] == "bitwise OR over the cell"
     # a cell's spectrum is the mean of the swath pixels whose centres fall in it
     area = g.area_definition()
-    cols, rows = area.get_array_indices_from_lonlat(l1d.geometry["longitude"].values,
-                                                    l1d.geometry["latitude"].values)
+    cols, rows = area.get_array_indices_from_lonlat(l1c.geometry["longitude"].values,
+                                                    l1c.geometry["latitude"].values)
     row, col = np.unravel_index(np.argmax(count), count.shape)
     members = (np.ma.getdata(rows) == row) & (np.ma.getdata(cols) == col) & ~np.ma.getmaskarray(rows)
     assert members.sum() == count[row, col]
-    np.testing.assert_allclose(g.cube.values[row, col], l1d.cube.values[members].mean(axis=0), rtol=1e-6)
+    np.testing.assert_allclose(g.cube.values[row, col], l1c.cube.values[members].mean(axis=0), rtol=1e-6)
     # flags: a cell is land if any of its pixels is
     cell_land = np.zeros(count.shape, bool)
     np.logical_or.at(cell_land, (np.ma.getdata(rows)[land & ~np.ma.getmaskarray(rows)],
@@ -566,35 +626,35 @@ def test_regrid_average(l1d):
     np.testing.assert_array_equal(g.flags["land"].values, cell_land)
     np.testing.assert_array_equal(g.flags["outside_swath"].values, count == 0)
     with pytest.raises(ValueError, match="at least as coarse"):
-        l1d.regrid(resolution=300, method="average")
+        l1c.regrid(resolution=300, method="average")
     with pytest.raises(ValueError, match="AreaDefinition"):
-        l1d.resample(l1d.swath_definition(), method="average")
+        l1c.resample(l1c.swath_definition(), method="average")
 
 
-def test_satpy_gridded(l1d, tmp_path):
+def test_satpy_gridded(l1c, tmp_path):
     from pyresample.geometry import AreaDefinition
     from satpy import Scene
-    g = l1d.regrid(resolution=3000, method="average")
+    g = l1c.regrid(resolution=3000, method="average")
     assert isinstance(g.to_satpy()["band_1"].attrs["area"], AreaDefinition)
-    scene = Scene(filenames=[str(g.write(out_dir=tmp_path))], reader="hypso_l1d")
+    scene = Scene(filenames=[str(g.write(out_dir=tmp_path))], reader="hypso_l1c")
     name = next(n for n in scene.available_dataset_names() if n.startswith("rhot_"))
     scene.load([name])
     area = scene[name].attrs["area"]
     assert isinstance(area, AreaDefinition) and area.area_extent == g.area_definition().area_extent
 
 
-def test_to_l2a(l1c, l1d):
-    assert l1d.to("L2A").atmospheric_correction == "machi"          # the default method (×78)
-    l2a = l1c.to("L2A", correct_atmosphere={"method": "dps"})      # runs toa_reflectance, then DPS
+def test_to_l2a(l1b, l1c):
+    assert l1c.to("L2A").atmospheric_correction == "machi"          # the default method (×78)
+    l2a = l1b.to("L2A", correct_atmosphere={"method": "dps"})      # runs toa_reflectance, then DPS
     assert l2a.level == "L2A" and l2a.atmospheric_correction == "dps"
-    np.testing.assert_allclose(l2a.cube.values, l1d.correct_atmosphere("dps").cube.values)
+    np.testing.assert_allclose(l2a.cube.values, l1c.correct_atmosphere("dps").cube.values)
     assert l2a.to("L2A") is l2a
 
 
-def test_satpy_l2a(l1d, tmp_path):
+def test_satpy_l2a(l1c, tmp_path):
     from pyresample.geometry import AreaDefinition, SwathDefinition
     from satpy import Scene
-    l2a = l1d.correct_atmosphere("dps")
+    l2a = l1c.correct_atmosphere("dps")
     scene = Scene(filenames=[str(l2a.write(out_dir=tmp_path))], reader="hypso_l2a")
     name = next(n for n in scene.available_dataset_names() if n.startswith("rhos_"))
     scene.load([name])
@@ -606,10 +666,10 @@ def test_satpy_l2a(l1d, tmp_path):
     assert isinstance(scene[name].attrs["area"], AreaDefinition)
 
 
-def test_hsi2rgb_on_l1d(l1d):
+def test_hsi2rgb_on_l1c(l1c):
     from hypso.rgb import HSI2RGB
-    rgb = HSI2RGB(l1d.wavelengths, l1d.cube.values)
-    assert rgb.shape == l1d.cube.shape[:2] + (3,)
+    rgb = HSI2RGB(l1c.wavelengths, l1c.cube.values)
+    assert rgb.shape == l1c.cube.shape[:2] + (3,)
     assert np.isfinite(rgb).all() and 0 <= rgb.min() and rgb.max() <= 1
     # Plausible brightness and colour balance. With the inverted sRGB gamma
     # (fixed 2026-10-26) this scene rendered dark and green: mean 0.081,
@@ -653,7 +713,7 @@ def test_ocsmart_version_from_folder_name_or_git(tmp_path):
 
 
 @requires_ac_outputs
-def test_ocsmart_every_output_is_written(l1d, tmp_path):
+def test_ocsmart_every_output_is_written(l1c, tmp_path):
     """Every variable and band of OC-SMART's raw output ends up in a written
     file: Rrs in the L2A, chlorophyll in the L2B, flags in both, the other
     per-band groups (Lt, Lr, Lrc, Lwp, tg_sol, tg_sen) in the L2A.AUX file,
@@ -666,7 +726,7 @@ def test_ocsmart_every_output_is_written(l1d, tmp_path):
                                         f"EXPECTED_FLAGS = None\n" + FAKE_OCSMART)
     (install / "OCSMART_Input.txt").write_text("original contents\n")
     config = {"ocsmart": {"dir": str(install), "python": __import__("sys").executable}}
-    l2a = l1d.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work")
+    l2a = l1c.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work")
     out = tmp_path / "out"
     out.mkdir()
     l2a.write(out_dir=out)
@@ -699,15 +759,15 @@ def test_ocsmart_every_output_is_written(l1d, tmp_path):
     assert lt.attrs["units"] == "sr-1" and lt.attrs["source_variable"] == "Lt/Lt_560nm"
 
 
-def test_ocsmart_input_carries_only_the_applied_flags(l1d):
+def test_ocsmart_input_carries_only_the_applied_flags(l1c):
     """OC-SMART's HYPSO reader treats any set pixel_flags bit as not water, so
     its input keeps only the flags that were applied; unmasked input has none."""
     from hypso.masks.flags import decode_flags
     from hypso.processing.atmospheric import _ocsmart_flags
-    shape = l1d.cube.shape[:2]
+    shape = l1c.cube.shape[:2]
     land, cloud = np.zeros(shape, bool), np.zeros(shape, bool)
     land[0, :3], cloud[1, :5] = True, True
-    tree = l1d.with_masks(land=land, cloud=cloud).tree
+    tree = l1c.with_masks(land=land, cloud=cloud).tree
     assert list(decode_flags(_ocsmart_flags(tree, True, None).dataset["pixel_flags"])) == ["land", "cloud"]
     only_cloud = _ocsmart_flags(tree, True, ["cloud"]).dataset["pixel_flags"]
     assert list(decode_flags(only_cloud)) == ["cloud"] and int((only_cloud != 0).sum()) == 5
@@ -718,7 +778,7 @@ def test_ocsmart_input_carries_only_the_applied_flags(l1d):
 
 
 @requires_ac_outputs
-def test_ocsmart_iop_aod_tsm_go_to_l2b(l1d, tmp_path):
+def test_ocsmart_iop_aod_tsm_go_to_l2b(l1c, tmp_path):
     """OC-SMART's IOPs (aph, adg, bbp, at, bt) are written as L2B.IOP, its
     chlorophyll and tsm(yoc) as L2B.BGC, and its AOD stays in the L2A.RRS
     file (PACE-style suites, x102), renamed as NASA's OC products (at -> apg,
@@ -744,7 +804,7 @@ def test_ocsmart_iop_aod_tsm_go_to_l2b(l1d, tmp_path):
                                         f"EXPECTED_FLAGS = None\n" + FAKE_OCSMART)
     (install / "OCSMART_Input.txt").write_text("original contents\n")
     config = {"ocsmart": {"dir": str(install), "python": __import__("sys").executable}}
-    l2a = l1d.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work")
+    l2a = l1c.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work")
     assert set(l2a.tool_products()) == {"BGC", "IOP"}
     out = tmp_path / "out"
     out.mkdir()
