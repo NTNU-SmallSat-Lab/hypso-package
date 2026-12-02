@@ -373,9 +373,17 @@ def _polymer(tree, masked, mask_flags, work_dir, config=None, **options):
         "ancillary_source": cfg.get("ancillary_source", "nasa"),
         "era5_allow_preliminary": cfg.get("era5_allow_preliminary", True),
     }
+    # Polymer finds its static data and meteo files from environment variables (polymer/params.py):
+    # without them it looks in the folder it is started from.
+    data_env = {}
+    if cfg.get("auxdata_path"):
+        data_env.update(DIR_POLYMER_AUXDATA=str(cfg["auxdata_path"]), DIR_DATA=str(cfg["auxdata_path"]))
+    if cfg.get("ancillary_path"):
+        Path(cfg["ancillary_path"]).mkdir(parents=True, exist_ok=True)
+        data_env["DIR_POLYMER_ANCILLARY"] = str(cfg["ancillary_path"])
     result = run_subprocess_driver(python_path=cfg.get("python") or sys.executable,
                                    driver_module="hypso.ac.adapters._polymer_driver",
-                                   config=driver_config, tool_name="polymer")
+                                   config=driver_config, tool_name="polymer", extra_env=data_env or None)
     output_file = Path(result["output_file"])
     tool_cube, tool_wavelengths = read_polymer_reflectance(output_file)
     cube, n_bands = _onto_bands(tree, tool_cube, tool_wavelengths)
@@ -383,6 +391,7 @@ def _polymer(tree, masked, mask_flags, work_dir, config=None, **options):
 
     settings = {k: driver_config[k] for k in ("polymer_version", "optional_output_datasets", "polymer_settings",
                                               "ancillary_source", "era5_allow_preliminary")}
+    settings.update({k: str(cfg[k]) for k in ("auxdata_path", "ancillary_path") if cfg.get(k)})
     parameters = {"masked": masked, "mask_flags": list(mask_flags) if mask_flags else "all" if masked else "",
                   "input_level": tree.attrs["processing_level"], "bands_returned": n_bands,
                   "output_file": output_file.name}
@@ -391,9 +400,10 @@ def _polymer(tree, masked, mask_flags, work_dir, config=None, **options):
     cube = cube / np.pi
     parameters["converted"] = "Rrs = rho_w / pi"
     commit, dirty = _git_identity(cfg.get("polymer_path") or cfg.get("base_path"))
-    components = {}
-    if cfg.get("eoread_path"):              # eoread holds POLYMER's HYPSO reader
-        components["eoread"] = _git_identity(cfg.get("eoread_path"))
+    components = {}                         # each part with its own checkout: eoread holds the HYPSO reader
+    for part in ("eoread", "eotools", "core"):
+        if cfg.get(f"{part}_path"):
+            components[part] = _git_identity(cfg.get(f"{part}_path"))
     ac = ac_attrs("polymer", version=version, git_commit=commit, git_dirty=dirty, components=components,
                   install_path=cfg.get("base_path"), settings_effective=settings,
                   settings_user={**(options.get("settings") or {}), **{k: v for k, v in options.items() if k != "settings"}})
