@@ -610,6 +610,9 @@ class Product:
         method : {"machi", "dps", "polymer", "acolite", "ocsmart"}, default "machi"
             MACHI or dark pixel subtraction (in this process), or an
             external tool.
+            ``"ocsmart"`` needs an L1C of calibration release ``"V3.1v2spec"``
+            (``calibrate(version="V3.1v2spec")``): its band table has the V2
+            band names. Any other release raises ValueError.
         masked : bool, default False
             Give the method NaN where ``pixel_flags`` are set.
         mask_flags : list of str, optional

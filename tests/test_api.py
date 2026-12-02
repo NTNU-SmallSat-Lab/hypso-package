@@ -410,6 +410,27 @@ shutil.copy(REAL_OUTPUT, l2 / staged[0].name.replace(".nc", "_L2_OCSMART.h5"))
 """
 
 
+def _as_release(product, release):
+    """A copy of product recording the calibration release release."""
+    from hypso.api import Product
+    tree = product.tree
+    tree["metadata/processing/l1b"].attrs["coefficient_release"] = release
+    return Product(tree)
+
+
+@pytest.mark.parametrize("release", ["V3.1", "V2", None])
+def test_ocsmart_needs_v31v2spec(l1c, release):
+    # OC-SMART always takes V3.1v2spec: any other release, or none recorded, is refused before it runs
+    tree = l1c.tree
+    if release is None:
+        tree["metadata/processing/l1b"].attrs.pop("coefficient_release", None)
+    else:
+        tree["metadata/processing/l1b"].attrs["coefficient_release"] = release
+    from hypso.api import Product
+    with pytest.raises(ValueError, match="V3.1v2spec"):
+        Product(tree).correct_atmosphere("ocsmart", config={"ocsmart": {"dir": "/nonexistent"}})
+
+
 @requires_ac_outputs
 @pytest.mark.parametrize("per_satellite, masked", [(False, False), (True, False), (True, True)],
                          ids=["v2.6.3", "fork", "fork-masked"])
@@ -431,6 +452,7 @@ def test_ocsmart_with_fake_installation(l1c, tmp_path, per_satellite, masked):
     config = {"ocsmart": {"dir": str(install), "python": __import__("sys").executable}}
 
     source = l1c.with_masks(land=np.zeros(l1c.cube.shape[:2], bool)) if masked else l1c
+    source = _as_release(source, "V3.1v2spec")     # the fixture is V2; the fake installation ignores the input
     l2a = source.correct_atmosphere("ocsmart", masked=masked, config=config, work_dir=tmp_path / "work")
     assert (install / "OCSMART_Input.txt").read_text() == "original contents\n"     # restored
     assert (install / ".OCSMART_Input.lock").exists()                              # pipeline's lock file
@@ -460,6 +482,7 @@ def test_ocsmart_errors(l1c, tmp_path):
     install.mkdir()
     (install / "OCSMART.py").write_text("print('no output written')\n")
     config = {"ocsmart": {"dir": str(install), "python": __import__("sys").executable}}
+    l1c = _as_release(l1c, "V3.1v2spec")
     with pytest.raises(ValueError, match="contains '.'"):
         l1c.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work.v2")
     with pytest.raises(ACRunError, match="no OC-SMART output"):
@@ -743,7 +766,7 @@ def test_ocsmart_every_output_is_written(l1c, tmp_path):
                                         f"EXPECTED_FLAGS = None\n" + FAKE_OCSMART)
     (install / "OCSMART_Input.txt").write_text("original contents\n")
     config = {"ocsmart": {"dir": str(install), "python": __import__("sys").executable}}
-    l2a = l1c.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work")
+    l2a = _as_release(l1c, "V3.1v2spec").correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work")
     out = tmp_path / "out"
     out.mkdir()
     l2a.write(out_dir=out)
@@ -821,7 +844,7 @@ def test_ocsmart_iop_aod_tsm_go_to_l2b(l1c, tmp_path):
                                         f"EXPECTED_FLAGS = None\n" + FAKE_OCSMART)
     (install / "OCSMART_Input.txt").write_text("original contents\n")
     config = {"ocsmart": {"dir": str(install), "python": __import__("sys").executable}}
-    l2a = l1c.correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work")
+    l2a = _as_release(l1c, "V3.1v2spec").correct_atmosphere("ocsmart", config=config, work_dir=tmp_path / "work")
     assert set(l2a.tool_products()) == {"BGC", "IOP"}
     out = tmp_path / "out"
     out.mkdir()

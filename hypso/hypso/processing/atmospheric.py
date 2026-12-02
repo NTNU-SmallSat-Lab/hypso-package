@@ -63,6 +63,17 @@ _INPUT_LEVELS = {"machi": ("L1C",), "dps": ("L1C",), "ocsmart": ("L1C",),
 #: Tools whose HYPSO readers do not know the levels of format 3.0 (none since the
 #: readers of POLYMER's eoread and of ACOLITE read format 3.0 only: their hypso-format-3 branches).
 _NOT_PORTED = ()
+#: Calibration release a method must be run on (the input's metadata/processing/l1b coefficient_release).
+#: OC-SMART's HYPSO band table has the V2 band names, so it always takes V3.1v2spec (V3.1 gains, V2 spectral).
+_REQUIRED_RELEASES = {"ocsmart": "V3.1v2spec"}
+
+
+def _coefficient_release(tree) -> str | None:
+    """The calibration release recorded in the product (None if not recorded)."""
+    try:
+        return tree["metadata/processing/l1b"].attrs.get("coefficient_release")
+    except KeyError:
+        return None
 
 
 def _input_cube(tree: xr.DataTree, masked: bool, mask_flags) -> xr.DataArray:
@@ -758,6 +769,10 @@ def correct_atmosphere(tree: xr.DataTree, method: str = "machi", masked: bool = 
     level = tree.attrs.get("processing_level")
     if level not in _INPUT_LEVELS[method]:
         raise ValueError(f"{method} needs an {' or '.join(_INPUT_LEVELS[method])} product, got {level}")
+    needed = _REQUIRED_RELEASES.get(method)
+    if needed and _coefficient_release(tree) != needed:
+        raise ValueError(f"{method} needs calibration release {needed}, this product has "
+                         f"{_coefficient_release(tree) or 'none recorded'}: calibrate with version={needed!r}")
     if tree.attrs.get("grid"):
         # The AC tools read sensor geometry; correct first, then regrid.
         raise ValueError(f"correct_atmosphere needs a product in sensor geometry, this one is on grid "
