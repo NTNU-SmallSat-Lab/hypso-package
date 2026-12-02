@@ -217,7 +217,6 @@ def _fake_polymer(monkeypatch, calls):
         return {"status": "ok", "output_file": str(out)}
 
     monkeypatch.setattr(atmospheric, "run_subprocess_driver", run)
-    monkeypatch.setattr(atmospheric, "_NOT_PORTED", ())       # the adapter code is kept tested until it is ported
 
 
 POLYMER_CONFIG = {"polymer": {"base_path": "/opt/polymer", "polymer_path": "/opt/polymer/polymer", "version": "v2",
@@ -301,7 +300,7 @@ def test_polymer_data_folders_and_parts(l1b, monkeypatch, tmp_path):
     l2a = l1b.correct_atmosphere("polymer", config=config, work_dir=tmp_path / "work")
     env = calls[0]["env"]
     assert env == {"DIR_POLYMER_AUXDATA": str(tmp_path / "aux"), "DIR_DATA": str(tmp_path / "aux"),
-                   "DIR_POLYMER_ANCILLARY": str(tmp_path / "anc")}
+                   "DIR_POLYMER_ANCILLARY": str(tmp_path / "anc"), "DIR_ANCILLARY": str(tmp_path / "anc")}
     assert (tmp_path / "anc").is_dir()                                       # made for the downloads
     step = l2a.provenance[-1]
     assert {"ac_eotools_git_commit", "ac_core_git_commit"} <= set(step)
@@ -312,9 +311,9 @@ def test_polymer_data_folders_and_parts(l1b, monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("method", ["polymer", "acolite"])
-def test_polymer_and_acolite_are_not_ported_yet(l1b, method):
-    with pytest.raises(NotImplementedError, match="not yet ported"):
-        l1b.correct_atmosphere(method, config={method: {}})
+def test_polymer_and_acolite_take_l1b(l1c, method):
+    with pytest.raises(ValueError, match="needs an L1B"):
+        l1c.correct_atmosphere(method, config={method: {}})
 
 
 def test_polymer_needs_configuration(l1b, monkeypatch):
@@ -342,7 +341,6 @@ def _fake_acolite(monkeypatch, calls):
         return {"status": "ok", "settings": {**overrides, "dsf_wave_range": "450,800", "sensor": config["sensor"]}}
 
     monkeypatch.setattr(atmospheric, "run_subprocess_driver", run)
-    monkeypatch.setattr(atmospheric, "_NOT_PORTED", ())       # the adapter code is kept tested until it is ported
 
 
 ACOLITE_CONFIG = {"acolite": {"path": "/opt/acolite", "settings": {"dsf_aot_estimate": "tiled"}}}

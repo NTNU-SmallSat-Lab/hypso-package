@@ -60,9 +60,9 @@ logger = logging.getLogger(__name__)
 
 _INPUT_LEVELS = {"machi": ("L1C",), "dps": ("L1C",), "ocsmart": ("L1C",),
                  "polymer": ("L1B",), "acolite": ("L1B",)}
-#: Tools whose HYPSO readers do not know the levels of format 3.0 yet (ACOLITE's
-#: takes an L1C for radiance); refused until they are ported.
-_NOT_PORTED = ("polymer", "acolite")
+#: Tools whose HYPSO readers do not know the levels of format 3.0 (none since the
+#: readers of POLYMER's eoread and of ACOLITE read format 3.0 only: their hypso-format-3 branches).
+_NOT_PORTED = ()
 
 
 def _input_cube(tree: xr.DataTree, masked: bool, mask_flags) -> xr.DataArray:
@@ -380,7 +380,8 @@ def _polymer(tree, masked, mask_flags, work_dir, config=None, **options):
         data_env.update(DIR_POLYMER_AUXDATA=str(cfg["auxdata_path"]), DIR_DATA=str(cfg["auxdata_path"]))
     if cfg.get("ancillary_path"):
         Path(cfg["ancillary_path"]).mkdir(parents=True, exist_ok=True)
-        data_env["DIR_POLYMER_ANCILLARY"] = str(cfg["ancillary_path"])
+        # DIR_POLYMER_ANCILLARY for Polymer's own readers, DIR_ANCILLARY for eoread's NASA and ERA5 ones
+        data_env.update(DIR_POLYMER_ANCILLARY=str(cfg["ancillary_path"]), DIR_ANCILLARY=str(cfg["ancillary_path"]))
     result = run_subprocess_driver(python_path=cfg.get("python") or sys.executable,
                                    driver_module="hypso.ac.adapters._polymer_driver",
                                    config=driver_config, tool_name="polymer", extra_env=data_env or None)
