@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.atmospheric &#8212; hypso 26.12.0-2-g8fcd4a63</title>
+    <title>hypso.processing.atmospheric &#8212; hypso 26.12.0-4-g5b202f61</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=cc4dc292"></script>
+    <script src="../../../_static/documentation_options.js?v=61e55b87"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/atmospheric';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-2-g8fcd4a63</p>
+    <p class="title logo__title">hypso 26.12.0-4-g5b202f61</p>
   
 </a></div>
     
@@ -569,9 +569,9 @@
 
 <span class="n">_INPUT_LEVELS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"machi"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"dps"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"ocsmart"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span>
                  <span class="s2">"polymer"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1B"</span><span class="p">,),</span> <span class="s2">"acolite"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1B"</span><span class="p">,)}</span>
-<span class="c1">#: Tools whose HYPSO readers do not know the levels of format 3.0 yet (ACOLITE's</span>
-<span class="c1">#: takes an L1C for radiance); refused until they are ported.</span>
-<span class="n">_NOT_PORTED</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"polymer"</span><span class="p">,</span> <span class="s2">"acolite"</span><span class="p">)</span>
+<span class="c1">#: Tools whose HYPSO readers do not know the levels of format 3.0 (none since the</span>
+<span class="c1">#: readers of POLYMER's eoread and of ACOLITE read format 3.0 only: their hypso-format-3 branches).</span>
+<span class="n">_NOT_PORTED</span> <span class="o">=</span> <span class="p">()</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_input_cube</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">masked</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">mask_flags</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">:</span>
@@ -889,7 +889,8 @@
         <span class="n">data_env</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">DIR_POLYMER_AUXDATA</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"auxdata_path"</span><span class="p">]),</span> <span class="n">DIR_DATA</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"auxdata_path"</span><span class="p">]))</span>
     <span class="k">if</span> <span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ancillary_path"</span><span class="p">):</span>
         <span class="n">Path</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"ancillary_path"</span><span class="p">])</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">data_env</span><span class="p">[</span><span class="s2">"DIR_POLYMER_ANCILLARY"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"ancillary_path"</span><span class="p">])</span>
+        <span class="c1"># DIR_POLYMER_ANCILLARY for Polymer's own readers, DIR_ANCILLARY for eoread's NASA and ERA5 ones</span>
+        <span class="n">data_env</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">DIR_POLYMER_ANCILLARY</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"ancillary_path"</span><span class="p">]),</span> <span class="n">DIR_ANCILLARY</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"ancillary_path"</span><span class="p">]))</span>
     <span class="n">result</span> <span class="o">=</span> <span class="n">run_subprocess_driver</span><span class="p">(</span><span class="n">python_path</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"python"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span>
                                    <span class="n">driver_module</span><span class="o">=</span><span class="s2">"hypso.ac.adapters._polymer_driver"</span><span class="p">,</span>
                                    <span class="n">config</span><span class="o">=</span><span class="n">driver_config</span><span class="p">,</span> <span class="n">tool_name</span><span class="o">=</span><span class="s2">"polymer"</span><span class="p">,</span> <span class="n">extra_env</span><span class="o">=</span><span class="n">data_env</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
