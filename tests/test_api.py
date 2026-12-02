@@ -209,9 +209,9 @@ def _fake_polymer(monkeypatch, calls):
     import shutil
     import hypso.processing.atmospheric as atmospheric
 
-    def run(python_path, driver_module, config, tool_name):
+    def run(python_path, driver_module, config, tool_name, extra_env=None):
         assert driver_module == "hypso.ac.adapters._polymer_driver" and tool_name == "polymer"
-        calls.append({"config": config, "staged": hypso.open(config["polymer_l1_input_nc_file"])})
+        calls.append({"config": config, "env": extra_env, "staged": hypso.open(config["polymer_l1_input_nc_file"])})
         out = Path(config["polymer_output_dir"]) / "raw.polymer.nc"
         shutil.copy(POLYMER_OUTPUT, out)
         return {"status": "ok", "output_file": str(out)}
@@ -290,6 +290,25 @@ def test_polymer_masked_input_and_temp_cleanup(l1b, monkeypatch):
     np.testing.assert_array_equal(staged.cube.values[50:], l1b.cube.values[50:].astype(np.float32))   # lossless
     assert not Path(calls[0]["config"]["polymer_output_dir"]).exists()   # temporary work_dir removed
     assert l2a.flags["land"].values[:50].all()
+
+
+@requires_ac_outputs
+def test_polymer_data_folders_and_parts(l1b, monkeypatch, tmp_path):
+    calls = []
+    _fake_polymer(monkeypatch, calls)
+    config = {"polymer": {**POLYMER_CONFIG["polymer"], "auxdata_path": str(tmp_path / "aux"),
+                          "ancillary_path": str(tmp_path / "anc"), "eotools_path": str(tmp_path), "core_path": str(tmp_path)}}
+    l2a = l1b.correct_atmosphere("polymer", config=config, work_dir=tmp_path / "work")
+    env = calls[0]["env"]
+    assert env == {"DIR_POLYMER_AUXDATA": str(tmp_path / "aux"), "DIR_DATA": str(tmp_path / "aux"),
+                   "DIR_POLYMER_ANCILLARY": str(tmp_path / "anc")}
+    assert (tmp_path / "anc").is_dir()                                       # made for the downloads
+    step = l2a.provenance[-1]
+    assert {"ac_eotools_git_commit", "ac_core_git_commit"} <= set(step)
+    assert str(tmp_path / "aux") in step["settings_effective"]
+    calls.clear()
+    l1b.correct_atmosphere("polymer", config=POLYMER_CONFIG, work_dir=tmp_path / "work2")
+    assert calls[0]["env"] is None                                           # nothing set without the keys
 
 
 @pytest.mark.parametrize("method", ["polymer", "acolite"])

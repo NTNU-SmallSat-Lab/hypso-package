@@ -15,6 +15,8 @@ tools you use are needed)::
       core_path: /path/to/Polymer/core
       version: v2                              # which Polymer build: v1 | v2
       ancillary_source: nasa                   # nasa | era5
+      auxdata_path: /path/to/polymer-auxdata   # Polymer's static data (DIR_POLYMER_AUXDATA)
+      ancillary_path: /path/to/ancillary       # meteo files, downloaded per scene (DIR_POLYMER_ANCILLARY)
       settings:                                # Polymer Params overrides
         bands_corr: [448, 459, ...]
 
