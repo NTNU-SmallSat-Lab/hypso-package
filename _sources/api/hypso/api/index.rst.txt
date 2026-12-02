@@ -93,6 +93,9 @@ Module Contents
 
       :param method: MACHI or dark pixel subtraction (in this process), or an
                      external tool.
+                     ``"ocsmart"`` needs an L1C of calibration release ``"V3.1v2spec"``
+                     (``calibrate(version="V3.1v2spec")``): its band table has the V2
+                     band names. Any other release raises ValueError.
       :type method: {"machi", "dps", "polymer", "acolite", "ocsmart"}, default "machi"
       :param masked: Give the method NaN where ``pixel_flags`` are set.
       :type masked: bool, default False

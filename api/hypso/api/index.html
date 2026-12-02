@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.api &#8212; hypso 26.12.0-4-g5b202f61</title>
+    <title>hypso.api &#8212; hypso 26.12.0-6-ge8283666</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=61e55b87"></script>
+    <script src="../../../_static/documentation_options.js?v=f0a5373f"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/api/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-4-g5b202f61</p>
+    <p class="title logo__title">hypso 26.12.0-6-ge8283666</p>
   
 </a></div>
     
@@ -681,7 +681,10 @@ them, e.g. <code class="docutils literal notranslate"><span class="pre">{&quot;s
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>method</strong> (<em>{&quot;machi&quot;</em><em>, </em><em>&quot;dps&quot;</em><em>, </em><em>&quot;polymer&quot;</em><em>, </em><em>&quot;acolite&quot;</em><em>, </em><em>&quot;ocsmart&quot;}</em><em>, </em><em>default &quot;machi&quot;</em>) – MACHI or dark pixel subtraction (in this process), or an
-external tool.</p></li>
+external tool.
+<code class="docutils literal notranslate"><span class="pre">&quot;ocsmart&quot;</span></code> needs an L1C of calibration release <code class="docutils literal notranslate"><span class="pre">&quot;V3.1v2spec&quot;</span></code>
+(<code class="docutils literal notranslate"><span class="pre">calibrate(version=&quot;V3.1v2spec&quot;)</span></code>): its band table has the V2
+band names. Any other release raises ValueError.</p></li>
 <li><p><strong>masked</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default False</em>) – Give the method NaN where <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code> are set.</p></li>
 <li><p><strong>mask_flags</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Only these flags, with <code class="docutils literal notranslate"><span class="pre">masked=True</span></code>.</p></li>
 <li><p><strong>work_dir</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><em>path</em><em>, </em><em>optional</em>) – External tools: where their input and raw output go (kept);
