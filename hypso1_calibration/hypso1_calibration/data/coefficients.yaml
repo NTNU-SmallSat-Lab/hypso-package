@@ -133,6 +133,15 @@ releases:
     spectral: V1
     spectral_full_frame: V2
 
+# The ID of each release, used in products and the portal: cal + the year and month it was made
+# (calYYYYMM), with a letter for a second release in the same month (cal202610b). A version= may
+# name a release by its ID. Dates: the day when known, else the month.
+release_ids:
+  V3.1: {id: cal202610, date: "2026-10-29", note: "Default. HYPSO-1 V3 x0.972, V3 smile and spectral, in-orbit FWHM."}
+  V3.1v2spec: {id: cal202610b, date: "2026-10-29", note: "V3.1 with the V2 spectral calibration (the pre-V3 band names), for OC-SMART."}
+  V2: {id: cal202502, date: "2025-02", note: "The pre-catalog adjusted set (date assumed, as HYPSO-2 V2)."}
+  V1: {id: cal202309, date: "2023-09", note: "The calibration team's v1 (September 2023)."}
+
 # Deprecated coeff_type names -> (coeff_type, release).
 aliases:
   adjusted: [abs, V2]

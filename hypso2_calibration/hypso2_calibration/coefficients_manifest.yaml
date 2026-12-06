@@ -1,11 +1,12 @@
-# SHA-256 of every file under data/, maintained by
+# SHA-256 and git blob ID (git hash-object; find its commits with
+# git log --find-object=<id>) of every file under data/, maintained by
 #   python -m hypso.calibration.manifest update hypso2_calibration
 # tests/test_versioning.py fails if a file changes without this manifest
 # changing too. Commit the updated manifest together with the coefficient
 # change, and tag that commit as a new release (vYY.M.N) - see
 # docs/versioning.rst.
 files:
-  data/coefficients.yaml: 2f19942894f6d9f1eda147f6669b51279f37624f5a60723b6e19881a74b91a57
+  data/coefficients.yaml: 83264624a3da2c27ab900df5665fd0b0b57a10c5b4f613295d74fe1c76ef5cbd
   data/fwhm/h2_srf_fwhm_v31.npz: 0ec8b50f45f9225895c99fa035a00aa2269f9974df2f62070b8d41bab8d95194
   data/optional/h2_distortion_model_v1.npz: 725a1258093406f9700035da872a8e5690e79673a26869027db13b469d196490
   data/radiometric/h2_radiometric_calibration_matrix_full_moved_v2.npz: ceec3db9e1a164c060da2a273e8287c8d70cc1703f044c07068e427bd14d9513
@@ -31,4 +32,31 @@ files:
   data/spectral/h2_spectral_array_lab_smile_row608.npz: b372ffdc15ad74774b900218a0c1e0428d816f9ba7815f701d1ceae0f46b70f3
   data/spectral/spectral_array_calibrated_poly_full_v2.npz: 40627dd626d612c682085545734816e5c4324acb0a17ab3f2848a1ee3306c027
   data/spectral/spectral_array_calibrated_poly_full_v3.npz: 1249552c21b25fe9b2d14c19d0253588cbd218c5f4ef62f566e4820aa31e78d4
+git_blobs:
+  data/coefficients.yaml: bb57679864eb272646560e028ac2150c2876c444
+  data/fwhm/h2_srf_fwhm_v31.npz: b3aaf67440b6e1e979cdb1022a740b36c6861749
+  data/optional/h2_distortion_model_v1.npz: d2aaccc06cadd812d4ee6e09417331aa2dabeaf6
+  data/radiometric/h2_radiometric_calibration_matrix_full_moved_v2.npz: 59328ac112a6c1a89c3ba2deee8adf1e545ce0cd
+  data/radiometric/h2_radiometric_calibration_matrix_full_moved_v3.npz: 257f0157c08afecc8731c1540988e38d37b60ce3
+  data/radiometric/h2_radiometric_calibration_matrix_full_v1_lab.npz: ba9628a4e8723de891a5032a78db3be3d8172382
+  data/radiometric/h2_radiometric_calibration_matrix_full_v2_abs.npz: 7489a007ce06be65b3bce1a4d2f66234cdb8a510
+  data/radiometric/h2_radiometric_calibration_matrix_full_v31_abs.npz: b5408a438797c176ad16a644f92f12b0618c4002
+  data/radiometric/h2_radiometric_calibration_matrix_wide_v31_abs.npz: 21cb98cd272ed8e3153376cf84af539c09cec20d
+  data/reference/EQM_spectral_coeffs_fluorescent_before_shock_vib.npz: 6888c7fccdbfe3cb48af30ee39d3a2230a682311
+  data/reference/FM_pre_spectral_coeffs.npz: 2089f472509ae6dd3001c1cdd6b3b2596bd0cc73
+  data/reference/h2_radiometric_calibration_matrix_moon.npz: d630925136ba5c42617b11e2a4eb93e5e5b1b646
+  data/reference/h2_radiometric_calibration_matrix_nominal.npz: a4c185203f11e750e013050c61fef8f918e8ff54
+  data/reference/h2_radiometric_calibration_matrix_wide.npz: e0e5531fc5661a9fd0542da89486020e229a9189
+  data/reference/h2_spectral_calibration_coefficients.npz: 60c1afaffd038dc3a22de92a84536f6c73c6e8db
+  data/reference/h2_spectral_calibration_matrix.npz: e7be6c05e25793848856874ff45f3a7b5d1fe0b5
+  data/reference/h2_spectral_calibration_matrix_smoothed.npz: 1ddedf647961fdfe16076ec2c0cf32ee084fbc16
+  data/reference/h2_spectral_calibration_wavelengths_center_row_v1.npz: bc658ceb489d9d8536c968aa7218aec8370814ec
+  data/reference/smile_correction_matrix_HYPSO-2_full.npz: 068d75f35110f81ed602e3be72153dd207b14f46
+  data/reference/spectral_bands_HYPSO-2.npz: dc39736bdca7b49e514fe486170c0cc1b71188d7
+  data/smile/smile_correction_matrix_HYPSO-2_full_lab.npz: 2374f69166cde5afac6d4af2d549c0813026c5d3
+  data/smile/smile_correction_matrix_HYPSO-2_full_sobel_v3.npz: 7a4dd85a656ae6793649a7a8bb5f0186e74e788b
+  data/smile/smile_correction_matrix_HYPSO-2_full_v2.npz: de862ff9c14127434fab55b96bc4d8b88777f0c3
+  data/spectral/h2_spectral_array_lab_smile_row608.npz: 27f9e809e7414ad6ae9e2e5bb336054862f8a212
+  data/spectral/spectral_array_calibrated_poly_full_v2.npz: 6c8e953f6deea2db0bef9f2182adcf032a4e9a59
+  data/spectral/spectral_array_calibrated_poly_full_v3.npz: 2a6da2cf77e9c62826be18aa8079f5b0539b0654
 package: hypso2_calibration

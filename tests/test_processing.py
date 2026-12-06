@@ -151,3 +151,21 @@ def test_keystone_needs_a_model():
     from types import SimpleNamespace
     with pytest.raises(ValueError, match="no keystone model"):
         _keystone_model(SimpleNamespace(sat_id="HYPSO-1"))
+
+
+def test_experimental_calibration_end_to_end(l1a, tmp_path):
+    # an experimental calibration (V3.1 with the V2 smile file) gives what mixing {"smile": "V2"} gives, and the product
+    # says it is experimental, its ID, its base, and each file's sha256 and git blob ID; a release says its calYYYYMM ID
+    from hypso.calibration.manifest import git_blob
+    v2_smile = files("hypso2_calibration").joinpath("data/smile/smile_correction_matrix_HYPSO-2_full_v2.npz")
+    spec = {"id": "exp-v2smile", "base": "cal202610", "smile": str(v2_smile), "note": "V3.1 with the V2 smile"}
+    exp = l1a_to_l1b(l1a.tree, "abs", version=spec)
+    mixed = l1a_to_l1b(l1a.tree, "abs", version={"smile": "V2"})
+    np.testing.assert_array_equal(exp.dataset["Lt"].values, mixed.dataset["Lt"].values)
+    step = exp["metadata/processing/l1b"].attrs
+    assert step["calibration_release"] == "exp-v2smile" and step["calibration_experimental"] == "yes"
+    assert step["calibration_base_release"] == "cal202610" and step["calibration_note"] == "V3.1 with the V2 smile"
+    assert step["smile_git_blob"] == git_blob(v2_smile) and step["smile_file"] == v2_smile.name
+    release = l1a_to_l1b(l1a.tree, "abs", version="V3.1")["metadata/processing/l1b"].attrs
+    assert release["calibration_release"] == "cal202610" and release["calibration_release_date"] == "2026-10-29"
+    assert "calibration_experimental" not in release

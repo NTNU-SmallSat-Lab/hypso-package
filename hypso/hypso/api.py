@@ -537,9 +537,11 @@ class Product:
         coeff_type : str, optional
             Radiometric variant: ``"abs"`` (default), ``"moved"`` or ``"lab"``.
         version : str or dict, optional
-            Coefficient release: ``"V3.1"`` (default), ``"V3.1v2spec"`` (for
-            OC-SMART), ``"V2"``, ``"V1"``; or ``{correction: release}`` to mix
-            them, e.g. ``{"smile": "V2"}``. See docs/calibration.rst.
+            Coefficient release, by ID (``"cal202610"``) or name: ``"V3.1"``
+            (default), ``"V3.1v2spec"`` (for OC-SMART), ``"V2"``, ``"V1"``; or
+            ``{correction: release}`` to mix them, e.g. ``{"smile": "V2"}``; or
+            an experimental calibration (a .yaml path, ``exp-<name>``). See
+            docs/calibration.rst.
         **kwargs
             Passed to :func:`hypso.processing.l1a_to_l1b`: ``coeff_files``
             (explicit files), ``radiometric``, ``smile``, ``destripe``,

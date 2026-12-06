@@ -26,7 +26,7 @@ def test_default_is_abs_v31():
         "spectral_full_frame": "spectral_array_calibrated_poly_full_v3.npz",
         "fwhm": "h2_srf_fwhm_v31.npz",
     }
-    assert files["selection"] == {"coeff_type": "abs", "release": "V3.1", "radiometric": "V3.1/abs",
+    assert files["selection"] == {"coeff_type": "abs", "release": "V3.1", "release_id": "cal202610", "release_date": "2026-10-29", "radiometric": "V3.1/abs",
                                   "smile": "V3", "spectral": "V3", "spectral_full_frame": "V3", "fwhm": "V3.1"}
 
 
@@ -149,9 +149,9 @@ def test_hypso1_versions_and_names():
     # HYPSO-1 on HYPSO-2's scheme (REFACTOR_PROGRESS.md ×69): V3.1 (default, ×92) / V2 / V1;
     # a variant without a version takes the newest release that has it (moved -> V2, lab -> V1).
     from hypso1_calibration import get_hypso1_calibration_files, resolve_coefficients as resolve1
-    assert resolve1() == {"coeff_type": "abs", "release": "V3.1", "radiometric": "V3.1/abs", "smile": "V3",
+    assert resolve1() == {"coeff_type": "abs", "release": "V3.1", "release_id": "cal202610", "release_date": "2026-10-29", "radiometric": "V3.1/abs", "smile": "V3",
                           "destriping": "V1", "spectral": "V3", "spectral_full_frame": "V2", "fwhm": "V3.1"}
-    assert resolve1("moved") == {"coeff_type": "moved", "release": "V2", "radiometric": "V2/moved", "smile": "V1",
+    assert resolve1("moved") == {"coeff_type": "moved", "release": "V2", "release_id": "cal202502", "release_date": "2025-02", "radiometric": "V2/moved", "smile": "V1",
                                  "destriping": "V1", "spectral": "V2", "spectral_full_frame": "V2", "fwhm": None}
     names = lambda f: {k: (Path(str(v)).name if v else None) for k, v in f.items() if k not in ("crop_modes", "selection")}
     v31 = get_hypso1_calibration_files("wide")
@@ -208,3 +208,66 @@ def test_v1_spectral_is_the_lab_smile_row_608():
     files = get_hypso2_calibration_files(coeff_type="lab", version="V1")
     with np.load(files["smile"]) as smile, np.load(files["spectral"]) as spectral:
         np.testing.assert_array_equal(spectral[spectral.files[0]], smile[smile.files[0]][62 + 1092 // 2])
+
+
+@pytest.mark.parametrize("package", ["hypso1_calibration", "hypso2_calibration"])
+def test_release_ids(package):
+    # every release has an ID calYYYYMM[letter], unique, dated; a version= may name a release by its ID
+    import importlib
+    import re
+    mod = importlib.import_module(package)
+    catalog = importlib.import_module(f"{package}.main").CATALOG
+    ids = catalog["release_ids"]
+    assert set(ids) == set(catalog["releases"])
+    assert len({v["id"] for v in ids.values()}) == len(ids)
+    for name, v in ids.items():
+        assert re.fullmatch(r"cal20\d\d(0[1-9]|1[0-2])[b-z]?", v["id"]), v
+        assert str(v["date"]).startswith(v["id"][3:7] + "-" + v["id"][7:9]), v
+        resolve = mod.resolve_coefficients
+        kind = sorted(catalog["radiometric"][catalog["releases"][name]["radiometric"]])[0]   # a variant this release has
+        by_id, by_name = resolve(kind, version=v["id"].upper()), resolve(kind, version=name)
+        assert by_id == by_name and by_id["release_id"] == v["id"]
+    mixed = mod.resolve_coefficients(version={"smile": "V2"} if package == "hypso2_calibration" else {"smile": "V1"})
+    assert mixed["release"] == "custom" and mixed["release_id"] == "custom"
+
+
+def test_git_blob_ids_match_git(tmp_path):
+    # the manifest's git blob IDs are git's own object IDs (git hash-object), so git log --find-object finds them
+    import shutil
+    import subprocess
+    from hypso.calibration.manifest import check, git_blob, load_blobs
+    f = tmp_path / "x.bin"
+    f.write_bytes(b"hello\n")
+    assert git_blob(f) == "ce013625030ba8dba906f756967f9e9ca394464a"
+    for package in ("hypso1_calibration", "hypso2_calibration"):
+        assert load_blobs(package) and not check(package)["blobs"]
+    if shutil.which("git"):
+        path = Path(__file__).resolve().parents[1] / "hypso2_calibration/hypso2_calibration/data/coefficients.yaml"
+        assert subprocess.run(["git", "hash-object", str(path)], capture_output=True, text=True).stdout.strip() == git_blob(path)
+
+
+def test_experimental_calibration(tmp_path):
+    # a release with some files replaced: its own exp ID, the base recorded, files checked; never taken for a release
+    import shutil
+    from hypso.calibration import experimental
+    base = get_hypso2_calibration_files(version="cal202610")
+    smile = tmp_path / "smile_test.npz"
+    shutil.copy(get_hypso2_calibration_files(version="V2")["smile"], smile)
+    spec_file = tmp_path / "exp-newsmile.yaml"
+    spec_file.write_text("id: exp-newsmile\nbase: cal202610\nsmile: smile_test.npz\nnote: a test\ndate: 2026-12-10\n")
+    spec = experimental.load_spec(str(spec_file))
+    assert spec["smile"] == smile and spec["base"] == "cal202610"
+    files, sel = experimental.apply(spec, {**{k: base[k] for k in ("radiometric", "smile", "destriping", "spectral", "fwhm")},
+                                           "crop_modes": {"smile": "as_is"}}, base["selection"])
+    assert files["smile"] == smile and files["radiometric"] == base["radiometric"] and "smile" not in files["crop_modes"]
+    assert sel["release"] == "experimental" and sel["release_id"] == "exp-newsmile" and sel["base_release"] == "cal202610"
+    assert sel["smile"] == "experimental (smile_test.npz)" and sel["spectral"] == "V3" and sel["note"] == "a test"
+    assert experimental.load_spec("V3.1") is None and experimental.load_spec({"smile": "V2"}) is None
+    for bad in ({"id": "cal202612", "base": "cal202610", "smile": str(smile)},        # not exp: would pass as a release
+                {"id": "exp-x", "smile": str(smile)},                                   # no base
+                {"id": "exp-x", "base": "cal202610"},                                   # replaces nothing
+                {"id": "exp-x", "base": "cal202610", "smile": str(smile), "colour": 1}):
+        with pytest.raises(ValueError):
+            experimental.load_spec(bad)
+    with pytest.raises(FileNotFoundError):
+        experimental.load_spec({"id": "exp-x", "base": "cal202610", "smile": str(tmp_path / "none.npz")})

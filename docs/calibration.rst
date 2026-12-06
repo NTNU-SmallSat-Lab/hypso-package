@@ -30,15 +30,39 @@ product tree.
 Releases
 --------
 
-==============  ==========================  ===========  ========  ==============
-Release         Radiometric variants        Smile        Spectral  FWHM
-==============  ==========================  ===========  ========  ==============
-V3.1 (default)  ``abs``, ``moved``          V3 (Sobel)   V3        V3.1 (in-orbit)
-V3.1v2spec      ``abs``, ``moved``          V3 (Sobel)   **V2**    V3.1 (in-orbit)
-V2              ``abs``, ``moved``          V2           V2        sensor profile
-V1              ``lab``                     V1 (lab)     V1 (lab)  sensor profile
-V1v2spec        ``lab``                     V1 (lab)     **V2**    sensor profile
-==============  ==========================  ===========  ========  ==============
+==============  ===========  ==========================  ===========  ========  ==============
+Release         ID           Radiometric variants        Smile        Spectral  FWHM
+==============  ===========  ==========================  ===========  ========  ==============
+V3.1 (default)  cal202610    ``abs``, ``moved``          V3 (Sobel)   V3        V3.1 (in-orbit)
+V3.1v2spec      cal202610b   ``abs``, ``moved``          V3 (Sobel)   **V2**    V3.1 (in-orbit)
+V2              cal202502    ``abs``, ``moved``          V2           V2        sensor profile
+V1              cal202408    ``lab``                     V1 (lab)     V1 (lab)  sensor profile
+V1v2spec        cal202611    ``lab``                     V1 (lab)     **V2**    sensor profile
+==============  ===========  ==========================  ===========  ========  ==============
+
+Release IDs
+~~~~~~~~~~~
+
+Each release also has an ID, ``cal`` and the year and month it was made
+(``calYYYYMM``), with a letter for a second release in the same month
+(``cal202610b``). The IDs sort in time and need no dots, so they go into file
+names and URLs as they are; the portal and products show them. ``version=``
+takes an ID as well as a name (``version="cal202610b"`` is ``"V3.1v2spec"``),
+and the selection reports it (``release_id``, ``release_date``; ``custom``
+when versions are mixed). L1B records it in ``metadata/processing/l1b`` as
+``calibration_release`` (and ``calibration_release_date``).
+
+The IDs, dates and a note per release are ``release_ids`` in each package's
+``data/coefficients.yaml``. A new release takes the next ID for its month;
+release names (``V3.1`` ...) keep working. HYPSO-1 has its own IDs (V1:
+``cal202309``, V2: ``cal202502``, V3.1: ``cal202610``, V3.1v2spec: ``cal202610b``).
+The dates of HYPSO-2 V2 and both V2s are approximate (the month).
+
+Every coefficient file's SHA-256 and git blob ID (``git hash-object``) are in
+``coefficients_manifest.yaml``, and each product records both for the files
+it used (``<kind>_sha256``, ``<kind>_git_blob``). ``git log --find-object=<id>``
+in hypso-package gives the commits that added or changed that exact file, with
+no git needed where the product was made.
 
 * **V3.1** (2026-10-29, production's default ``v31``): ``abs`` is V3 ``abs``
   rescaled, about 3.7% lower radiance for full-frame captures and 2.9% for

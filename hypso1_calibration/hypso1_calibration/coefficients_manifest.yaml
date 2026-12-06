@@ -1,11 +1,12 @@
-# SHA-256 of every file under data/, maintained by
+# SHA-256 and git blob ID (git hash-object; find its commits with
+# git log --find-object=<id>) of every file under data/, maintained by
 #   python -m hypso.calibration.manifest update hypso1_calibration
 # tests/test_versioning.py fails if a file changes without this manifest
 # changing too. Commit the updated manifest together with the coefficient
 # change, and tag that commit as a new release (vYY.M.N) - see
 # docs/versioning.rst.
 files:
-  data/coefficients.yaml: aadfe2101b186629b8cc88e00d6fd41cc6af046123fe0bf7bc324cea3462da91
+  data/coefficients.yaml: f876e9abf75f84878444f1394b278d605e5e23f52fa69b77055012a879b1234e
   data/destriping/destriping_matrix_HYPSO-1_nominal_v1.npz: aed4c507788aff9e0145a9a22fd9d0ce4e7bdbbb9810d7cdd6ffdf1f78088ec4
   data/destriping/destriping_matrix_HYPSO-1_wide_v1.npz: 81e7ca53aca4a87ae7114c5f111ed48a66140b76cdc852f3ef42e33e610aa29c
   data/fwhm/h1_srf_fwhm_v31.npz: a6f52a2c108a9a17f9b87a6e70f7e9c2ddce78a1fd7c3e5bc857cb5cd124b8c8
@@ -25,4 +26,25 @@ files:
   data/spectral/spectral_array_calibrated_poly_full.npz: 2882cf7ab7ebffc6e19ae2419d8a1b2a6c6a187f7c6f7c7c7b26dbcf08a107c7
   data/spectral/spectral_array_calibrated_poly_full_v3.npz: d336e50caaa929fe3fc6222d4c29f1ab1be45df2c6973c4064d020db832a0a79
   data/spectral/spectral_calibration_wavelengths_center_row_HYPSO-1.npz: 51322e5664d455f7ad8531bff25d8cd32e8290a4727ac0eb3198e1050f75ff6f
+git_blobs:
+  data/coefficients.yaml: 626712174a783be850ddc73f54f01110cc5ac27e
+  data/destriping/destriping_matrix_HYPSO-1_nominal_v1.npz: b83e1b223fb8bfed6814b54c7ebdecdaacf9968c
+  data/destriping/destriping_matrix_HYPSO-1_wide_v1.npz: 5f7f40c34478033406a1f628f762c78d838c967f
+  data/fwhm/h1_srf_fwhm_v31.npz: a46155e3271853ed87c47c21225d6a8273baa993
+  data/radiometric/h1_radiometric_calibration_matrix_full_moved.npz: 1f997c2521c98fa57d138663355ee952070d24ca
+  data/radiometric/radiometric_calibration_matrix_HYPSO-1_full_v1.npz: d0639cacc0f10f690bfeb40dd75026066c0be944
+  data/radiometric/radiometric_calibration_matrix_HYPSO-1_full_v1_adjusted_v11.npz: 7b9c1533d0f98efcec31d41fc2b706464d06b22d
+  data/radiometric/radiometric_calibration_matrix_HYPSO-1_full_v31.npz: 230fc8cd1d2882ea8c77bc24eca081f7e86afb02
+  data/radiometric/radiometric_calibration_matrix_HYPSO-1_moon.npz: 08dc03aed63f7d4df904fb4b266a1421c5d08504
+  data/radiometric/radiometric_calibration_matrix_HYPSO-1_wide_v31.npz: 95e2e74f899d3795eecdac8b42d5076cb3ad88a1
+  data/reference/radiometric_calibration_matrix_HYPSO-1_nominal_v1.npz: cdd64f4a7c7aaac4497c146dc63e95e27742d918
+  data/reference/radiometric_calibration_matrix_HYPSO-1_wide_v1.npz: edd7a2cfb1dda736d9a2cfc638c216a5fd0c666b
+  data/reference/spectral_bands_HYPSO-1_v1.npz: 098afbc34d33a872991086c3114f04841d0390f5
+  data/smile/smile_correction_matrix_HYPSO-1_full_sobel_v3.npz: c080676f7c262e935cf3c94211f10c7a5bf945c7
+  data/smile/smile_correction_matrix_HYPSO-1_nominal_v1.npz: ff350da19a446b7cdd6ed539580967a81071cc01
+  data/smile/smile_correction_matrix_HYPSO-1_wide_v1.npz: fe896f2159c69c1f8ed0d99f782cadd8d92d6795
+  data/smile/spectral_calibration_matrix_HYPSO-1_full_v1.npz: 89000cbb909e4170fc53e482997fd44498489712
+  data/spectral/spectral_array_calibrated_poly_full.npz: 0042bf808ec22921e21a644de2fa81a7f82c1275
+  data/spectral/spectral_array_calibrated_poly_full_v3.npz: ab4256582f18f63fb4d3120e42182c18291f8edd
+  data/spectral/spectral_calibration_wavelengths_center_row_HYPSO-1.npz: aeb443cabdc3965fae59548ea80b31067fc9cb3c
 package: hypso1_calibration

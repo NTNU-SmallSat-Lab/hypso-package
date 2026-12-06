@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import xarray as xr
 
-from hypso.calibration.manifest import sha256_file
+from hypso.calibration.manifest import git_blob, sha256_file
 from hypso.versioning import package_info
 
 # 3.0: L1B is radiance with or without geometry, L1C is reflectance (2.0: L1C
@@ -101,7 +101,8 @@ def calibration_attrs(package: str, files: dict) -> dict:
     Returns
     -------
     dict
-        The package's version and commit, and each file's name and sha256.
+        The package's version and commit, and each file's name, sha256 and git blob ID
+        (``git log --find-object=<id>`` in hypso-package gives the commits that added it).
     """
     attrs = _package_attrs("calibration_package", package)
     for kind, path in files.items():
@@ -109,6 +110,7 @@ def calibration_attrs(package: str, files: dict) -> dict:
             continue
         attrs[f"{kind}_file"] = Path(path).name
         attrs[f"{kind}_sha256"] = sha256_file(path)
+        attrs[f"{kind}_git_blob"] = git_blob(path)
     return attrs
 
 

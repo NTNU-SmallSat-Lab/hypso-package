@@ -153,6 +153,16 @@ spectral_note:
     renames integer-wavelength bands relative to V2; OC-SMART's HYPSO band
     table and POLYMER band settings select bands by these names.
 
+# The ID of each release, used in products and the portal: cal + the year and month it was made
+# (calYYYYMM), with a letter for a second release in the same month (cal202610b). A version= may
+# name a release by its ID. Dates: the day when known, else the month.
+release_ids:
+  V3.1: {id: cal202610, date: "2026-10-29", note: "Default. V3 abs rescaled to the HYPSO-1/PACE Libya-4 level (x0.963), V3 smile and spectral, in-orbit FWHM."}
+  V3.1v2spec: {id: cal202610b, date: "2026-10-29", note: "V3.1 with the V2 spectral calibration (the pre-V3 band names): what OC-SMART is trained on."}
+  V2: {id: cal202502, date: "2025-02", note: "The pre-V3 adjusted set (date approximate)."}
+  V1: {id: cal202408, date: "2024-08", note: "The lab calibration, from before launch (HYPSO-2 launched 2024-08)."}
+  V1v2spec: {id: cal202611, date: "2026-11-04", note: "V1 (the lab calibration) with the V2 spectral calibration (the pre-V3 band names), for OC-SMART."}
+
 # Deprecated coeff_type names -> (coeff_type, release).
 aliases:
   adjusted: [abs, V2]

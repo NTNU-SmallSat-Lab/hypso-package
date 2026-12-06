@@ -71,7 +71,8 @@ Calibration coefficient manifests
 ---------------------------------
 
 Each calibration package contains ``coefficients_manifest.yaml``: the SHA-256
-of every file under its ``data/`` directory. ``tests/test_versioning.py``
+and the git blob ID (what ``git hash-object`` prints) of every file under its
+``data/`` directory. ``tests/test_versioning.py``
 fails if a coefficient file is changed, added or removed without the manifest
 being updated, so coefficient changes cannot slip in without a version bump
 (as happened in ``04cd011f``, which replaced the HYPSO-2 smile matrix while
@@ -82,6 +83,8 @@ the version stayed ``26.02.0``).
    python -m hypso.calibration.manifest check            # both packages
    python -m hypso.calibration.manifest update hypso2_calibration
 
-Product files record the same SHA-256 for each coefficient file actually
-loaded, so a product's coefficients can be compared with any release's
-manifest.
+Product files record the same SHA-256 and git blob ID for each coefficient
+file actually loaded, so a product's coefficients can be compared with any
+release's manifest, and ``git log --find-object=<blob id>`` finds the commits
+of that file. A new calibration release also gets an ID in ``release_ids``
+(``calYYYYMM``, :doc:`calibration`).

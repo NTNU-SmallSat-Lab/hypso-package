@@ -25,7 +25,8 @@ MANIFEST_NAME = "coefficients_manifest.yaml"
 CALIBRATION_PACKAGES = ("hypso1_calibration", "hypso2_calibration")
 
 _HEADER = """\
-# SHA-256 of every file under data/, maintained by
+# SHA-256 and git blob ID (git hash-object; find its commits with
+# git log --find-object=<id>) of every file under data/, maintained by
 #   python -m hypso.calibration.manifest update {package}
 # tests/test_versioning.py fails if a file changes without this manifest
 # changing too. Commit the updated manifest together with the coefficient
@@ -43,16 +44,37 @@ def sha256_file(path) -> str:
     return h.hexdigest()
 
 
+def git_blob(path) -> str:
+    """Git's object ID of a file's content (what ``git hash-object`` prints): the same file in any
+    clone or install, found in the repository with ``git log --find-object=<id>`` (the commits that
+    added or changed it), with no git needed to compute it."""
+    p = Path(path)
+    h = hashlib.sha1(f"blob {p.stat().st_size}\0".encode())
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def _package_dir(package: str) -> Path:
     return Path(importlib.import_module(package).__file__).resolve().parent
 
 
+def _data_files(package: str):
+    root = _package_dir(package)
+    return root, [p for p in sorted((root / "data").rglob("*")) if p.is_file() and "__pycache__" not in p.parts]
+
+
 def compute(package: str) -> dict:
     """{path relative to the package dir (posix): sha256} for data/**."""
-    root = _package_dir(package)
-    return {p.relative_to(root).as_posix(): sha256_file(p)
-            for p in sorted((root / "data").rglob("*"))
-            if p.is_file() and "__pycache__" not in p.parts}
+    root, paths = _data_files(package)
+    return {p.relative_to(root).as_posix(): sha256_file(p) for p in paths}
+
+
+def compute_blobs(package: str) -> dict:
+    """{path relative to the package dir (posix): git blob ID} for data/**."""
+    root, paths = _data_files(package)
+    return {p.relative_to(root).as_posix(): git_blob(p) for p in paths}
 
 
 def manifest_path(package: str) -> Path:
@@ -65,10 +87,15 @@ def load(package: str) -> dict:
     return yaml.safe_load(manifest_path(package).read_text())["files"]
 
 
+def load_blobs(package: str) -> dict:
+    """The manifest's ``{path: git blob ID}`` ({} in a manifest from before they were kept)."""
+    return yaml.safe_load(manifest_path(package).read_text()).get("git_blobs") or {}
+
+
 def write(package: str) -> Path:
     """Recompute the package's checksums and write its manifest."""
     path = manifest_path(package)
-    body = yaml.safe_dump({"package": package, "files": compute(package)}, sort_keys=True)
+    body = yaml.safe_dump({"package": package, "files": compute(package), "git_blobs": compute_blobs(package)}, sort_keys=True)
     path.write_text(_HEADER.format(package=package) + body)
     return path
 
@@ -77,10 +104,12 @@ def check(package: str) -> dict:
     """{"missing": [...], "unlisted": [...], "changed": [...]} - all empty
     when the package's data/ matches its manifest."""
     listed, actual = load(package), compute(package)
+    blobs, actual_blobs = load_blobs(package), compute_blobs(package)
     return {
         "missing": sorted(set(listed) - set(actual)),
         "unlisted": sorted(set(actual) - set(listed)),
         "changed": sorted(k for k in set(listed) & set(actual) if listed[k] != actual[k]),
+        "blobs": sorted(k for k in actual if blobs.get(k) != actual_blobs[k]),   # git blob IDs missing or wrong
     }
 
 
