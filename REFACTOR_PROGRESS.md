@@ -357,6 +357,23 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
      ancillary vs AUX there.
    For each: extend `test_ocsmart_every_output_is_written`'s check (every variable of the tool's raw output is
    in the L2A, an L2B or the AUX file) to that tool's real output.
+4w. **Georeferencing: improve it, and check what we have** (user, 2026-12-08). The package has two sources:
+   indirect (the ground processing's GCP-corrected `processing-temp/*_indirectgeoref.dat`, read as they are) and
+   direct (ADCS position and attitude, `georeference_l1b`). Neither is checked today; 4h is the larger plan for a
+   physical model. To do first:
+   - **Check:** direct against indirect over the library (both exist for many captures): the offset per capture,
+     along- and cross-track, and whether it follows the ADCS sampling (0.25 s or 30 s during the capture). The
+     camera prototype (4h) saw a 2.4 km cross-track mean bias that may be in the indirect georeferencing or the
+     attitude. Check the indirect coordinates themselves where the truth is known (AERONET-OC platforms, coastlines),
+     and find the captures where the ground processing's matching failed (low-texture scenes) so they can be flagged.
+   - **Speed:** the sun and sensor angles take most of the time. On a 598-line capture (2026-12-08),
+     `georeference_l1b` took 92 s: direct coordinates 10 s, `compute_local_angles` 82 s (astropy per frame and
+     pixel). Vectorise it (astropy on arrays, or skyfield). hypso-workflow's capture records take the angles at 12
+     frames instead, within 0.02 deg of the L1C's mean angles on two captures.
+   - **Robustness:** `direct_georeference` returns ints when the telemetry points off the Earth, and the whole
+     capture then has no direct geometry (e.g. aeronetvenice_2026-06-26T11-22-35Z). It could keep the lines that
+     hit the Earth, or say which lines failed. Some server L1As do not open at all: `metadata/corrections` is missing
+     (aquawatchgoogang_2025-11-28T00-04-14Z). Check how many there are, and read them or fail clearly.
 4f. **Keystone review** (×77, for the calibration team): HYPSO-2's distortion model (`h2_distortion_model_v1.npz`,
    `optional: keystone` in coefficients.yaml, `enabled: false`) is applied only with `calibrate(keystone=True)`,
    with a warning. Questions: is B_hat valid for the flight model; is the sample axis oriented as the detector
