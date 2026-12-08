@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.rgb.registration &#8212; hypso 26.12.0-6-ge8283666</title>
+    <title>hypso.rgb.registration &#8212; hypso 26.12.0-9-g5b7e2534</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=f0a5373f"></script>
+    <script src="../../../../_static/documentation_options.js?v=c53ba3f4"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/rgb/registration/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-6-ge8283666</p>
+    <p class="title logo__title">hypso 26.12.0-9-g5b7e2534</p>
   
 </a></div>
     
@@ -704,7 +704,7 @@ resolution, i.e. outside the swath). Arrays of the camera’s <code class="docut
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>camera</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.9.0)"><em>xarray.DataArray</em></a>) – <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x,</span> <span class="pre">channel)</span></code> image (<a class="reference internal" href="../index.html#hypso.rgb.read_camera_image" title="hypso.rgb.read_camera_image"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.rgb.read_camera_image()</span></code></a>).</p></li>
+<li><p><strong>camera</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.12.0)"><em>xarray.DataArray</em></a>) – <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x,</span> <span class="pre">channel)</span></code> image (<a class="reference internal" href="../index.html#hypso.rgb.read_camera_image" title="hypso.rgb.read_camera_image"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.rgb.read_camera_image()</span></code></a>).</p></li>
 <li><p><strong>registration</strong> (<a class="reference internal" href="#hypso.rgb.registration.CameraRegistration" title="hypso.rgb.registration.CameraRegistration"><em>CameraRegistration</em></a>) – From <a class="reference internal" href="#hypso.rgb.registration.register_camera" title="hypso.rgb.registration.register_camera"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_camera()</span></code></a>; must be <code class="docutils literal notranslate"><span class="pre">ok</span></code>.</p></li>
 <li><p><strong>hsi</strong> (<a class="reference internal" href="../../index.html#hypso.Product" title="hypso.Product"><em>hypso.Product</em></a><em>, </em><em>optional</em>) – The HSI product, to flag camera pixels outside its swath (their
 geolocation is extrapolated from the fit).</p></li>
@@ -716,7 +716,7 @@ geolocation is extrapolated from the fit).</p></li>
 with <code class="docutils literal notranslate"><span class="pre">to_netcdf</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.9.0)">xarray.Dataset</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.12.0)">xarray.Dataset</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -744,7 +744,7 @@ camera image of <code class="docutils literal notranslate"><span class="pre">sha
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>camera</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.9.0)"><em>xarray.DataArray</em></a>) – <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x,</span> <span class="pre">channel)</span></code> image from <a class="reference internal" href="../index.html#hypso.rgb.read_camera_image" title="hypso.rgb.read_camera_image"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.rgb.read_camera_image()</span></code></a>
+<li><p><strong>camera</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.12.0)"><em>xarray.DataArray</em></a>) – <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x,</span> <span class="pre">channel)</span></code> image from <a class="reference internal" href="../index.html#hypso.rgb.read_camera_image" title="hypso.rgb.read_camera_image"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.rgb.read_camera_image()</span></code></a>
 (demosaiced, rotated as the ground processing does).</p></li>
 <li><p><strong>hsi</strong> (<a class="reference internal" href="../../index.html#hypso.Product" title="hypso.Product"><em>hypso.Product</em></a>) – The capture’s georeferenced L1B or L1C product (needs geolocation).</p></li>
 <li><p><strong>resolution</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default 150</em>) – Pixel size (m) of the UTM map the camera is matched against.</p></li>

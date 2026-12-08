@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing.l2b &#8212; hypso 26.12.0-6-ge8283666</title>
+    <title>hypso.processing.l2b &#8212; hypso 26.12.0-9-g5b7e2534</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=f0a5373f"></script>
+    <script src="../../../../_static/documentation_options.js?v=c53ba3f4"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/l2b/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-6-ge8283666</p>
+    <p class="title logo__title">hypso 26.12.0-9-g5b7e2534</p>
   
 </a></div>
     
@@ -633,7 +633,7 @@ quantity and band (<code class="docutils literal notranslate"><span class="pre">
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – An L2A tree; most algorithms need <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> (<code class="docutils literal notranslate"><span class="pre">L2A.RRS.*</span></code>).</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – An L2A tree; most algorithms need <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> (<code class="docutils literal notranslate"><span class="pre">L2A.RRS.*</span></code>).</p></li>
 <li><p><strong>group</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – L2B group, <code class="docutils literal notranslate"><span class="pre">&quot;BGC&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;IOP&quot;</span></code>.</p></li>
 <li><p><strong>algorithm</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – See <code class="xref py py-data docutils literal notranslate"><span class="pre">hypso.processing.l2b_algorithms.ALGORITHMS</span></code>; default the
 group’s default (BGC: <code class="docutils literal notranslate"><span class="pre">&quot;oci&quot;</span></code>, IOP: <code class="docutils literal notranslate"><span class="pre">&quot;qaa&quot;</span></code>).</p></li>
@@ -643,7 +643,7 @@ group’s default (BGC: <code class="docutils literal notranslate"><span class="
 <dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">...L2B.&lt;group&gt;.&lt;algorithm&gt;</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -655,7 +655,7 @@ group’s default (BGC: <code class="docutils literal notranslate"><span class="
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – The L2A product the variables were derived from.</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – The L2A product the variables were derived from.</p></li>
 <li><p><strong>group</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Product group, a key of <code class="xref py py-data docutils literal notranslate"><span class="pre">hypso.io.naming.L2B_GROUPS</span></code>.</p></li>
 <li><p><strong>source</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Algorithm or tool, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;oc4&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;polymer&quot;</span></code> (a file-name token).</p></li>
 <li><p><strong>variables</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – <code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">xarray.DataArray</span> <span class="pre">or</span> <span class="pre">(array,</span> <span class="pre">attrs)}</span></code>, each of the product’s
@@ -664,7 +664,7 @@ spatial shape; attributes should include <code class="docutils literal notransla
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -675,7 +675,7 @@ spatial shape; attributes should include <code class="docutils literal notransla
 <dd><p>Separate an L2A’s AC-tool intermediates (its other per-band outputs).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – An L2A tree from <a class="reference internal" href="../index.html#hypso.processing.correct_atmosphere" title="hypso.processing.correct_atmosphere"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.processing.correct_atmosphere()</span></code></a>; the
+<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – An L2A tree from <a class="reference internal" href="../index.html#hypso.processing.correct_atmosphere" title="hypso.processing.correct_atmosphere"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.processing.correct_atmosphere()</span></code></a>; the
 intermediates are its <code class="xref py py-data docutils literal notranslate"><span class="pre">hypso.io.product.INTERMEDIATES_NODE</span></code>
 child (2D variables such as <code class="docutils literal notranslate"><span class="pre">Lt_434</span></code>).</p>
 </dd>
@@ -697,7 +697,7 @@ none.</p>
 <dd><p>Separate an L2A’s AC-tool products from its reflectance.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – An L2A tree, e.g. from <a class="reference internal" href="../index.html#hypso.processing.correct_atmosphere" title="hypso.processing.correct_atmosphere"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.processing.correct_atmosphere()</span></code></a> or
+<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – An L2A tree, e.g. from <a class="reference internal" href="../index.html#hypso.processing.correct_atmosphere" title="hypso.processing.correct_atmosphere"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.processing.correct_atmosphere()</span></code></a> or
 an L2A file written before the products moved to L2B.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

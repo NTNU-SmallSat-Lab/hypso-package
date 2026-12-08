@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso &#8212; hypso 26.12.0-6-ge8283666</title>
+    <title>hypso &#8212; hypso 26.12.0-9-g5b7e2534</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=f0a5373f"></script>
+    <script src="../../_static/documentation_options.js?v=c53ba3f4"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-6-ge8283666</p>
+    <p class="title logo__title">hypso 26.12.0-9-g5b7e2534</p>
   
 </a></div>
     
@@ -641,7 +641,7 @@
 immutable: processing methods return a new Product.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – A product tree as read by <a class="reference internal" href="io/product/index.html#hypso.io.product.read_product" title="hypso.io.product.read_product"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.io.product.read_product()</span></code></a>.</p>
+<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – A product tree as read by <a class="reference internal" href="io/product/index.html#hypso.io.product.read_product" title="hypso.io.product.read_product"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.io.product.read_product()</span></code></a>.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the tree has no valid <code class="docutils literal notranslate"><span class="pre">processing_level</span></code> (L1A-L1C, L2A, L2B).</p>
@@ -933,7 +933,7 @@ coarser than the product. Flags are combined as in
 the target’s latitude and longitude.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.9.0)">xarray.Dataset</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.12.0)">xarray.Dataset</a></p>
 </dd>
 </dl>
 <div class="admonition seealso">
@@ -991,7 +991,7 @@ reflectance, SRFs) give the same values as on all bands.</p>
 <dd class="field-even"><p>Values over <code class="docutils literal notranslate"><span class="pre">bands</span></code>, with wavelength coordinates.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.9.0)">xarray.DataArray</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.12.0)">xarray.DataArray</a></p>
 </dd>
 </dl>
 <div class="admonition seealso">
@@ -1130,7 +1130,7 @@ any finite band in <code class="docutils literal notranslate"><span class="pre">
 window’s mean angles. See <a class="reference internal" href="window/index.html#module-hypso.window" title="hypso.window"><code class="xref py py-mod docutils literal notranslate"><span class="pre">hypso.window</span></code></a>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.9.0)">xarray.Dataset</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.12.0)">xarray.Dataset</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1166,7 +1166,7 @@ flagged. Names may contain letters, digits and <code class="docutils literal not
 <dd><p>A new Product with derived 2D variables added.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>**variables</strong> (<em>array_like</em><em> or </em><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.9.0)"><em>xarray.DataArray</em></a>) – <code class="docutils literal notranslate"><span class="pre">name=values</span></code> with the product’s spatial shape; a DataArray’s
+<dd class="field-odd"><p><strong>**variables</strong> (<em>array_like</em><em> or </em><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.12.0)"><em>xarray.DataArray</em></a>) – <code class="docutils literal notranslate"><span class="pre">name=values</span></code> with the product’s spatial shape; a DataArray’s
 attributes (e.g. <code class="docutils literal notranslate"><span class="pre">units</span></code>) are kept. Written with the product
 and read back by <a class="reference internal" href="#hypso.open" title="hypso.open"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.open()</span></code></a>.</p>
 </dd>
@@ -1237,7 +1237,7 @@ products to one file.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="hypso.Product.cube">
-<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">cube</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.9.0)"><span class="pre">xarray.DataArray</span></a></em><a class="headerlink" href="#hypso.Product.cube" title="Link to this definition">#</a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">cube</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.12.0)"><span class="pre">xarray.DataArray</span></a></em><a class="headerlink" href="#hypso.Product.cube" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">dn</span></code>, <code class="docutils literal notranslate"><span class="pre">Lt</span></code>, <code class="docutils literal notranslate"><span class="pre">rhot</span></code> or the L2A variable.</p>
 <p>Dimensions <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">samples,</span> <span class="pre">bands)</span></code>, or <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x,</span> <span class="pre">bands)</span></code> when
 gridded, with <code class="docutils literal notranslate"><span class="pre">wavelength</span></code>, <code class="docutils literal notranslate"><span class="pre">radiation_wavelength</span></code> and <code class="docutils literal notranslate"><span class="pre">fwhm</span></code>
@@ -1248,7 +1248,7 @@ products are <a class="reference internal" href="#hypso.Product.variables" title
 <dd class="field-odd"><p>The product cube</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.9.0)">xarray.DataArray</a></p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.12.0)">xarray.DataArray</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1270,13 +1270,13 @@ products are <a class="reference internal" href="#hypso.Product.variables" title
 
 <dl class="py property">
 <dt class="sig sig-object py" id="hypso.Product.geometry">
-<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">geometry</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.9.0)"><span class="pre">xarray.Dataset</span></a></em><a class="headerlink" href="#hypso.Product.geometry" title="Link to this definition">#</a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">geometry</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.12.0)"><span class="pre">xarray.Dataset</span></a></em><a class="headerlink" href="#hypso.Product.geometry" title="Link to this definition">#</a></dt>
 <dd><p>Latitude, longitude and sun and sensor angles, as a Dataset.</p>
 <p>Empty before georeferencing (L1A, a calibrated L1B). Includes the <code class="docutils literal notranslate"><span class="pre">*_direct</span></code>
 variants when direct georeferencing was computed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.9.0)">xarray.Dataset</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.12.0)">xarray.Dataset</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1383,29 +1383,29 @@ or degrees for a geographic grid).</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="hypso.Product.tree">
-<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">tree</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><span class="pre">xarray.DataTree</span></a></em><a class="headerlink" href="#hypso.Product.tree" title="Link to this definition">#</a></dt>
-<dd><p>The underlying product tree, as an <a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">xarray.DataTree</span></code></a>.</p>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">tree</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><span class="pre">xarray.DataTree</span></a></em><a class="headerlink" href="#hypso.Product.tree" title="Link to this definition">#</a></dt>
+<dd><p>The underlying product tree, as an <a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">xarray.DataTree</span></code></a>.</p>
 <p>A shallow copy: adding, replacing or removing variables and attributes
 does not change this Product, but the arrays are shared (copying the
 cube on every access would double memory), so do not modify array
 values in place - assign a new array instead.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="hypso.Product.variables">
-<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">variables</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.9.0)"><span class="pre">xarray.Dataset</span></a></em><a class="headerlink" href="#hypso.Product.variables" title="Link to this definition">#</a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">variables</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.12.0)"><span class="pre">xarray.Dataset</span></a></em><a class="headerlink" href="#hypso.Product.variables" title="Link to this definition">#</a></dt>
 <dd><p>Derived 2D products, as a Dataset.</p>
 <p>Those added with <a class="reference internal" href="#hypso.Product.with_variables" title="hypso.Product.with_variables"><code class="xref py py-meth docutils literal notranslate"><span class="pre">with_variables()</span></code></a> and those an atmospheric
 correction tool returns (e.g. <code class="docutils literal notranslate"><span class="pre">chla</span></code>, <code class="docutils literal notranslate"><span class="pre">polymer_flags</span></code>); for an
 L2B product, its products (e.g. <code class="docutils literal notranslate"><span class="pre">chlor_a</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.9.0)">xarray.Dataset</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.12.0)">xarray.Dataset</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1487,7 +1487,7 @@ holding the cube as one variable is read whole and then subset.</p></li>
 path (not written back).</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If no product cube or processing level is found, or the file uses the
@@ -1503,7 +1503,7 @@ levels from before format 3.0.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – In-memory model (see the module description).</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – In-memory model (see the module description).</p></li>
 <li><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>pathlib.Path</em></a>)</p></li>
 <li><p><strong>datacube</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default False</em>) – Write the cube as one 3D variable instead of one variable per band.</p></li>
 <li><p><strong>significant_bits</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> or </em><em>None</em><em>, </em><em>default 14</em>) – Keep this many significant mantissa bits of the float band variables

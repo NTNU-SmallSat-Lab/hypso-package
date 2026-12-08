@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing &#8212; hypso 26.12.0-6-ge8283666</title>
+    <title>hypso.processing &#8212; hypso 26.12.0-9-g5b7e2534</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=f0a5373f"></script>
+    <script src="../../../_static/documentation_options.js?v=c53ba3f4"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-6-ge8283666</p>
+    <p class="title logo__title">hypso 26.12.0-9-g5b7e2534</p>
   
 </a></div>
     
@@ -650,7 +650,7 @@ calls these functions. Each step records itself in <code class="docutils literal
 product tree’s <code class="docutils literal notranslate"><span class="pre">metadata/capture_config</span></code> and global attributes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>)</p>
+<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p>CaptureParams</p>
@@ -684,7 +684,7 @@ image_height, …) has its value in <cite>values</cite>; “custom” otherwise.
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1C product tree in sensor geometry (not regridded).</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – L1C product tree in sensor geometry (not regridded).</p></li>
 <li><p><strong>method</strong> (<em>{&quot;machi&quot;</em><em>, </em><em>&quot;dps&quot;</em><em>, </em><em>&quot;polymer&quot;</em><em>, </em><em>&quot;acolite&quot;</em><em>, </em><em>&quot;ocsmart&quot;}</em><em>, </em><em>default &quot;machi&quot;</em>) – See the module description. polymer and acolite are not ported to the
 current levels yet and raise NotImplementedError.</p></li>
 <li><p><strong>masked</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default False</em>) – Give the method NaN where <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code> are set (all flags, or only
@@ -709,7 +709,7 @@ overriding it; acolite also <code class="docutils literal notranslate"><span cla
 <dd class="field-even"><p>L2A tree.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -721,7 +721,7 @@ overriding it; acolite also <code class="docutils literal notranslate"><span cla
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – An L2A tree; most algorithms need <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> (<code class="docutils literal notranslate"><span class="pre">L2A.RRS.*</span></code>).</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – An L2A tree; most algorithms need <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> (<code class="docutils literal notranslate"><span class="pre">L2A.RRS.*</span></code>).</p></li>
 <li><p><strong>group</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – L2B group, <code class="docutils literal notranslate"><span class="pre">&quot;BGC&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;IOP&quot;</span></code>.</p></li>
 <li><p><strong>algorithm</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – See <code class="xref py py-data docutils literal notranslate"><span class="pre">hypso.processing.l2b_algorithms.ALGORITHMS</span></code>; default the
 group’s default (BGC: <code class="docutils literal notranslate"><span class="pre">&quot;oci&quot;</span></code>, IOP: <code class="docutils literal notranslate"><span class="pre">&quot;qaa&quot;</span></code>).</p></li>
@@ -731,7 +731,7 @@ group’s default (BGC: <code class="docutils literal notranslate"><span class="
 <dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">...L2B.&lt;group&gt;.&lt;algorithm&gt;</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -744,7 +744,7 @@ group’s default (BGC: <code class="docutils literal notranslate"><span class="
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1B product tree.</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – L1B product tree.</p></li>
 <li><p><strong>latitudes</strong> (<em>array_like</em><em> or </em><em>path</em><em>, </em><em>optional</em>) – Indirect pixel coordinates, <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">samples)</span></code> arrays or paths to
 raw float32 files. Omit both to use direct georeferencing as the
 main geometry.</p></li>
@@ -760,7 +760,7 @@ Skipped with a warning if the telemetry points off the Earth.</p></li>
 <dd class="field-even"><p>L1B tree with geometry.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -772,7 +772,7 @@ Skipped with a warning if the telemetry points off the Earth.</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1A product tree.</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – L1A product tree.</p></li>
 <li><p><strong>coeff_type</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Radiometric variant: <code class="docutils literal notranslate"><span class="pre">&quot;abs&quot;</span></code> (default), <code class="docutils literal notranslate"><span class="pre">&quot;moved&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;lab&quot;</span></code>, or a
 set registered with <code class="docutils literal notranslate"><span class="pre">hypso.calibration.register_calibration_coeffs</span></code>.
 None uses the file’s <code class="docutils literal notranslate"><span class="pre">radiometric_coefficients_version</span></code> if present,
@@ -800,7 +800,7 @@ it). The files used, their checksums and the package versions
 are recorded in <code class="docutils literal notranslate"><span class="pre">metadata/processing/l1b</span></code>, and a summary is logged.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -812,7 +812,7 @@ are recorded in <code class="docutils literal notranslate"><span class="pre">met
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – Georeferenced L1B product tree (sensor geometry or gridded).</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – Georeferenced L1B product tree (sensor geometry or gridded).</p></li>
 <li><p><strong>use_direct_georef</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default False</em>) – Use <code class="docutils literal notranslate"><span class="pre">solar_zenith_direct</span></code> instead of <code class="docutils literal notranslate"><span class="pre">solar_zenith</span></code>, when present.</p></li>
 <li><p><strong>ssi_source</strong> (<em>{&quot;tsis&quot;</em><em>, </em><em>&quot;thuillier&quot;}</em><em>, </em><em>default &quot;tsis&quot;</em>) – Solar irradiance spectrum: TSIS-1 HSRS or Thuillier (2002).</p></li>
 <li><p><strong>use_unbinned</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default True</em>) – Build the spectral response functions from the unbinned wavelengths
@@ -823,7 +823,7 @@ and bin them, instead of from the binned band centres.</p></li>
 <dd class="field-even"><p>L1C tree with <code class="docutils literal notranslate"><span class="pre">metadata/srf</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -835,7 +835,7 @@ and bin them, instead of from the binned band centres.</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – The L2A product the variables were derived from.</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – The L2A product the variables were derived from.</p></li>
 <li><p><strong>group</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Product group, a key of <code class="xref py py-data docutils literal notranslate"><span class="pre">hypso.io.naming.L2B_GROUPS</span></code>.</p></li>
 <li><p><strong>source</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Algorithm or tool, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;oc4&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;polymer&quot;</span></code> (a file-name token).</p></li>
 <li><p><strong>variables</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – <code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">xarray.DataArray</span> <span class="pre">or</span> <span class="pre">(array,</span> <span class="pre">attrs)}</span></code>, each of the product’s
@@ -844,7 +844,7 @@ spatial shape; attributes should include <code class="docutils literal notransla
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -856,7 +856,7 @@ spatial shape; attributes should include <code class="docutils literal notransla
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – L1B, L1C or L2A product tree.</p></li>
+<li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – L1B, L1C or L2A product tree.</p></li>
 <li><p><strong>wavelength_range</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – <code class="docutils literal notranslate"><span class="pre">(min,</span> <span class="pre">max)</span></code> in nm: the bands whose centre lies within it.</p></li>
 <li><p><strong>wavelengths</strong> (<em>array_like</em><em>, </em><em>optional</em>) – Wavelengths in nm: the nearest band to each.</p></li>
 <li><p><strong>indices</strong> (<em>array_like</em><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – Band indices in the sensor’s full band set (<code class="docutils literal notranslate"><span class="pre">band_index</span></code>).</p></li>
@@ -867,7 +867,7 @@ spatial shape; attributes should include <code class="docutils literal notransla
 <code class="docutils literal notranslate"><span class="pre">metadata/machi</span></code>) trimmed to them, and a <code class="docutils literal notranslate"><span class="pre">select_bands</span></code> step.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)">xarray.DataTree</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -878,7 +878,7 @@ spatial shape; attributes should include <code class="docutils literal notransla
 <dd><p>Separate an L2A’s AC-tool products from its reflectance.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.9.0)"><em>xarray.DataTree</em></a>) – An L2A tree, e.g. from <a class="reference internal" href="#hypso.processing.correct_atmosphere" title="hypso.processing.correct_atmosphere"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.processing.correct_atmosphere()</span></code></a> or
+<dd class="field-odd"><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – An L2A tree, e.g. from <a class="reference internal" href="#hypso.processing.correct_atmosphere" title="hypso.processing.correct_atmosphere"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.processing.correct_atmosphere()</span></code></a> or
 an L2A file written before the products moved to L2B.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
