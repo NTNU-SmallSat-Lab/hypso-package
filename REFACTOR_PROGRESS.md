@@ -372,8 +372,10 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
      frames instead, within 0.02 deg of the L1C's mean angles on two captures.
    - **Robustness:** `direct_georeference` returns ints when the telemetry points off the Earth, and the whole
      capture then has no direct geometry (e.g. aeronetvenice_2026-06-26T11-22-35Z). It could keep the lines that
-     hit the Earth, or say which lines failed. Some server L1As do not open at all: `metadata/corrections` is missing
-     (aquawatchgoogang_2025-11-28T00-04-14Z). Check how many there are, and read them or fail clearly.
+     hit the Earth, or say which lines failed (10 of 368 L1A-only library captures, 2026-12-08). Some server L1As do
+     not open at all: `metadata/corrections` is missing (aquawatchgoogang_2025-11-28T00-04-14Z), or has `rad_matrix`
+     and `spec_coeffs` but no `wavelengths` (9 older HYPSO-1 captures, 2022-2024: frohavet, ingdalen, mjosa, trondheim;
+     `read_product` raises KeyError). Read these older L1A formats, or fail with a clear message.
 4f. **Keystone review** (×77, for the calibration team): HYPSO-2's distortion model (`h2_distortion_model_v1.npz`,
    `optional: keystone` in coefficients.yaml, `enabled: false`) is applied only with `calibrate(keystone=True)`,
    with a warning. Questions: is B_hat valid for the flight model; is the sample axis oriented as the detector
