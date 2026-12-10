@@ -395,6 +395,19 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
      - hypso-calval's screen reads it instead of checking whether the files exist (`screen.direct`).
      - The matchup tables get a `georeferencing` column per HYPSO window. Paper 1's set had 4 captures processed with
        direct georeferencing, which the aoc_matchups screen rejects.
+   - **Who reads it today** (checked 2026-12-10):
+     - hypso-workflow `record.py` writes `hypso:georeferencing` into each capture's `capture.json`. With an L1C, the
+       value comes from `hypso.maps.georeferencing(product)`, which reads the provenance steps. With only an L1A, it
+       is "indirect" or "direct", depending on whether `processing-temp/` is there.
+     - The catalog (`hypso_workflow/index.py`) copies it, and the portal's provenance page
+       (`portal/build/provenance.py`) shows it from `capture.json`. The portal never opens the products.
+     - A separate field: the HYPSO servers' `meta.json` has its own `georeferencing`, the ground segment's account.
+       The portal shows it in the server listing (`portal/build/server_places.py`, column `geo`). It could be
+       compared with ours, to catch captures where the server says indirect but our processing used direct.
+   - **Backward compatibility (must stay):** older files have no record, and nothing may fail on them.
+     `maps.georeferencing` returns "unknown" when no step records it, and the portal skips or shows a missing value.
+     The new attribute must keep that: a missing attribute falls back to the provenance steps, and then to "unknown".
+     The places to change are `record.py`, which should read the attribute first, the catalog and the portal page.
    - **Relation to 4w:** 4w checks how good each source is; this item records which source a product used.
 4f. **Keystone review** (×77, for the calibration team): HYPSO-2's distortion model (`h2_distortion_model_v1.npz`,
    `optional: keystone` in coefficients.yaml, `enabled: false`) is applied only with `calibrate(keystone=True)`,
