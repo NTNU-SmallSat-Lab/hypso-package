@@ -376,6 +376,26 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
      not open at all: `metadata/corrections` is missing (aquawatchgoogang_2025-11-28T00-04-14Z), or has `rad_matrix`
      and `spec_coeffs` but no `wavelengths` (9 older HYPSO-1 captures, 2022-2024: frohavet, ingdalen, mjosa, trondheim;
      `read_product` raises KeyError). Read these older L1A formats, or fail with a clear message.
+4x. **Georeferencing provenance** (user, 2026-12-10). Each product must say which georeferencing it has, and
+   where that came from.
+   - **Today:** the `georeference` step records `georeferencing: indirect|direct`, `direct` (whether direct
+     coordinates were also computed) and the names of the indirect files (`latitudes_file`, `longitudes_file`).
+     hypso-workflow logs it, and the portal's provenance page shows it (`maps.py` reads it back from the steps).
+   - **Missing:**
+     - A global attribute on every product from L1B onwards (e.g. `georeferencing = "indirect"`, `"direct"` or
+       `"none"`), so a reader does not have to walk the provenance steps.
+     - Where the indirect files came from: the server and capture they were fetched from, their checksums and dates,
+       and the ground processing's version and GCP matching result, if the server says so. Ground processing can
+       redo the matching, and a re-fetched capture can get other coordinates.
+     - A record when the indirect files were missing and direct georeferencing was used instead. Today a capture
+       without `processing-temp/` silently gets direct coordinates, which can be kilometres off.
+   - **Downstream:**
+     - hypso-workflow's `capture.json` and the catalog carry it, so the portal can filter and flag directly
+       georeferenced captures.
+     - hypso-calval's screen reads it instead of checking whether the files exist (`screen.direct`).
+     - The matchup tables get a `georeferencing` column per HYPSO window. Paper 1's set had 4 captures processed with
+       direct georeferencing, which the aoc_matchups screen rejects.
+   - **Relation to 4w:** 4w checks how good each source is; this item records which source a product used.
 4f. **Keystone review** (×77, for the calibration team): HYPSO-2's distortion model (`h2_distortion_model_v1.npz`,
    `optional: keystone` in coefficients.yaml, `enabled: false`) is applied only with `calibrate(keystone=True)`,
    with a warning. Questions: is B_hat valid for the flight model; is the sample axis oriented as the detector
