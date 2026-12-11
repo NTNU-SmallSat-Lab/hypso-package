@@ -409,6 +409,61 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
      The new attribute must keep that: a missing attribute falls back to the provenance steps, and then to "unknown".
      The places to change are `record.py`, which should read the attribute first, the catalog and the portal page.
    - **Relation to 4w:** 4w checks how good each source is; this item records which source a product used.
+4y. **Update the pip install package; find a solution to the package size** (user, 2026-12-11). PyPI still has
+   26.5.1 (2026-05-20) for `hypso`, `hypso1-calibration` and `hypso2-calibration`. Nothing from the refactor
+   (v26.10.0a1 to v26.12.0) has been uploaded, so `pip install hypso` gives the old package.
+   - **Size blocks the upload.** Wheels built from main on 2026-12-11, against PyPI's default limit of 100 MB per file:
+
+     | Wheel | Now | On PyPI (26.5.1) |
+     |---|---|---|
+     | `hypso` | 7.1 MB (TSIS to 1100 nm, PR `tsis-to-1100nm`) | 5.6 MB |
+     | `hypso1_calibration` | 97.7 MB (125 MB of `.npz`, 19 files) | 66.0 MB |
+     | `hypso2_calibration` | 176 MB (215 MB of `.npz`, 25 files) | 79.9 MB |
+
+     The growth comes from the calibration releases: V1 lab, V2, V3.1 and the v2spec variants, each with full
+     18.8 MB matrices (radiometric, smile, spectral).
+   - **Options, to weigh; not decided:**
+     - Ask PyPI for a larger file limit for the two calibration projects. This is the quickest, but every new
+       release makes the wheels bigger again.
+     - Ship only the default release (and what it needs) in the wheel, and fetch the others on first use:
+       pooch, from a GitHub release or Zenodo with fixed checksums (the checksum manifest exists already).
+       Offline use would then need a documented download step.
+     - Make the files smaller:
+       - `np.savez_compressed`;
+       - float32 where float64 is not needed, after checking that the products stay identical within tolerance;
+       - check the `reference/` copies (`smile_correction_matrix_HYPSO-2_full.npz`,
+         `h2_spectral_calibration_matrix*.npz`) for duplicates or files no release uses.
+     - Split by satellite and release, for example `hypso2-calibration-v31`. Pip resolves this as usual, but
+       there are more packages to publish.
+   - **Measured (2026-12-11, `hypso2_calibration`):**
+     - All matrices are float64, and there are no duplicate files.
+     - `reference/` holds 62 MB of files that no release uses (as `coefficients.yaml` says).
+     - The wheel compresses the `.npz` files to about 82% of their size.
+     - Estimated wheels:
+
+       | Option | Wheel |
+       |---|---|
+       | as it is | 176 MB |
+       | without `reference/` | ~125 MB |
+       | float32 | ~88 MB |
+       | default release V3.1 only | ~50 MB |
+   - **Recommended (user agreed, 2026-12-11): the default release in the wheel, the others downloaded on first
+     use.**
+     - Step 1: stop shipping `reference/` in the wheel (it stays in git), and publish wheels with V3.1 only. That
+       brings PyPI up to date now.
+     - Step 2: download V3.1v2spec, V2, V1 and the HYPSO-1 releases on first use. Use pooch, from a GitHub
+       release or Zenodo (Zenodo gives each calibration release a DOI). Check each file against
+       `coefficients_manifest.yaml`. Add a `hypso-calibration fetch` command for offline use.
+     - Why:
+       - It is the only option that keeps working as releases are added; each calYYYYMM release adds about 40 MB.
+       - It changes no numbers: same bytes, same checksums.
+       - hypso-prod installs from git checkouts, so it is unaffected.
+     - Not chosen:
+       - a higher PyPI limit (it runs out again);
+       - float32 (changes every product under the same release name);
+       - one package per release (too many to publish).
+   - **Then:** publish from CI on a tag (trusted publishing), and check `pip install hypso` in a clean venv.
+     Also check the docs' installation page (`docs/installation.rst`), which says `pip install hypso`.
 4f. **Keystone review** (×77, for the calibration team): HYPSO-2's distortion model (`h2_distortion_model_v1.npz`,
    `optional: keystone` in coefficients.yaml, `enabled: false`) is applied only with `calibrate(keystone=True)`,
    with a warning. Questions: is B_hat valid for the flight model; is the sample axis oriented as the detector
@@ -471,6 +526,12 @@ TOA/SRF consolidation, per-tool AC config, masks as flags, provenance, naming.
 
 ## Status log (most recent at top)
 
+- **2026-12-11 (×113): TSIS-1 solar spectrum shipped from 350 to 1100 nm** (was 350-850 nm). AERONET-OC's
+  865/870 and 1020 nm bands had no F0: hypso-calval's Lwn -> Rrs gave NaN there in every matchup. The `.npz`
+  (same name and keys) is regenerated the way the old `write_ssi_npz.py` did it. The source is the LASP NetCDF of
+  86c50ce9 (removed in 9b2f2903; sha256 dd9f62fb...). The 350-850 nm part is byte-identical, so nothing below
+  850 nm changes. The file grows from 8 to 12 MB; `tests/test_solar.py` checks the range. New TODO 4y (PyPI
+  package and its size).
 - **2026-11-30 (×112): three L1 levels (branch `l1-levels`, product format 3.0)**. User: L1B and L1C were the
   same radiance, with and without geometry, so they are one level now: **L1B** = `Lt`, with geometry after
   `georeference()`; **L1C** = `rhot` (was L1D). No compatibility with older files.
