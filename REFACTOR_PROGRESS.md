@@ -476,13 +476,18 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
        3. a download, checked against the manifest's SHA-256, then kept in the cache.
      - Hosting: GitHub release assets of this (public) repo, one release per calibration release (for example
        tag `calibration-hypso2-V3.1`); about 40 MB per release, under GitHub's 2 GB per file. Zenodo can be added
-       later as a mirror with a DOI per calibration release.
+       later as a mirror with a DOI per calibration release (TODO 4z). User, 2026-12-11: GitHub release assets.
      - `hypso-calibration fetch [--sensor S] [--release R]` downloads ahead of time (offline machines, HPC).
      - Deprecation: `hypso` stops depending on `hypso1-calibration` and `hypso2-calibration`. Their PyPI pages and
        READMEs say they are deprecated; the last versions stay installable for old `hypso` versions.
      - Products are unchanged: same files, same checksums, same provenance (`sha256_file`).
      - Then: publish `hypso` from CI on a tag (trusted publishing), check `pip install hypso` in a clean venv,
        and update `docs/installation.rst`.
+4z. **Zenodo for the calibration releases (future, not planned yet)** (user, 2026-12-11). After 4y, the
+   coefficient files are GitHub release assets. Zenodo could mirror each calibration release and give it a DOI,
+   so papers and products can cite the exact coefficients. The download would then try Zenodo when GitHub fails
+   (same files, same SHA-256 in the manifest). Zenodo's GitHub integration archives a repository release
+   automatically; check whether it keeps the release assets, or upload them with its API.
 4f. **Keystone review** (×77, for the calibration team): HYPSO-2's distortion model (`h2_distortion_model_v1.npz`,
    `optional: keystone` in coefficients.yaml, `enabled: false`) is applied only with `calibrate(keystone=True)`,
    with a warning. Questions: is B_hat valid for the flight model; is the sample axis oriented as the detector
