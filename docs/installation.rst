@@ -5,7 +5,24 @@ Installation
 
    pip install hypso
 
-Python 3.10 or newer. The calibration coefficient files are not in the
+Python 3.10 to 3.14 with pip. On Python 3.15 ``pip install hypso`` fails for
+now: some dependencies (pyresample, and numcodecs through satpy and zarr) have
+no wheels for 3.15 yet and do not build from source there
+(``AttributeError: module 'builtins' has no attribute 'sentinel'``). Use an
+environment with Python 3.14 or older, or take the dependencies from
+conda-forge, which builds them for 3.15:
+
+.. code-block:: bash
+
+   uv venv -p 3.14 && uv pip install hypso
+   # or
+   conda create -n hypso -c conda-forge python=3.14 && conda activate hypso && pip install hypso
+
+hypso does not cap the Python version in its metadata: pip on 3.15 would then
+quietly pick an older hypso, which fails the same way. This note goes once the
+dependencies publish 3.15 wheels.
+
+The calibration coefficient files are not in the
 package: hypso downloads those of the release it uses the first time it
 calibrates a capture (about 40 MB per sensor and release, from the
 repository's GitHub releases), checks them against its checksum manifest and

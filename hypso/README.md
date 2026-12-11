@@ -36,6 +36,9 @@ The HYPSO package can be installed using the Python package manager `pip`:
 ```
 pip install hypso
 ```
+Python 3.10 to 3.14. On Python 3.15 the install fails for now: some dependencies (pyresample, numcodecs) have no
+3.15 wheels yet and do not build from source there. Use an environment with Python 3.14 or older
+(`uv venv -p 3.14`, or `conda create -n hypso -c conda-forge python=3.14`).
 
 ## Calibration coefficients
 The coefficient files are downloaded on first use (about 40 MB per sensor and release, from the

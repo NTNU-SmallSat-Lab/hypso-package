@@ -14,6 +14,8 @@ downloads the files it needs on first use; a clone uses its own.
 ```
 pip install hypso
 ```
+Python 3.10 to 3.14. On Python 3.15 the install fails for now (pyresample and numcodecs have no 3.15 wheels yet);
+use `uv venv -p 3.14` or a conda env with `python=3.14`. See `docs/installation.rst`.
 From a clone, for development (a git clone, so the version can be read from the tags):
 ```
 git clone https://github.com/NTNU-SmallSat-Lab/hypso-package.git
