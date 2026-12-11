@@ -9,14 +9,14 @@
 # AOI - use unmodified) or "crop_and_bin" (the default if the coeff_type is
 # omitted here - crop to this capture's own AOI, average bin_factor columns
 # together). See calibration/correction.py's read_coeffs_from_file for how
-# this gets consumed, and hypso1_calibration/data/coefficients.yaml
+# this gets consumed, and hypso/calibration/catalogs/hypso1/coefficients.yaml
 # (capture_types entries) for *which* file each mode uses.
 #
 # "custom" is the un-listed fallback for any capture that matches none of
 # these thresholds - not a YAML entry (hypso.processing.capture).
 #
 # Adding a future imaging mode: add an entry here (and, if it has its own
-# pre-baked calibration files, capture_types entries in hypso1_calibration's
+# pre-baked calibration files, capture_types entries in the hypso1 catalog's
 # coefficients.yaml) - no Python code changes needed for either.
 #
 # ORDER MATTERS: check_capture_type checks these in file order, first match

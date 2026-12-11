@@ -1,13 +1,18 @@
-"""HYPSO-2 versioned calibration coefficients (hypso2_calibration
-data/coefficients.yaml, REFACTOR_PROGRESS.md ×48)."""
+"""HYPSO-2 versioned calibration coefficients (hypso/calibration/catalogs/hypso2/coefficients.yaml,
+REFACTOR_PROGRESS.md ×48; the hypso2_calibration package until 2026-12, ×115)."""
+from functools import partial
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 from hypso.calibration.manifest import sha256_file
-from hypso2_calibration import get_hypso2_calibration_files
-from hypso2_calibration.main import CATALOG, resolve_coefficients
+from hypso.calibration import catalog
+from hypso.calibration.store import checkout_dir
+
+get_hypso2_calibration_files = partial(catalog.calibration_files, "hypso2")
+resolve_coefficients = partial(catalog.resolve_coefficients, "hypso2")
+CATALOG = catalog.load("hypso2")
 
 
 def _names(files):
@@ -92,8 +97,7 @@ def test_invalid_selections(kwargs):
 
 
 def test_every_catalog_file_exists():
-    from importlib.resources import files
-    data = files("hypso2_calibration").joinpath("data")
+    data = checkout_dir("hypso2")
     names = [v["file"] for versions in CATALOG["radiometric"].values() for v in versions.values()]
     names += [o["file"] for versions in CATALOG["radiometric"].values() for v in versions.values()
               for o in (v.get("capture_types") or {}).values()]
@@ -123,7 +127,7 @@ def test_pre_v3_files_unchanged(key, sha):
     from importlib.resources import files
     kind, version, variant = key
     entry = CATALOG[kind][version][variant] if variant else CATALOG[kind][version]
-    assert sha256_file(files("hypso2_calibration").joinpath(f"data/{entry['file']}")) == sha
+    assert sha256_file(checkout_dir("hypso2") / entry["file"]) == sha
 
 
 def test_wide_captures_use_the_wide_v31_abs_matrix():
@@ -138,17 +142,11 @@ def test_wide_captures_use_the_wide_v31_abs_matrix():
         assert "wide" not in _names(files)["radiometric"] and files["crop_modes"] == {}
 
 
-def test_catalog_module_copies_identical():
-    # Both calibration packages carry the same _catalog.py (they cannot share code).
-    import hypso1_calibration._catalog as one
-    import hypso2_calibration._catalog as two
-    assert Path(one.__file__).read_text() == Path(two.__file__).read_text()
-
-
 def test_hypso1_versions_and_names():
     # HYPSO-1 on HYPSO-2's scheme (REFACTOR_PROGRESS.md ×69): V3.1 (default, ×92) / V2 / V1;
     # a variant without a version takes the newest release that has it (moved -> V2, lab -> V1).
-    from hypso1_calibration import get_hypso1_calibration_files, resolve_coefficients as resolve1
+    get_hypso1_calibration_files = partial(catalog.calibration_files, "hypso1")
+    resolve1 = partial(catalog.resolve_coefficients, "hypso1")
     assert resolve1() == {"coeff_type": "abs", "release": "V3.1", "radiometric": "V3.1/abs", "smile": "V3",
                           "destriping": "V1", "spectral": "V3", "spectral_full_frame": "V2", "fwhm": "V3.1"}
     assert resolve1("moved") == {"coeff_type": "moved", "release": "V2", "radiometric": "V2/moved", "smile": "V1",
@@ -174,14 +172,12 @@ def test_hypso1_versions_and_names():
 
 
 
-@pytest.mark.parametrize("package", ["hypso1_calibration", "hypso2_calibration"])
-def test_data_folder_is_organized(package):
+@pytest.mark.parametrize("sensor", ["hypso1", "hypso2"])
+def test_data_folder_is_organized(sensor):
     # ×93: every file in data/ is in its correction's folder and either selected by the catalog or listed
     # under reference_files; every path the catalog names exists
-    import yaml
-    from importlib.resources import files
-    data = Path(str(files(package).joinpath("data")))
-    catalog = yaml.safe_load((data / "coefficients.yaml").read_text())
+    data = checkout_dir(sensor)
+    entries = catalog.load(sensor)
 
     def paths(node):
         if isinstance(node, dict):
@@ -191,8 +187,8 @@ def test_data_folder_is_organized(package):
                 else:
                     yield from paths(value)
     selected = {p for section in ("radiometric", "smile", "destriping", "spectral", "fwhm", "optional")
-                for p in paths(catalog.get(section, {}))}
-    reference = set(catalog.get("reference_files", {}))
+                for p in paths(entries.get(section, {}))}
+    reference = set(entries.get("reference_files", {}))
     on_disk = {str(p.relative_to(data)) for p in data.rglob("*.npz")}
     assert selected | reference == on_disk
     assert not selected & reference

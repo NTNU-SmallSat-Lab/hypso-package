@@ -275,14 +275,14 @@ def test_add_step_records_lineage(tmp_path):
 
 def test_calibration_attrs_checksums():
     from hypso.calibration.manifest import load
-    from importlib.resources import files
-    listed = load("hypso2_calibration")
-    name = "data/radiometric/h2_radiometric_calibration_matrix_full_moved_v2.npz"
-    attrs = provenance.calibration_attrs("hypso2_calibration",
-                                         {"radiometric": files("hypso2_calibration").joinpath(name), "smile": None})
+    from hypso.calibration.store import checkout_dir
+    listed = load("hypso2")
+    name = "radiometric/h2_radiometric_calibration_matrix_full_moved_v2.npz"
+    attrs = provenance.calibration_attrs("hypso2", {"radiometric": checkout_dir("hypso2") / name, "smile": None})
     assert attrs["radiometric_sha256"] == listed[name]
     assert attrs["radiometric_file"] == name.split("/")[-1] and "smile_file" not in attrs
-    assert attrs["calibration_package"] == "hypso2_calibration" and attrs["calibration_package_version"]
+    assert attrs["calibration_catalog"] == "hypso2"
+    assert attrs["calibration_package"] == "hypso" and attrs["calibration_package_version"]
 
 
 def test_convert_product_names_and_records(tmp_path):

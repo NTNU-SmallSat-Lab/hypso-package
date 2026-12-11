@@ -37,7 +37,7 @@ product and return the next level's product.
      hypso.srf, hypso.masks (flags, sea/land/cloud labels),
      hypso.ac (MACHI, tool drivers, output readers, configuration),
      hypso.rgb (HSI2RGB rendering, RGB camera images), hypso.sensors,
-     hypso1_calibration / hypso2_calibration (coefficient files and catalogs)
+     hypso.calibration.catalog / .store (coefficient catalogs; files found or downloaded)
 
 Earlier versions centred on one large capture object (``HypsoCapture``) that
 held about a hundred attributes, ran every step in place, and was copied

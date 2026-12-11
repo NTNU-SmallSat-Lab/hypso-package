@@ -1,9 +1,4 @@
-"""Coefficient selection from a calibration package's data/coefficients.yaml.
-
-Shared by hypso1_calibration and hypso2_calibration: each package holds an
-identical copy of this file (they cannot depend on each other or on hypso,
-which depends on them); tests/test_coefficients.py checks the copies match.
-Edit both together.
+"""Coefficient selection from a sensor's catalog, ``catalogs/<sensor>/coefficients.yaml``.
 
 A catalog has, per correction (radiometric, smile, destriping, spectral),
 the file each version uses - radiometric per variant (coeff_type) - and
@@ -11,14 +6,20 @@ the file each version uses - radiometric per variant (coeff_type) - and
 file entry may carry `capture_types: {<type>: {file, crop, description}}`
 to use another file for that capture type; `crop: as_is` uses it without
 cropping or binning. An optional `known_capture_types` list makes any other
-capture type get no files (HYPSO-1's long-standing behaviour). See each
-package's data/coefficients.yaml.
+capture type get no files (HYPSO-1's long-standing behaviour).
+
+The files themselves are found or downloaded by :mod:`hypso.calibration.store`
+(only those of the selected release). Until 2026-12 the catalogs and files were
+the separate packages hypso1_calibration and hypso2_calibration (deprecated; the
+files are now in the repository's calibration_data/).
 """
 import logging
 import warnings
-from importlib.resources import files
+from functools import lru_cache
 
 import yaml
+
+from hypso.calibration import store
 
 logger = logging.getLogger(__name__)
 
@@ -27,9 +28,20 @@ CORRECTIONS = ("radiometric", "smile", "destriping", "spectral", "spectral_full_
 OPTIONAL_CORRECTIONS = ("fwhm",)
 
 
-def load(package: str) -> dict:
-    """A calibration package's coefficient catalog."""
-    return yaml.safe_load(files(package).joinpath("data/coefficients.yaml").read_text())
+@lru_cache(maxsize=None)
+def _load(sensor: str) -> dict:
+    return yaml.safe_load(store.catalog_dir(sensor).joinpath("coefficients.yaml").read_text())
+
+
+def load(sensor: str) -> dict:
+    """A sensor's coefficient catalog ("hypso1", "hypso2"); a copy, safe to change."""
+    import copy
+    return copy.deepcopy(_load(sensor))
+
+
+def sensor_key(sat_id: str) -> str:
+    """"HYPSO-2" -> "hypso2"."""
+    return "hypso" + str(sat_id).split("-")[-1]
 
 
 def _version_key(version: str, available) -> str:
@@ -115,7 +127,7 @@ def resolve(catalog: dict, coeff_type: str = None, version=None) -> dict:
     return out
 
 
-def calibration_files(package: str, catalog: dict, capture_type=None, coeff_type=None, version=None) -> dict:
+def calibration_files(sensor: str, capture_type=None, coeff_type=None, version=None, fetch: bool = True) -> dict:
     """Absolute paths of the selected coefficient files.
 
     Returns {"radiometric", "smile", "destriping", "spectral",
@@ -125,6 +137,7 @@ def calibration_files(package: str, catalog: dict, capture_type=None, coeff_type
     "radiometric_capture_type" when a capture-type radiometric file was
     chosen)}.
     """
+    catalog = _load(sensor)
     selection = resolve(catalog, coeff_type, version)
     known = catalog.get("known_capture_types")
     if known is not None and capture_type not in known:
@@ -133,7 +146,7 @@ def calibration_files(package: str, catalog: dict, capture_type=None, coeff_type
     crop_modes = {}
 
     def path(name):
-        return files(package).joinpath(f"data/{name}") if name else None
+        return store.locate(sensor, name, fetch=fetch) if name else None
 
     def entry(kind, item):
         override = (item.get("capture_types") or {}).get(capture_type)
@@ -152,19 +165,44 @@ def calibration_files(package: str, catalog: dict, capture_type=None, coeff_type
                            if version_key is not None else None)
     out["crop_modes"] = crop_modes
     out["selection"] = selection
-    logger.debug("%s coefficients: %s", package, selection)
+    logger.debug("%s coefficients: %s", sensor, selection)
     return out
 
 
-def optional_model(package: str, catalog: dict, kind: str, version: str = None):
+def optional_model(sensor: str, kind: str, version: str = None):
     """An optional, release-independent model (e.g. ``keystone``): ``(path,
     entry)`` for ``version`` (default the kind's ``default`` version), or
     ``(None, None)`` if the catalog has none. ``entry["enabled"]`` says whether
     it has been reviewed for use; callers decide what to do when it is false.
     Releases never select these."""
-    models = catalog.get("optional", {}).get(kind)
+    models = _load(sensor).get("optional", {}).get(kind)
     if not models:
         return None, None
     key = _version_key(version or models["default"], [k for k in models if k != "default"])
     entry = models[key]
-    return files(package).joinpath(f"data/{entry['file']}"), {"version": key, **entry}
+    return store.locate(sensor, entry["file"]), {"version": key, **entry}
+
+
+def resolve_coefficients(sensor: str, coeff_type: str = None, version=None) -> dict:
+    """:func:`resolve` on a sensor's catalog."""
+    return resolve(_load(sensor), coeff_type, version)
+
+
+def release_files(sensor: str, release: str) -> list[str]:
+    """Every file (path under data/) a release can read: all its radiometric variants and capture-type files,
+    and the other corrections' files. For ``hypso-calibration fetch``."""
+    catalog = _load(sensor)
+    selection = catalog["releases"][_version_key(release, catalog["releases"])]
+    found = set()
+
+    def add(item):
+        if item.get("file"):
+            found.add(item["file"])
+        found.update(o["file"] for o in (item.get("capture_types") or {}).values() if o.get("file"))
+
+    for variant in catalog["radiometric"][selection["radiometric"]].values():
+        add(variant)
+    for correction, version in selection.items():
+        if correction != "radiometric" and version is not None:
+            add(catalog[_kind(correction)][version])
+    return sorted(found)

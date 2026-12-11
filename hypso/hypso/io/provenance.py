@@ -87,13 +87,14 @@ def software_attrs() -> dict:
     return _package_attrs("software", "hypso", label="hypso-package")
 
 
-def calibration_attrs(package: str, files: dict) -> dict:
+def calibration_attrs(sensor: str, files: dict) -> dict:
     """Provenance attributes for the calibration files used.
 
     Parameters
     ----------
-    package : str
-        Calibration package, e.g. ``"hypso2_calibration"``.
+    sensor : str
+        The calibration catalog, e.g. ``"hypso2"`` (``hypso/calibration/catalogs/hypso2``; the separate
+        ``hypso2_calibration`` package before 2026-12).
     files : dict
         ``{kind: path}``, e.g. ``{"radiometric": ..., "smile": ...}``; None
         entries (a correction not applied) are skipped.
@@ -101,9 +102,10 @@ def calibration_attrs(package: str, files: dict) -> dict:
     Returns
     -------
     dict
-        The package's version and commit, and each file's name and sha256.
+        The catalog, the version and commit of the package it ships with (hypso), and each file's name
+        and sha256.
     """
-    attrs = _package_attrs("calibration_package", package)
+    attrs = {"calibration_catalog": sensor, **_package_attrs("calibration_package", "hypso")}
     for kind, path in files.items():
         if path is None:
             continue

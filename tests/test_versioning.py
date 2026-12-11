@@ -8,12 +8,12 @@ from packaging.version import Version
 from hypso.calibration import manifest
 from hypso.versioning import UNKNOWN_VERSION, package_info, version_from_describe
 
-PACKAGES = ("hypso", "hypso1_calibration", "hypso2_calibration")
+PACKAGES = ("hypso",)
 
 
 # --- calibration coefficient manifests ---
 
-@pytest.mark.parametrize("package", manifest.CALIBRATION_PACKAGES)
+@pytest.mark.parametrize("package", manifest.CALIBRATION_SENSORS)
 def test_coefficients_match_manifest(package):
     # Fails when a coefficient file changes (or is added/removed) without
     # `python -m hypso.calibration.manifest update` in the same commit - that
@@ -24,7 +24,7 @@ def test_coefficients_match_manifest(package):
 
 
 def test_manifest_check_detects_changed_file(monkeypatch):
-    package = "hypso2_calibration"
+    package = "hypso2"
     listed = manifest.load(package)
     name = sorted(listed)[0]
     monkeypatch.setattr(manifest, "load", lambda p: {**listed, name: "0" * 64})
@@ -68,21 +68,3 @@ def test_packages_share_one_version():
 def test_hypso_dunder_version():
     import hypso
     assert hypso.__version__ == package_info("hypso")["version"]
-
-
-def test_installed_metadata_of_another_copy_is_not_trusted():
-    # In the `ac` env, production's hypso2_calibration is installed while
-    # this checkout's copy is the one imported (sys.path, see conftest.py).
-    # Its metadata version must not be reported for this copy.
-    import importlib.metadata
-    from pathlib import Path
-    import hypso2_calibration
-    from hypso.versioning import _matching_metadata_version
-    try:
-        dist = importlib.metadata.distribution("hypso2_calibration")
-    except importlib.metadata.PackageNotFoundError:
-        pytest.skip("hypso2_calibration not installed in this environment")
-    imported = Path(hypso2_calibration.__file__).resolve()
-    if any(Path(dist.locate_file(f)).resolve() == imported for f in dist.files or ()):
-        pytest.skip("the installed hypso2_calibration is the imported copy")
-    assert _matching_metadata_version(hypso2_calibration) is None

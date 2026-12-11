@@ -30,8 +30,8 @@ def test_positions_use_full_frame_coordinates():
 
 
 def test_hypso2_model_is_shipped_disabled():
-    from hypso2_calibration.main import optional_model
-    path, entry = optional_model("keystone")
+    from hypso.calibration.catalog import optional_model
+    path, entry = optional_model("hypso2", "keystone")
     assert entry["enabled"] is False and path.name == "h2_distortion_model_v1.npz"
     model = np.load(path)
     assert model["B_hat"].shape == (6,) and list(model["terms"]) == ["1", "x", "y", "xy", "x2", "y2"]

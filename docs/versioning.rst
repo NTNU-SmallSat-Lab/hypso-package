@@ -1,8 +1,9 @@
 Versioning
 ==========
 
-``hypso``, ``hypso1_calibration`` and ``hypso2_calibration`` share one version
-number. A product file records it (and the calibration coefficient checksums)
+``hypso`` has one version number, which also versions the calibration
+catalogs it ships (until 2026-12 the coefficients were the separate packages
+``hypso1_calibration`` and ``hypso2_calibration``, with the same version). A product file records it (and the calibration coefficient checksums)
 so it can be traced to the exact code and coefficients that produced it.
 
 Scheme
@@ -79,8 +80,9 @@ the version stayed ``26.02.0``).
 
 .. code-block:: bash
 
-   python -m hypso.calibration.manifest check            # both packages
-   python -m hypso.calibration.manifest update hypso2_calibration
+   python -m hypso.calibration.manifest check            # both sensors
+   python -m hypso.calibration.manifest update hypso2
+   hypso-calibration upload --sensor hypso2               # new files to the GitHub release
 
 Product files record the same SHA-256 for each coefficient file actually
 loaded, so a product's coefficients can be compared with any release's

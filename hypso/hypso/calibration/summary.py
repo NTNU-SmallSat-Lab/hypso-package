@@ -8,7 +8,7 @@ _CORRECTIONS = ("radiometric", "keystone", "smile", "destriping", "spectral", "f
 
 def format_calibration_summary(sat_id: str, capture_type: str, files: dict, applied, selection: dict = None) -> str:
     """`files`: {correction: path or None}; `applied`: corrections actually
-    run; `selection`: hypso2_calibration's resolve_coefficients() result
+    run; `selection`: hypso.calibration.catalog.resolve_coefficients() result
     (None for sensors/sets without versioned coefficients)."""
     if selection:
         header = (f"Calibration summary: {sat_id}, capture type {capture_type}, coeff_type "

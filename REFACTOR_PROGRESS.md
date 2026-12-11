@@ -483,6 +483,15 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
      - Products are unchanged: same files, same checksums, same provenance (`sha256_file`).
      - Then: publish `hypso` from CI on a tag (trusted publishing), check `pip install hypso` in a clean venv,
        and update `docs/installation.rst`.
+     - **Status 2026-12-11 (×115, branch `pypi-calibration-download`)**: implemented and tested. One GitHub
+       release per sensor (`calibration-hypso1`, `calibration-hypso2`: every file of every calibration
+       release, flat names) instead of one per calibration release, since releases share most files. Still to
+       do: create the two GitHub releases and upload the files (`hypso-calibration upload`; public, needs the
+       user's go-ahead); publish `hypso` to PyPI (CI with trusted publishing); deprecation notes on the PyPI
+       pages of `hypso1-calibration` and `hypso2-calibration` (their published versions stay, for old `hypso`
+       versions). The two package folders are removed; the files are in `calibration_data/`. `.github/workflows/publish.yaml`
+       builds `hypso` and uploads it on a `v*` tag (trusted publishing: the hypso project on pypi.org must list
+       it as a trusted publisher, environment `pypi`).
 4z. **Zenodo for the calibration releases (future, not planned yet)** (user, 2026-12-11). After 4y, the
    coefficient files are GitHub release assets. Zenodo could mirror each calibration release and give it a DOI,
    so papers and products can cite the exact coefficients. The download would then try Zenodo when GitHub fails
@@ -550,6 +559,22 @@ TOA/SRF consolidation, per-tool AC config, masks as flags, provenance, naming.
 
 ## Status log (most recent at top)
 
+- **2026-12-11 (×115): calibration coefficients downloaded on first use; calibration packages deprecated**
+  (TODO 4y, user decision). The catalogs (`coefficients.yaml`) and checksum manifests moved into hypso
+  (`hypso/calibration/catalogs/<sensor>/`); the twin `_catalog.py` copies became `hypso.calibration.catalog`
+  (per sensor: `calibration_files("hypso2", ...)`, `resolve_coefficients`, `optional_model`, `release_files`).
+  `hypso.calibration.store.locate` finds a file in `HYPSO_CALIBRATION_DIR`, the git checkout's data folders,
+  the user cache, or downloads it from the GitHub release `calibration-<sensor>` (SHA-256 checked against the
+  manifest, written atomically). `hypso-calibration fetch | where | upload`. The manifests now list paths under
+  data/ without `coefficients.yaml`; all 44 checksums are unchanged. Provenance: `calibration_catalog`
+  (`hypso2`), and `calibration_package` is now `hypso` with its version (the files' names and SHA-256 as
+  before). `hypso` no longer depends on the calibration packages, and they are gone from the repository
+  (user: no need to keep them): their files moved to `calibration_data/hypso1`, `calibration_data/hypso2`
+  (same checksums). hypso-workflow reads the catalogs from hypso (with a fallback for older hypso);
+  hypso-prod's `repos.toml` and `prod_setup.py` no longer install the two packages. Checked: the wheel is 7.2 MB; installed in a clean venv with
+  the files served from a local folder, it calibrated aegantsea1_2025-04-10T09-24-32Z downloading only the 4
+  files it needed, and the L1B is bit-identical to production's. New tests in
+  `tests/test_calibration_store.py`.
 - **2026-12-11 (×114): HYPSO-1 L1A from the old ground software is read.** 11 HYPSO-1 L1A files in the library
   (2022-10 to 2024-08, made in August and September 2024) failed with `No variable named 'wavelengths'`. They carry
   no `sat_id` (only `instrument` "HYPSO-1 Hyperspectral Imager"), call the counts `products/Lt`, and hold

@@ -43,11 +43,10 @@ class ACRunError(RuntimeError):
 
 
 def _package_roots() -> list:
-    """Directories containing the imported hypso / hypsoN_calibration
-    packages, for a driver subprocess's PYTHONPATH."""
+    """The directory containing the imported hypso package, for a driver subprocess's PYTHONPATH."""
     import importlib
     roots = []
-    for name in ("hypso", "hypso1_calibration", "hypso2_calibration"):
+    for name in ("hypso",):
         try:
             root = str(Path(importlib.import_module(name).__file__).resolve().parent.parent)
         except Exception:

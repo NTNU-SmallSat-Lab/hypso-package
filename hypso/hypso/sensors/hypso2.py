@@ -6,7 +6,7 @@ from importlib.resources import files
 import numpy as np
 import yaml
 
-from hypso2_calibration import get_hypso2_calibration_files
+from hypso.calibration.catalog import calibration_files as _catalog_files
 
 from . import SensorProfile, register_sensor
 
@@ -27,9 +27,9 @@ FWHM_LOOKUP_FWHM = np.array([5.46, 3.34, 3.29, 3.32, 3.42, 3.54, 3.58, 3.59, 4.1
 
 
 def _calibration_files(capture_type: str, coeff_type: str = None, version=None) -> dict:
-    # coeff_type/version defaults (abs / V3) live in hypso2_calibration's
-    # data/coefficients.yaml.
-    return get_hypso2_calibration_files(capture_type, coeff_type=coeff_type, version=version)
+    # coeff_type/version defaults (abs / V3) live in
+    # hypso/calibration/catalogs/hypso2/coefficients.yaml.
+    return _catalog_files("hypso2", capture_type, coeff_type=coeff_type, version=version)
 
 
 # Classification thresholds and calibration crop strategy per imaging mode -
@@ -63,7 +63,7 @@ def get_hypso2_wavelengths(aoi_x=428, column_count=1080, bin_factor=9):
     """Nominal HYPSO-2 band-centre wavelengths (nm) for an AOI and binning."""
     from hypso.calibration import read_coeffs_from_file
 
-    calibration_files = get_hypso2_calibration_files()
+    calibration_files = _catalog_files("hypso2")
     spectral_coeff_file = calibration_files["spectral"]
 
     x_start = aoi_x

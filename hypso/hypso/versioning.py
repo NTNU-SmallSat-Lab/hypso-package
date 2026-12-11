@@ -1,4 +1,4 @@
-"""Version and source identity of hypso and the hypsoN_calibration packages,
+"""Version and source identity of hypso (and of other packages, by name),
 for product provenance (hypso.io.provenance).
 
 All three packages share one version, derived from git tags (vYY.M.N) by
@@ -29,8 +29,6 @@ UNKNOWN_VERSION = "0.0.0+unknown"
 # Distribution name for each importable top-level package.
 _DISTRIBUTIONS = {
     "hypso": "hypso",
-    "hypso1_calibration": "hypso1_calibration",
-    "hypso2_calibration": "hypso2_calibration",
 }
 
 

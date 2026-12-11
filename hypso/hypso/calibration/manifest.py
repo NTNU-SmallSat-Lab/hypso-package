@@ -1,82 +1,84 @@
-"""SHA-256 manifest of each hypsoN_calibration package's coefficient files.
+"""SHA-256 manifest of each sensor's coefficient files.
 
-Each calibration package ships `coefficients_manifest.yaml` (next to its
-__init__.py) listing the checksum of every file under its data/ directory.
-tests/test_versioning.py fails when a coefficient file no longer matches,
-so coefficients cannot change without the manifest changing in the same
-commit - and that commit is the one to tag as a new release (version bumps
-are not otherwise enforced: both packages sat at 26.02.0 while `04cd011f`
-replaced the HYPSO-2 smile matrix).
+Each sensor's catalog folder (``hypso/calibration/catalogs/<sensor>/``) holds
+``coefficients_manifest.yaml``: the checksum of every file in the git
+checkout's ``calibration_data/<sensor>`` (the paths in it, as the catalog
+names them). hypso checks downloaded and cached
+files against it (:mod:`hypso.calibration.store`), and tests/test_versioning.py
+fails when a checkout file no longer matches, so coefficients cannot change
+without the manifest changing in the same commit - and that commit is the one
+to tag as a new release. A new or changed file must also be uploaded to the
+sensor's GitHub release (``hypso-calibration upload``) before users can
+download it.
 
 The same sha256_file() is what product provenance records per loaded
 coefficient file, so a product's coefficients can be matched to a manifest.
 
-    python -m hypso.calibration.manifest check  [package ...]
-    python -m hypso.calibration.manifest update [package ...]
+    python -m hypso.calibration.manifest check  [sensor ...]
+    python -m hypso.calibration.manifest update [sensor ...]
 """
-import hashlib
-import importlib
 import sys
 from pathlib import Path
 
 import yaml
 
+from hypso.calibration.store import SENSORS, catalog_dir, checkout_dir, sha256_file
+
 MANIFEST_NAME = "coefficients_manifest.yaml"
-CALIBRATION_PACKAGES = ("hypso1_calibration", "hypso2_calibration")
+#: Kept for old callers: the sensors whose catalogs hypso holds.
+CALIBRATION_SENSORS = SENSORS
 
 _HEADER = """\
-# SHA-256 of every file under data/, maintained by
-#   python -m hypso.calibration.manifest update {package}
-# tests/test_versioning.py fails if a file changes without this manifest
-# changing too. Commit the updated manifest together with the coefficient
-# change, and tag that commit as a new release (vYY.M.N) - see
+# SHA-256 of every coefficient file of {sensor} (paths under the checkout's
+# calibration_data/{sensor}/), maintained by
+#   python -m hypso.calibration.manifest update {sensor}
+# hypso checks downloaded files against it; tests/test_versioning.py fails if a
+# file changes without this manifest changing too. Commit the updated manifest
+# together with the coefficient change, upload new files with
+# `hypso-calibration upload {sensor}`, and tag a release (vYY.M.N) - see
 # docs/versioning.rst.
 """
 
-
-def sha256_file(path) -> str:
-    """SHA-256 hex digest of a file, read in 1 MiB chunks."""
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+__all__ = ["sha256_file", "compute", "manifest_path", "load", "write", "check", "main"]
 
 
-def _package_dir(package: str) -> Path:
-    return Path(importlib.import_module(package).__file__).resolve().parent
+def _data_dir(sensor: str) -> Path:
+    folder = checkout_dir(sensor)
+    if folder is None:
+        raise FileNotFoundError(f"{sensor}: no git checkout data folder (the manifest is made from a checkout)")
+    return folder
 
 
-def compute(package: str) -> dict:
-    """{path relative to the package dir (posix): sha256} for data/**."""
-    root = _package_dir(package)
+def compute(sensor: str) -> dict:
+    """{path under calibration_data/<sensor>/ (posix): sha256} of the checkout's files."""
+    root = _data_dir(sensor)
     return {p.relative_to(root).as_posix(): sha256_file(p)
-            for p in sorted((root / "data").rglob("*"))
+            for p in sorted(root.rglob("*"))
             if p.is_file() and "__pycache__" not in p.parts}
 
 
-def manifest_path(package: str) -> Path:
-    """Path of a calibration package's checksum manifest."""
-    return _package_dir(package) / MANIFEST_NAME
+def manifest_path(sensor: str) -> Path:
+    """Path of a sensor's checksum manifest."""
+    return Path(str(catalog_dir(sensor).joinpath(MANIFEST_NAME)))
 
 
-def load(package: str) -> dict:
+def load(sensor: str) -> dict:
     """The manifest's ``{path: sha256}``."""
-    return yaml.safe_load(manifest_path(package).read_text())["files"]
+    return yaml.safe_load(manifest_path(sensor).read_text())["files"]
 
 
-def write(package: str) -> Path:
-    """Recompute the package's checksums and write its manifest."""
-    path = manifest_path(package)
-    body = yaml.safe_dump({"package": package, "files": compute(package)}, sort_keys=True)
-    path.write_text(_HEADER.format(package=package) + body)
+def write(sensor: str) -> Path:
+    """Recompute the checksums from the checkout and write the sensor's manifest."""
+    path = manifest_path(sensor)
+    body = yaml.safe_dump({"sensor": sensor, "files": compute(sensor)}, sort_keys=True)
+    path.write_text(_HEADER.format(sensor=sensor) + body)
     return path
 
 
-def check(package: str) -> dict:
+def check(sensor: str) -> dict:
     """{"missing": [...], "unlisted": [...], "changed": [...]} - all empty
-    when the package's data/ matches its manifest."""
-    listed, actual = load(package), compute(package)
+    when the checkout's files match the manifest."""
+    listed, actual = load(sensor), compute(sensor)
     return {
         "missing": sorted(set(listed) - set(actual)),
         "unlisted": sorted(set(actual) - set(listed)),
@@ -85,18 +87,18 @@ def check(package: str) -> dict:
 
 
 def main(argv) -> int:
-    """Command line: ``check`` or ``update`` the given (default: all) calibration packages."""
+    """Command line: ``check`` or ``update`` the given (default: all) sensors."""
     if not argv or argv[0] not in ("check", "update"):
         print(__doc__)
         return 2
-    packages = argv[1:] or CALIBRATION_PACKAGES
+    sensors = argv[1:] or SENSORS
     status = 0
-    for package in packages:
+    for sensor in sensors:
         if argv[0] == "update":
-            print(f"wrote {write(package)}")
+            print(f"wrote {write(sensor)}")
             continue
-        problems = {k: v for k, v in check(package).items() if v}
-        print(f"{package}: {'OK' if not problems else problems}")
+        problems = {k: v for k, v in check(sensor).items() if v}
+        print(f"{sensor}: {'OK' if not problems else problems}")
         status |= bool(problems)
     return status
 

@@ -3,7 +3,7 @@
 #
 # Same classify_attr/classify_value as HYPSO-1's - no evidence HYPSO-2's
 # frame geometry differs, so this preserves today's actual behavior exactly.
-# No crop_modes anywhere: unlike HYPSO-1, hypso2_calibration's
+# No crop_modes anywhere: unlike HYPSO-1, the hypso2 catalog's
 # get_hypso2_calibration_files() ignores capture_type entirely (confirmed by
 # reading its source - one smile file regardless of nominal/wide/moon/
 # custom), so today these thresholds only affect satobj.capture_type itself

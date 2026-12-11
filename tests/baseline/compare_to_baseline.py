@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-for package in ("hypso", "hypso1_calibration", "hypso2_calibration"):
+for package in ("hypso",):
     sys.path.insert(0, str(REPO_ROOT / package))
 
 import hypso  # noqa: E402

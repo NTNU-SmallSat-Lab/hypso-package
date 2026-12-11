@@ -16,8 +16,6 @@ import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "hypso"))
-sys.path.insert(0, str(REPO_ROOT / "hypso1_calibration"))
-sys.path.insert(0, str(REPO_ROOT / "hypso2_calibration"))
 
 from hypso import Hypso  # noqa: E402
 

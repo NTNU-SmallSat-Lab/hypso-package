@@ -11,7 +11,7 @@ Two kinds of tests live under tests/:
 
 The sys.path inserts mirror tests/baseline/compare_to_baseline.py so the suite
 works both against an editable install (pip install -e hypso/) and a bare
-checkout with the hypsoN_calibration siblings checked out next to hypso/.
+checkout (the coefficient files in calibration_data/).
 """
 import contextlib
 import sys
@@ -22,8 +22,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "hypso"))
-sys.path.insert(0, str(REPO_ROOT / "hypso1_calibration"))
-sys.path.insert(0, str(REPO_ROOT / "hypso2_calibration"))
 
 def find_data(relative: str) -> Path:
     """A test dataset folder, e.g. ``HYPSO_DATA_AOC/aeronetvenice_...``, looked up under
@@ -46,7 +44,7 @@ LONS_PATH = CAPTURE_DIR / "processing-temp" / "longitudes_indirectgeoref.dat"
 COEFF_TYPE = "moved"
 # The baseline (tests/baseline/baseline.json) was recorded with the pre-V3
 # "moved" coefficients, which are coeff_type "moved", version "V2" in the
-# versioned catalog (hypso2_calibration data/coefficients.yaml, ×48).
+# versioned catalog (hypso/calibration/catalogs/hypso2/coefficients.yaml, ×48).
 COEFF_VERSION = "V2"
 
 BASELINE_PATH = Path(__file__).parent / "baseline" / "baseline.json"

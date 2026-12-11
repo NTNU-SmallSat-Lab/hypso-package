@@ -1,0 +1,52 @@
+name: Publish to PyPI
+
+# Builds the hypso package and uploads it to PyPI when a release tag (vYY.M.N,
+# also pre-releases such as v26.12.1a1) is pushed. Trusted publishing: no
+# token is stored here; PyPI trusts this workflow once the hypso project on
+# pypi.org lists it as a trusted publisher (owner NTNU-SmallSat-Lab,
+# repository hypso-package, workflow publish.yaml, environment pypi). The
+# calibration coefficients are not in the package: they are GitHub release
+# assets (calibration-hypso1, calibration-hypso2), downloaded on first use.
+on:
+  push:
+    tags: ["v[0-9]*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # tags: setuptools_scm reads the version from them
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: |
+          pip install build
+          python -m build hypso --outdir dist
+      - name: Check the version is the tag's
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          ls dist
+          version=$(python -c "from packaging.version import Version; print(Version('${GITHUB_REF_NAME#v}'))")
+          test -n "$(ls dist | grep -F -- "-${version}")" || { echo "built version differs from tag ${GITHUB_REF_NAME}"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write             # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
