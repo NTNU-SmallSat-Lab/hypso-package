@@ -18,7 +18,8 @@ def load_solar_irradiance(source: str = "tsis"):
     Parameters
     ----------
     source : {"tsis", "thuillier"}, default "tsis"
-        TSIS-1 HSRS v2 (2022-11-30, 0.005 nm sampling) or Thuillier (2002).
+        TSIS-1 HSRS v2 (2022-11-30; 0.005 nm resolution, 0.001 nm sampling; shipped from 350 to 1100 nm, so that
+        AERONET-OC's 865/870 and 1020 nm bands have an F0 too) or Thuillier (2002; 199-2398 nm).
 
     Returns
     -------
