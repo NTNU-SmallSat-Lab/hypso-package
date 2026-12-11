@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Versioning &#8212; hypso 26.12.0-18-g275128bf</title>
+    <title>Versioning &#8212; hypso calibration-hypso1-4-g7b3b43f5</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=7dcf7445"></script>
+    <script src="_static/documentation_options.js?v=630896b5"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'versioning';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Architecture" href="architecture.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.0" />
+  <meta name="docsearch:version" content="calibration" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-18-g275128bf</p>
+    <p class="title logo__title">hypso calibration-hypso1-4-g7b3b43f5</p>
   
 </a></div>
     
@@ -519,8 +519,9 @@
                   
   <section id="versioning">
 <h1>Versioning<a class="headerlink" href="#versioning" title="Link to this heading">#</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">hypso</span></code>, <code class="docutils literal notranslate"><span class="pre">hypso1_calibration</span></code> and <code class="docutils literal notranslate"><span class="pre">hypso2_calibration</span></code> share one version
-number. A product file records it (and the calibration coefficient checksums)
+<p><code class="docutils literal notranslate"><span class="pre">hypso</span></code> has one version number, which also versions the calibration
+catalogs it ships (until 2026-12 the coefficients were the separate packages
+<code class="docutils literal notranslate"><span class="pre">hypso1_calibration</span></code> and <code class="docutils literal notranslate"><span class="pre">hypso2_calibration</span></code>, with the same version). A product file records it (and the calibration coefficient checksums)
 so it can be traced to the exact code and coefficients that produced it.</p>
 <section id="scheme">
 <h2>Scheme<a class="headerlink" href="#scheme" title="Link to this heading">#</a></h2>
@@ -600,8 +601,9 @@ fails if a coefficient file is changed, added or removed without the manifest
 being updated, so coefficient changes cannot slip in without a version bump
 (as happened in <code class="docutils literal notranslate"><span class="pre">04cd011f</span></code>, which replaced the HYPSO-2 smile matrix while
 the version stayed <code class="docutils literal notranslate"><span class="pre">26.02.0</span></code>).</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>hypso.calibration.manifest<span class="w"> </span>check<span class="w">            </span><span class="c1"># both packages</span>
-python<span class="w"> </span>-m<span class="w"> </span>hypso.calibration.manifest<span class="w"> </span>update<span class="w"> </span>hypso2_calibration
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>hypso.calibration.manifest<span class="w"> </span>check<span class="w">            </span><span class="c1"># both sensors</span>
+python<span class="w"> </span>-m<span class="w"> </span>hypso.calibration.manifest<span class="w"> </span>update<span class="w"> </span>hypso2
+hypso-calibration<span class="w"> </span>upload<span class="w"> </span>--sensor<span class="w"> </span>hypso2<span class="w">               </span><span class="c1"># new files to the GitHub release</span>
 </pre></div>
 </div>
 <p>Product files record the same SHA-256 for each coefficient file actually

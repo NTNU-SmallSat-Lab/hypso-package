@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Installation &#8212; hypso 26.12.0-18-g275128bf</title>
+    <title>Installation &#8212; hypso calibration-hypso1-4-g7b3b43f5</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=7dcf7445"></script>
+    <script src="_static/documentation_options.js?v=630896b5"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'installation';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.0" />
+  <meta name="docsearch:version" content="calibration" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-18-g275128bf</p>
+    <p class="title logo__title">hypso calibration-hypso1-4-g7b3b43f5</p>
   
 </a></div>
     
@@ -522,16 +522,30 @@
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>hypso
 </pre></div>
 </div>
-<p>Python 3.10 or newer. The calibration coefficients come in two packages
-installed with it, <code class="docutils literal notranslate"><span class="pre">hypso1_calibration</span></code> and <code class="docutils literal notranslate"><span class="pre">hypso2_calibration</span></code>.</p>
+<p>Python 3.10 or newer. The calibration coefficient files are not in the
+package: hypso downloads those of the release it uses the first time it
+calibrates a capture (about 40 MB per sensor and release, from the
+repository’s GitHub releases), checks them against its checksum manifest and
+keeps them in your cache folder (<code class="docutils literal notranslate"><span class="pre">~/.cache/hypso</span></code> on Linux; <code class="docutils literal notranslate"><span class="pre">HYPSO_CACHE_DIR</span></code>
+to choose another). The separate packages <code class="docutils literal notranslate"><span class="pre">hypso1_calibration</span></code> and
+<code class="docutils literal notranslate"><span class="pre">hypso2_calibration</span></code> are deprecated since 2026-12.</p>
+<p>To download them ahead of time, or for a machine without internet:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>hypso-calibration<span class="w"> </span>fetch<span class="w">                         </span><span class="c1"># each sensor's default release, into the cache</span>
+hypso-calibration<span class="w"> </span>fetch<span class="w"> </span>--all<span class="w"> </span>--to<span class="w"> </span>/data/hypso-calibration
+<span class="nb">export</span><span class="w"> </span><span class="nv">HYPSO_CALIBRATION_DIR</span><span class="o">=</span>/data/hypso-calibration<span class="w">   </span><span class="c1"># on the offline machine</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">hypso-calibration</span> <span class="pre">where</span></code> shows where each file is found.</p>
 <p>From a clone, for development:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/NTNU-SmallSat-Lab/hypso-package.git
 <span class="nb">cd</span><span class="w"> </span>hypso-package
-pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>hypso<span class="w"> </span>-e<span class="w"> </span>hypso1_calibration<span class="w"> </span>-e<span class="w"> </span>hypso2_calibration
+pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>hypso
 </pre></div>
 </div>
 <p>Install from a git clone (not a source archive) so the version can be read from
-the git tags (<a class="reference internal" href="versioning.html"><span class="doc">Versioning</span></a>). An editable install also registers the Satpy
+the git tags (<a class="reference internal" href="versioning.html"><span class="doc">Versioning</span></a>). A clone uses its own coefficient files
+(<code class="docutils literal notranslate"><span class="pre">calibration_data/hypso1</span></code>, <code class="docutils literal notranslate"><span class="pre">calibration_data/hypso2</span></code>)
+and downloads nothing. An editable install also registers the Satpy
 readers for the product files.</p>
 <section id="atmospheric-correction-tools">
 <h2>Atmospheric correction tools<a class="headerlink" href="#atmospheric-correction-tools" title="Link to this heading">#</a></h2>

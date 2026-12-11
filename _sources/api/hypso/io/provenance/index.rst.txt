@@ -98,17 +98,19 @@ Module Contents
    "", containers as JSON, numbers and strings unchanged.
 
 
-.. py:function:: calibration_attrs(package, files)
+.. py:function:: calibration_attrs(sensor, files)
 
    Provenance attributes for the calibration files used.
 
-   :param package: Calibration package, e.g. ``"hypso2_calibration"``.
-   :type package: str
+   :param sensor: The calibration catalog, e.g. ``"hypso2"`` (``hypso/calibration/catalogs/hypso2``; the separate
+                  ``hypso2_calibration`` package before 2026-12).
+   :type sensor: str
    :param files: ``{kind: path}``, e.g. ``{"radiometric": ..., "smile": ...}``; None
                  entries (a correction not applied) are skipped.
    :type files: dict
 
-   :returns: The package's version and commit, and each file's name and sha256.
+   :returns: The catalog, the version and commit of the package it ships with (hypso), and each file's name
+             and sha256.
    :rtype: dict
 
 

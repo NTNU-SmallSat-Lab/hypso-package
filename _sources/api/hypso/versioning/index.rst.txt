@@ -5,7 +5,7 @@ hypso.versioning
 
 .. autoapi-nested-parse::
 
-   Version and source identity of hypso and the hypsoN_calibration packages,
+   Version and source identity of hypso (and of other packages, by name),
    for product provenance (hypso.io.provenance).
 
    All three packages share one version, derived from git tags (vYY.M.N) by

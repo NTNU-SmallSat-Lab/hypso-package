@@ -7,9 +7,10 @@ hypso.processing.calibrate
 
    L1A to L1B: radiometric, smile, destriping and spectral calibration.
 
-   Coefficient files come from the sensor's calibration package
-   (``hypso1_calibration``, ``hypso2_calibration``); see the calibration guide
-   for the variants and releases.
+   Coefficient files come from the sensor's calibration catalog
+   (:mod:`hypso.calibration.catalog`; found or downloaded by
+   :mod:`hypso.calibration.store`); see the calibration guide for the variants
+   and releases.
 
 
 

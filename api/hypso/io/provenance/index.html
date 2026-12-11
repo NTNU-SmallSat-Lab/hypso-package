@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.io.provenance &#8212; hypso 26.12.0-18-g275128bf</title>
+    <title>hypso.io.provenance &#8212; hypso calibration-hypso1-4-g7b3b43f5</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=7dcf7445"></script>
+    <script src="../../../../_static/documentation_options.js?v=630896b5"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/io/provenance/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.io.product" href="../product/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.0" />
+  <meta name="docsearch:version" content="calibration" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-18-g275128bf</p>
+    <p class="title logo__title">hypso calibration-hypso1-4-g7b3b43f5</p>
   
 </a></div>
     
@@ -622,7 +622,7 @@ set). Credential-like keys are removed and listed in
 <tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.provenance.attr_value" title="hypso.io.provenance.attr_value"><code class="xref py py-obj docutils literal notranslate"><span class="pre">attr_value</span></code></a>(value)</p></td>
 <td><p>A NetCDF-storable attribute value: bools as &quot;true&quot;/&quot;false&quot;, None as</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.provenance.calibration_attrs" title="hypso.io.provenance.calibration_attrs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calibration_attrs</span></code></a>(package, files)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.provenance.calibration_attrs" title="hypso.io.provenance.calibration_attrs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calibration_attrs</span></code></a>(sensor, files)</p></td>
 <td><p>Provenance attributes for the calibration files used.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.provenance.redact" title="hypso.io.provenance.redact"><code class="xref py py-obj docutils literal notranslate"><span class="pre">redact</span></code></a>(settings)</p></td>
@@ -713,18 +713,20 @@ attribute.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="hypso.io.provenance.calibration_attrs">
-<span class="sig-prename descclassname"><span class="pre">hypso.io.provenance.</span></span><span class="sig-name descname"><span class="pre">calibration_attrs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">package</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/io/provenance.html#calibration_attrs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.io.provenance.calibration_attrs" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">hypso.io.provenance.</span></span><span class="sig-name descname"><span class="pre">calibration_attrs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sensor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/io/provenance.html#calibration_attrs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.io.provenance.calibration_attrs" title="Link to this definition">#</a></dt>
 <dd><p>Provenance attributes for the calibration files used.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>package</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Calibration package, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;hypso2_calibration&quot;</span></code>.</p></li>
+<li><p><strong>sensor</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The calibration catalog, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;hypso2&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">hypso/calibration/catalogs/hypso2</span></code>; the separate
+<code class="docutils literal notranslate"><span class="pre">hypso2_calibration</span></code> package before 2026-12).</p></li>
 <li><p><strong>files</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – <code class="docutils literal notranslate"><span class="pre">{kind:</span> <span class="pre">path}</span></code>, e.g. <code class="docutils literal notranslate"><span class="pre">{&quot;radiometric&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;smile&quot;:</span> <span class="pre">...}</span></code>; None
 entries (a correction not applied) are skipped.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The package’s version and commit, and each file’s name and sha256.</p>
+<dd class="field-even"><p>The catalog, the version and commit of the package it ships with (hypso), and each file’s name
+and sha256.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>

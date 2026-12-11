@@ -55,8 +55,8 @@ Package Contents
    (capture_type, coeff_type), it must return a dict with keys
    "radiometric", "smile", "destriping", "spectral" - each an absolute path
    to a calibration coefficient file. Today this is always
-   get_hypsoN_calibration_files from the matching hypsoN_calibration sibling
-   package, wrapped in a small adapter (see hypso1.py/hypso2.py in this
+   hypso.calibration.catalog.calibration_files for the sensor's catalog,
+   wrapped in a small adapter (see hypso1.py/hypso2.py in this
    package) so its (capture_type, coeff_type=...) signature matches this
    Callable's shape exactly.
 

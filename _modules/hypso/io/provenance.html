@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.io.provenance &#8212; hypso 26.12.0-18-g275128bf</title>
+    <title>hypso.io.provenance &#8212; hypso calibration-hypso1-4-g7b3b43f5</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=7dcf7445"></script>
+    <script src="../../../_static/documentation_options.js?v=630896b5"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/io/provenance';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.0" />
+  <meta name="docsearch:version" content="calibration" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-18-g275128bf</p>
+    <p class="title logo__title">hypso calibration-hypso1-4-g7b3b43f5</p>
   
 </a></div>
     
@@ -610,13 +610,14 @@
 
 <div class="viewcode-block" id="calibration_attrs">
 <a class="viewcode-back" href="../../../api/hypso/io/provenance/index.html#hypso.io.provenance.calibration_attrs">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">calibration_attrs</span><span class="p">(</span><span class="n">package</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">files</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">calibration_attrs</span><span class="p">(</span><span class="n">sensor</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">files</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Provenance attributes for the calibration files used.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    package : str</span>
-<span class="sd">        Calibration package, e.g. ``"hypso2_calibration"``.</span>
+<span class="sd">    sensor : str</span>
+<span class="sd">        The calibration catalog, e.g. ``"hypso2"`` (``hypso/calibration/catalogs/hypso2``; the separate</span>
+<span class="sd">        ``hypso2_calibration`` package before 2026-12).</span>
 <span class="sd">    files : dict</span>
 <span class="sd">        ``{kind: path}``, e.g. ``{"radiometric": ..., "smile": ...}``; None</span>
 <span class="sd">        entries (a correction not applied) are skipped.</span>
@@ -624,9 +625,10 @@
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    dict</span>
-<span class="sd">        The package's version and commit, and each file's name and sha256.</span>
+<span class="sd">        The catalog, the version and commit of the package it ships with (hypso), and each file's name</span>
+<span class="sd">        and sha256.</span>
 <span class="sd">    """</span>
-    <span class="n">attrs</span> <span class="o">=</span> <span class="n">_package_attrs</span><span class="p">(</span><span class="s2">"calibration_package"</span><span class="p">,</span> <span class="n">package</span><span class="p">)</span>
+    <span class="n">attrs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"calibration_catalog"</span><span class="p">:</span> <span class="n">sensor</span><span class="p">,</span> <span class="o">**</span><span class="n">_package_attrs</span><span class="p">(</span><span class="s2">"calibration_package"</span><span class="p">,</span> <span class="s2">"hypso"</span><span class="p">)}</span>
     <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">files</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">continue</span>

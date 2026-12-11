@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Calibration coefficients &#8212; hypso 26.12.0-18-g275128bf</title>
+    <title>Calibration coefficients &#8212; hypso calibration-hypso1-4-g7b3b43f5</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=7dcf7445"></script>
+    <script src="_static/documentation_options.js?v=630896b5"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'calibration';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Products and files" href="products.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.0" />
+  <meta name="docsearch:version" content="calibration" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.0-18-g275128bf</p>
+    <p class="title logo__title">hypso calibration-hypso1-4-g7b3b43f5</p>
   
 </a></div>
     
@@ -627,8 +627,7 @@ as in production hypso-package 11756523 and h2-onboard-calibration.</p>
 </section>
 <section id="hypso-1">
 <h2>HYPSO-1<a class="headerlink" href="#hypso-1" title="Link to this heading">#</a></h2>
-<p>HYPSO-1 uses the same scheme (<code class="docutils literal notranslate"><span class="pre">hypso1_calibration</span></code>’s
-<code class="docutils literal notranslate"><span class="pre">data/coefficients.yaml</span></code>) with its own releases and a different default:</p>
+<p>HYPSO-1 uses the same scheme (<code class="docutils literal notranslate"><span class="pre">hypso/calibration/catalogs/hypso1/coefficients.yaml</span></code>) with its own releases and a different default:</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Release</p></th>
@@ -686,9 +685,12 @@ captures use the moon radiometric matrix whatever the variant.</p></li>
 </section>
 <section id="what-the-packages-contain">
 <h2>What the packages contain<a class="headerlink" href="#what-the-packages-contain" title="Link to this heading">#</a></h2>
-<p>Each calibration package (<code class="docutils literal notranslate"><span class="pre">hypso1_calibration</span></code>, <code class="docutils literal notranslate"><span class="pre">hypso2_calibration</span></code>)
-keeps its files in <code class="docutils literal notranslate"><span class="pre">data/</span></code>, one folder per correction, and lists which file
-each correction uses, by release, in <code class="docutils literal notranslate"><span class="pre">data/coefficients.yaml</span></code>:</p>
+<p>Each sensor’s catalog, <code class="docutils literal notranslate"><span class="pre">hypso/calibration/catalogs/&lt;sensor&gt;/coefficients.yaml</span></code>,
+lists which file each correction uses, by release. The files are in the git
+repository (<code class="docutils literal notranslate"><span class="pre">calibration_data/&lt;sensor&gt;/</span></code>, one folder per
+correction) and in the sensor’s GitHub release (<code class="docutils literal notranslate"><span class="pre">calibration-hypso1</span></code>,
+<code class="docutils literal notranslate"><span class="pre">calibration-hypso2</span></code>), from which an installed hypso downloads the files of
+the release it uses (<code class="xref py py-mod docutils literal notranslate"><span class="pre">hypso.calibration.store</span></code>; <a class="reference internal" href="installation.html"><span class="doc">Installation</span></a>):</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Folder</p></th>
@@ -782,11 +784,14 @@ it in your script, for example <code class="docutils literal notranslate"><span 
 </section>
 <section id="adding-coefficients">
 <h2>Adding coefficients<a class="headerlink" href="#adding-coefficients" title="Link to this heading">#</a></h2>
-<p>The HYPSO-2 catalog is <code class="docutils literal notranslate"><span class="pre">hypso2_calibration/data/coefficients.yaml</span></code>. Adding a
-coefficient file or a release is an edit to that file, plus the new file in
-the same directory. Then update the checksum manifest and tag a release (see
+<p>The HYPSO-2 catalog is <code class="docutils literal notranslate"><span class="pre">hypso/calibration/catalogs/hypso2/coefficients.yaml</span></code>.
+Adding a coefficient file or a release is an edit to that file, plus the new
+file in its folder under <code class="docutils literal notranslate"><span class="pre">calibration_data/hypso2/</span></code>. A new
+file needs a new name (the GitHub release never replaces a file). Then update
+the checksum manifest, upload the new file and tag a release (see
 <a class="reference internal" href="versioning.html"><span class="doc">Versioning</span></a>):</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">hypso</span><span class="o">.</span><span class="n">calibration</span><span class="o">.</span><span class="n">manifest</span> <span class="n">update</span> <span class="n">hypso2_calibration</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">hypso</span><span class="o">.</span><span class="n">calibration</span><span class="o">.</span><span class="n">manifest</span> <span class="n">update</span> <span class="n">hypso2</span>
+<span class="n">hypso</span><span class="o">-</span><span class="n">calibration</span> <span class="n">upload</span> <span class="o">--</span><span class="n">sensor</span> <span class="n">hypso2</span>
 </pre></div>
 </div>
 </section>
