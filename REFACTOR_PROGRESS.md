@@ -410,7 +410,7 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
      The places to change are `record.py`, which should read the attribute first, the catalog and the portal page.
    - **Relation to 4w:** 4w checks how good each source is; this item records which source a product used.
 4y. **Update the pip install package; find a solution to the package size** (user, 2026-12-11). PyPI still has
-   26.5.1 (2026-05-20) for `hypso`, `hypso1-calibration` and `hypso2-calibration`. Nothing from the refactor
+   26.5.1 (2026-05-20) for `hypso`, `hypso1-calibration` and `hypso2-calibration` (until 26.12.1, see below). Nothing from the refactor
    (v26.10.0a1 to v26.12.0) has been uploaded, so `pip install hypso` gives the old package.
    - **Size blocks the upload.** Wheels built from main on 2026-12-11, against PyPI's default limit of 100 MB per file:
 
@@ -492,6 +492,13 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
        versions). The two package folders are removed; the files are in `calibration_data/`. `.github/workflows/publish.yaml`
        builds `hypso` and uploads it on a `v*` tag (trusted publishing: the hypso project on pypi.org must list
        it as a trusted publisher, environment `pypi`).
+     - **Done 2026-12-11**: PR #111 merged (7b3b43f5). GitHub releases `calibration-hypso1` (19 files, 125 MB) and
+       `calibration-hypso2` (25 files, 215 MB) created; tag v26.12.1 pushed, `publish.yaml` uploaded `hypso` 26.12.1
+       to PyPI (7.2 MB wheel). Checked in a clean venv: `pip install hypso==26.12.1` installs, and a first use
+       downloads only the needed files with checksums OK. hypso-workflow reads the catalogs from hypso (83fe7ec);
+       hypso-prod pinned to 7b3b43f5 without the calibration packages (8495b72); production L1B bit-identical.
+       Full test suite: 364 passed, 2 skipped. Open (user's choice): deprecation notes or archiving of
+       `hypso1-calibration` and `hypso2-calibration` on PyPI.
 4z. **Zenodo for the calibration releases (future, not planned yet)** (user, 2026-12-11). After 4y, the
    coefficient files are GitHub release assets. Zenodo could mirror each calibration release and give it a DOI,
    so papers and products can cite the exact coefficients. The download would then try Zenodo when GitHub fails
