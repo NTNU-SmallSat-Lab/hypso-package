@@ -464,6 +464,25 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
        - one package per release (too many to publish).
    - **Then:** publish from CI on a tag (trusted publishing), and check `pip install hypso` in a clean venv.
      Also check the docs' installation page (`docs/installation.rst`), which says `pip install hypso`.
+   - **Revised (user, 2026-12-11): deprecate the calibration packages; `hypso` downloads the coefficients after
+     install.** This replaces the step 1 and step 2 above. Only `hypso` (about 7 MB) is then published.
+     - The catalogs (`coefficients.yaml`) and checksum manifests move into `hypso`, with one copy of
+       `_catalog.py` (no more twin copies). `get_hypso1_calibration_files` and `get_hypso2_calibration_files`
+       become `hypso.calibration` functions; the sensor profiles stop importing the calibration packages.
+     - A coefficient file is looked for in this order:
+       1. a folder given by `HYPSO_CALIBRATION_DIR`, or the git checkout's data folders (hypso-prod and
+          development keep working offline, with no download);
+       2. the user cache (pooch's `os_cache("hypso")`);
+       3. a download, checked against the manifest's SHA-256, then kept in the cache.
+     - Hosting: GitHub release assets of this (public) repo, one release per calibration release (for example
+       tag `calibration-hypso2-V3.1`); about 40 MB per release, under GitHub's 2 GB per file. Zenodo can be added
+       later as a mirror with a DOI per calibration release.
+     - `hypso-calibration fetch [--sensor S] [--release R]` downloads ahead of time (offline machines, HPC).
+     - Deprecation: `hypso` stops depending on `hypso1-calibration` and `hypso2-calibration`. Their PyPI pages and
+       READMEs say they are deprecated; the last versions stay installable for old `hypso` versions.
+     - Products are unchanged: same files, same checksums, same provenance (`sha256_file`).
+     - Then: publish `hypso` from CI on a tag (trusted publishing), check `pip install hypso` in a clean venv,
+       and update `docs/installation.rst`.
 4f. **Keystone review** (×77, for the calibration team): HYPSO-2's distortion model (`h2_distortion_model_v1.npz`,
    `optional: keystone` in coefficients.yaml, `enabled: false`) is applied only with `calibrate(keystone=True)`,
    with a warning. Questions: is B_hat valid for the flight model; is the sample axis oriented as the detector
