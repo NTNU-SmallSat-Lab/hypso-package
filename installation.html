@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Installation &#8212; hypso 26.12.1-2-gaf87869b</title>
+    <title>Installation &#8212; hypso 26.12.1-4-g9cf6e448</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=e00cc86e"></script>
+    <script src="_static/documentation_options.js?v=c404849b"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'installation';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.1-2-gaf87869b</p>
+    <p class="title logo__title">hypso 26.12.1-4-g9cf6e448</p>
   
 </a></div>
     
@@ -522,7 +522,21 @@
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>hypso
 </pre></div>
 </div>
-<p>Python 3.10 or newer. The calibration coefficient files are not in the
+<p>Python 3.10 to 3.14 with pip. On Python 3.15 <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">hypso</span></code> fails for
+now: some dependencies (pyresample, and numcodecs through satpy and zarr) have
+no wheels for 3.15 yet and do not build from source there
+(<code class="docutils literal notranslate"><span class="pre">AttributeError:</span> <span class="pre">module</span> <span class="pre">'builtins'</span> <span class="pre">has</span> <span class="pre">no</span> <span class="pre">attribute</span> <span class="pre">'sentinel'</span></code>). Use an
+environment with Python 3.14 or older, or take the dependencies from
+conda-forge, which builds them for 3.15:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>venv<span class="w"> </span>-p<span class="w"> </span><span class="m">3</span>.14<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>hypso
+<span class="c1"># or</span>
+conda<span class="w"> </span>create<span class="w"> </span>-n<span class="w"> </span>hypso<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.14<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>conda<span class="w"> </span>activate<span class="w"> </span>hypso<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>hypso
+</pre></div>
+</div>
+<p>hypso does not cap the Python version in its metadata: pip on 3.15 would then
+quietly pick an older hypso, which fails the same way. This note goes once the
+dependencies publish 3.15 wheels.</p>
+<p>The calibration coefficient files are not in the
 package: hypso downloads those of the release it uses the first time it
 calibrates a capture (about 40 MB per sensor and release, from the
 repository’s GitHub releases), checks them against its checksum manifest and
