@@ -1,5 +1,5 @@
 const DOCUMENTATION_OPTIONS = {
-    VERSION: 'calibration-hypso1-4-g7b3b43f5',
+    VERSION: '26.12.1-2-gaf87869b',
     LANGUAGE: 'en',
     COLLAPSE_INDEX: false,
     BUILDER: 'html',
