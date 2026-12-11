@@ -205,6 +205,33 @@ def _fwhm_from_profile(sat_id: str, wavelengths: np.ndarray) -> np.ndarray:
     return interpolate_fwhm(profile.fwhm_lookup_wl, profile.fwhm_lookup_fwhm, wavelengths)
 
 
+def _sat_id(attrs) -> str | None:
+    """``sat_id``, or for files without it (the old ground software's L1A) the satellite in ``instrument``
+    ("HYPSO-1 Hyperspectral Imager")."""
+    if attrs.get("sat_id"):
+        return attrs["sat_id"]
+    instrument = attrs.get("instrument")
+    found = re.match(r"(HYPSO-\d+)\b", str(instrument or ""))
+    return found.group(1) if found else instrument
+
+
+def _l1a_wavelengths(raw: xr.DataTree) -> np.ndarray:
+    """A ground-station L1A's band wavelengths: ``metadata/corrections/wavelengths``, or for HYPSO-1 L1A from the
+    old ground software (2024, which wrote ``rad_matrix`` and ``spec_coeffs`` only) its ``spec_coeffs``: the
+    polynomial of wavelength over the full-frame detector column (highest power first), averaged over each band's
+    ``bin_factor`` columns of the AOI, as the spectral coefficient files are (calibration.correction)."""
+    corrections = raw["metadata/corrections"].to_dataset(inherit=False)
+    if "wavelengths" in corrections:
+        return corrections["wavelengths"].values
+    coeffs = corrections["spec_coeffs"].values if "spec_coeffs" in corrections else None
+    if coeffs is None or coeffs.ndim != 1 or not 2 <= coeffs.size <= 6:
+        raise KeyError("metadata/corrections has neither wavelengths nor spec_coeffs polynomial coefficients")
+    config = raw["metadata/capture_config"].attrs
+    x_start, bin_factor = int(config["aoi_x"]), int(config["bin_factor"])
+    columns = np.arange(x_start, x_start + int(config["column_count"]), dtype=float)
+    return np.polyval(np.asarray(coeffs, dtype=float), columns).reshape(-1, bin_factor).mean(axis=1)
+
+
 def _product_from_bands(ds: xr.Dataset, names: list):
     prefix = names[0].rsplit("_", 1)[0]
     cube = np.stack([ds[n].values for n in names], axis=-1)
@@ -272,7 +299,7 @@ def read_product(path, wavelength_range=None, wavelengths=None, indices=None) ->
         geometry = (raw["geometry"].to_dataset(inherit=False)
                     if legacy and "geometry" in raw.children else root)
 
-        sat_id = root.attrs.get("sat_id") or root.attrs.get("instrument")
+        sat_id = _sat_id(root.attrs)
         names = _band_variables(products)
         selection = {k: v for k, v in (("wavelength_range", wavelength_range), ("wavelengths", wavelengths),
                                        ("indices", indices)) if v is not None}
@@ -300,8 +327,10 @@ def read_product(path, wavelength_range=None, wavelengths=None, indices=None) ->
             var = products[cubes[0]]
             wavelengths = var.attrs.get("wavelengths")
             if wavelengths is None or np.size(wavelengths) != var.shape[-1]:
-                wavelengths = raw["metadata/corrections"].to_dataset(inherit=False)["wavelengths"].values
+                wavelengths = _l1a_wavelengths(raw)
             prefix, cube = _product_from_cube(cubes[0], var, wavelengths, sat_id)
+            if prefix == "Lt" and root.attrs.get("processing_level") == "L1A" and np.issubdtype(var.dtype, np.integer):
+                prefix = "dn"       # the old ground software's L1A calls its raw counts Lt
 
         level = root.attrs.get("processing_level") or ("L1A" if prefix == "dn" else None)
         if level is None:
@@ -311,6 +340,8 @@ def read_product(path, wavelength_range=None, wavelengths=None, indices=None) ->
         dims = spatial_dims(products)
         out = xr.Dataset({} if cubeless else {prefix: cube},
                          attrs={**root.attrs, "processing_level": _level_key(level)})
+        if sat_id and "sat_id" not in out.attrs:
+            out.attrs["sat_id"] = sat_id
         for name in _GEOMETRY_ATTRS:
             if name in geometry.data_vars:
                 out[name] = (dims, geometry[name].values)

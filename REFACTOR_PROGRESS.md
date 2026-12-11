@@ -526,6 +526,14 @@ TOA/SRF consolidation, per-tool AC config, masks as flags, provenance, naming.
 
 ## Status log (most recent at top)
 
+- **2026-12-11 (×114): HYPSO-1 L1A from the old ground software is read.** 11 HYPSO-1 L1A files in the library
+  (2022-10 to 2024-08, made in August and September 2024) failed with `No variable named 'wavelengths'`. They carry
+  no `sat_id` (only `instrument` "HYPSO-1 Hyperspectral Imager"), call the counts `products/Lt`, and hold
+  `metadata/corrections/spec_coeffs` as the 4 coefficients of a cubic over the full-frame detector column, not
+  the per-band wavelengths. `read_product` now takes the satellite from `instrument`, calls an integer L1A `Lt` cube
+  `dn`, and evaluates the cubic over the AOI's columns averaged per `bin_factor` (as the spectral coefficient files
+  are). The result is within 1-2 nm of the shipped HYPSO-1 spectral calibration; calibration replaces it anyway.
+  Checked on haida2_2024-08-11T19-31-05Z: L1A to L1B, georeference and L1C run. Test `test_old_hypso1_l1a`.
 - **2026-12-11 (×113): TSIS-1 solar spectrum shipped from 350 to 1100 nm** (was 350-850 nm). AERONET-OC's
   865/870 and 1020 nm bands had no F0: hypso-calval's Lwn -> Rrs gave NaN there in every matchup. The `.npz`
   (same name and keys) is regenerated the way the old `write_ssi_npz.py` did it. The source is the LASP NetCDF of

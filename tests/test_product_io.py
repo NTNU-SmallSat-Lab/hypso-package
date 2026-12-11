@@ -213,6 +213,25 @@ def test_ground_station_l1a(tmp_path):
         assert not [k for k in b.ncattrs() if k.endswith("_file")]
 
 
+def test_old_hypso1_l1a(tmp_path):
+    """The old ground software's HYPSO-1 L1A (2024): no sat_id, the counts called Lt, and spec_coeffs a cubic over
+    the detector column instead of a wavelengths variable."""
+    path, coeffs = tmp_path / "old.nc", [-5.7197882e-09, 1.3240371e-05, 3.7514558e-01, 2.2647624e+02]
+    with nc.Dataset(path, "w") as f:
+        f.instrument, f.processing_level = "HYPSO-1 Hyperspectral Imager", "L1A"
+        for dim, size in (("lines", LINES), ("samples", SAMPLES), ("bands", BANDS), ("coeffs", 4)):
+            f.createDimension(dim, size)
+        f.createGroup("products").createVariable("Lt", "u2", ("lines", "samples", "bands"))[:] = 7
+        config = f.createGroup("metadata/capture_config")
+        config.aoi_x, config.column_count, config.bin_factor = 428, BANDS * 9, 9
+        f.createGroup("metadata/corrections").createVariable("spec_coeffs", "f4", ("coeffs",))[:] = coeffs
+    ds = read_product(path).dataset
+    assert ds.attrs["sat_id"] == "HYPSO-1" and ds["dn"].dtype == np.uint16
+    columns = 428 + 9 * np.arange(BANDS)[:, None] + np.arange(9)
+    np.testing.assert_allclose(ds["radiation_wavelength"], np.polyval(np.float32(coeffs), columns).mean(axis=1), rtol=1e-6)
+    assert 390 < ds["radiation_wavelength"][0] < 391
+
+
 def test_format_2_global_attrs(tmp_path):
     path = tmp_path / "a.nc"
     write_product(_tree(level="L2A", prefix="Rrs"), path)
