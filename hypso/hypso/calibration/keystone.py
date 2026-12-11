@@ -11,7 +11,7 @@ Here only the keystone part is applied, to a cropped and binned cube: each
 band (a group of ``bin_factor`` full-frame columns, evaluated at its centre) is
 resampled along the spatial axis at ``B(x, y)``; smile has its own correction
 matrix. Off by default - ``calibrate(keystone=True)`` - until reviewed
-(REFACTOR_PROGRESS.md TODO; HYPSO-2's model is ``hypso2_calibration``'s
+(REFACTOR_PROGRESS.md TODO; HYPSO-2's model is the hypso2 catalog's
 optional ``keystone`` V1).
 """
 import numpy as np

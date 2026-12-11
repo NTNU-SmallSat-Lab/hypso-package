@@ -120,7 +120,9 @@ def test_hypso1_get_calibration_files_matches_pre_yaml_golden_values():
     # hypso1_calibration/main.py: confirms every capture_type still resolves
     # to the exact same filenames as the old hardcoded match statement -
     # golden values captured from that code before the refactor.
-    from hypso1_calibration import get_hypso1_calibration_files
+    from functools import partial
+    from hypso.calibration.catalog import calibration_files
+    get_hypso1_calibration_files = partial(calibration_files, "hypso1")
     from pathlib import Path
 
     golden = {

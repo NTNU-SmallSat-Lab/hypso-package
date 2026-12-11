@@ -2,8 +2,9 @@
 
 #https://packaging.python.org/en/latest/specifications/core-metadata/
 
-# Version from git tags (vYY.M.N, shared by hypso, hypso1_calibration and
-# hypso2_calibration - one tag versions all three). root is the repo root, one
+# Version from git tags (vYY.M.N). The calibration coefficients are no longer
+# separate packages (hypso1_calibration, hypso2_calibration, deprecated 2026-12):
+# hypso holds the catalogs and downloads the files (hypso.calibration.store). root is the repo root, one
 # level up from this file. Untagged commits get YY.M.(N+1).devD+g<sha>, and a
 # dirty tree adds .dYYYYMMDD. See docs/versioning.rst.
 [tool.setuptools_scm]
@@ -43,8 +44,6 @@ classifiers = [
 
 requires-python = ">=3.10"
 dependencies=[
-  "hypso1-calibration >= 26.2.0",
-  "hypso2-calibration >= 26.2.0",
   "numpy>=1.24",
   "scipy >=1.11.2",
   "xarray >=2024.10.0",   # xarray.DataTree
@@ -64,6 +63,9 @@ dependencies=[
 dynamic = [
   "version",
 ]
+
+[project.scripts]
+hypso-calibration = "hypso.calibration.cli:main"
 
 [project.urls]
 "Homepage" = "https://github.com/NTNU-SmallSat-Lab/hypso-package"

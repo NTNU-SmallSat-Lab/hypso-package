@@ -9,7 +9,7 @@
 #
 # Adding a coefficient file or release is a data-only edit here (plus the
 # file in its folder). Then run
-#   python -m hypso.calibration.manifest update hypso2_calibration
+#   python -m hypso.calibration.manifest update hypso2
 # and tag a release - see docs/versioning.rst.
 #
 # Layout of data/: one folder per correction - radiometric/, smile/,

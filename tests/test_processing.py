@@ -3,11 +3,10 @@ reference capture. End-to-end values are checked against the pre-refactor
 baseline in test_regression_real_capture.py; each step was also checked
 identical to the removed capture-object path before it was deleted
 (REFACTOR_PROGRESS.md ×47-×52)."""
-from importlib.resources import files
-
 import numpy as np
 import pytest
 
+from hypso.calibration.store import checkout_dir
 from conftest import COEFF_TYPE, COEFF_VERSION, LATS_PATH, LONS_PATH, requires_real_capture
 from hypso.processing import capture_params, l1a_to_l1b, georeference_l1b, l1b_to_l1c
 
@@ -94,7 +93,7 @@ def test_wide_capture_abs_v31_uses_wide_matrix_and_fwhm_table(l1a):
     assert step["radiometric_capture_type"] == "wide" and step["radiometric_crop"] == "as_is"
     assert "wide_v31_abs" in step["radiometric_file"] and step["fwhm_version"] == "V3.1"
     corrections = tree["metadata/corrections"].dataset
-    table = np.load(files("hypso2_calibration").joinpath("data/fwhm/h2_srf_fwhm_v31.npz"))
+    table = np.load(checkout_dir("hypso2") / "fwhm/h2_srf_fwhm_v31.npz")
     np.testing.assert_array_equal(corrections["fwhm_table_fwhm"].values, table["fwhm"])
     cube = tree.dataset["Lt"]
     np.testing.assert_allclose(cube["fwhm"].values, interpolate_fwhm(table["wavelength"], table["fwhm"],
@@ -106,7 +105,7 @@ def test_wide_capture_abs_v31_uses_wide_matrix_and_fwhm_table(l1a):
 
 def test_as_is_radiometric_shape_mismatch_raises():
     from hypso.calibration.correction import CalibrationShapeMismatchError, read_coeffs_from_file
-    wide = files("hypso2_calibration").joinpath("data/radiometric/h2_radiometric_calibration_matrix_wide_v31_abs.npz")
+    wide = checkout_dir("hypso2") / "radiometric/h2_radiometric_calibration_matrix_wide_v31_abs.npz"
     with pytest.raises(CalibrationShapeMismatchError):
         # a nominal-sized AOI does not fit the pre-baked wide matrix
         read_coeffs_from_file(wide, "radiometric", x_start=428, x_stop=1508, y_start=0, y_stop=684,

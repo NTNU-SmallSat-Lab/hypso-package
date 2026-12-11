@@ -1,6 +1,6 @@
 # HYPSO-1 calibration coefficients: which file each correction uses, by
 # version, and the per-correction versions each release selects - the same
-# scheme as hypso2_calibration (selection logic: _catalog.py).
+# scheme as hypso2 (selection logic: hypso.calibration.catalog).
 #
 # get_hypso1_calibration_files(capture_type, coeff_type=..., version=...):
 #   coeff_type - radiometric variant (abs, moved, lab)
@@ -9,7 +9,7 @@
 #
 # Adding a coefficient file or release is a data-only edit here (plus the
 # file in its folder). Then run
-#   python -m hypso.calibration.manifest update hypso1_calibration
+#   python -m hypso.calibration.manifest update hypso1
 # and tag a release - see docs/versioning.rst.
 #
 # Layout of data/: one folder per correction - radiometric/, smile/,

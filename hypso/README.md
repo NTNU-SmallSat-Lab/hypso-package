@@ -37,18 +37,19 @@ The HYPSO package can be installed using the Python package manager `pip`:
 pip install hypso
 ```
 
-## Calibration Libraries
-Calibration files for HYPSO-1 and HYPSO-2 are distributed in two separate Python packages, installed
-as dependencies of `hypso`:
-- hypso1_calibration: [https://pypi.org/project/hypso1-calibration/](https://pypi.org/project/hypso1-calibration/)
-- hypso2_calibration: [https://pypi.org/project/hypso2-calibration/](https://pypi.org/project/hypso2-calibration/)
+## Calibration coefficients
+The coefficient files are downloaded on first use (about 40 MB per sensor and release, from the
+repository's GitHub releases), checked against the checksums shipped with `hypso`, and kept in your cache.
+`hypso-calibration fetch` downloads them ahead of time, also for machines without internet
+(`--to DIR`, then `HYPSO_CALIBRATION_DIR=DIR`). The packages `hypso1-calibration` and `hypso2-calibration`
+on PyPI are deprecated (2026-12); `hypso` no longer needs them.
 
 ## Development
 - [Packaging projects](https://packaging.python.org/en/latest/tutorials/packaging-projects/)
 - Create an account at [PyPI.org](https:/pypi.org) and request access to the hypso project (contact Cameron or Aria, updated 2025-02-17)
 - Add your [PyPI.org](https:/pypi.org) login credentials and token to `~/.pypirc`
 - Versions come from git tags (calendar versioning, `vYY.M.N`; pre-releases `vYY.M.Na1`, `b1`, `rc1`),
-  shared by `hypso`, `hypso1_calibration` and `hypso2_calibration`: tag the release commit, then build.
+  tag the release commit, then build.
   See `docs/versioning.rst`.
 - Documentation: Sphinx in `docs/` (`pip install -r docs/requirements.txt`, then
   `sphinx-build -W -b html docs docs/_build/html`); CI builds it on every push and publishes `main`.

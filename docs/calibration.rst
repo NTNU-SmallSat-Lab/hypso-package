@@ -81,8 +81,7 @@ as in production hypso-package 11756523 and h2-onboard-calibration.
 HYPSO-1
 -------
 
-HYPSO-1 uses the same scheme (``hypso1_calibration``'s
-``data/coefficients.yaml``) with its own releases and a different default:
+HYPSO-1 uses the same scheme (``hypso/calibration/catalogs/hypso1/coefficients.yaml``) with its own releases and a different default:
 
 ==============  ==========================  ===========  ==========  ========  ===============
 Release         Radiometric variants        Smile        Destriping  Spectral  FWHM
@@ -107,9 +106,12 @@ V1              ``lab``                     V1           V1          V1        s
 What the packages contain
 -------------------------
 
-Each calibration package (``hypso1_calibration``, ``hypso2_calibration``)
-keeps its files in ``data/``, one folder per correction, and lists which file
-each correction uses, by release, in ``data/coefficients.yaml``:
+Each sensor's catalog, ``hypso/calibration/catalogs/<sensor>/coefficients.yaml``,
+lists which file each correction uses, by release. The files are in the git
+repository (``calibration_data/<sensor>/``, one folder per
+correction) and in the sensor's GitHub release (``calibration-hypso1``,
+``calibration-hypso2``), from which an installed hypso downloads the files of
+the release it uses (:mod:`hypso.calibration.store`; :doc:`installation`):
 
 =================  ==========================================================================
 Folder             Contents
@@ -192,12 +194,15 @@ it in your script, for example ``logging.basicConfig(level=logging.INFO)``.
 Adding coefficients
 -------------------
 
-The HYPSO-2 catalog is ``hypso2_calibration/data/coefficients.yaml``. Adding a
-coefficient file or a release is an edit to that file, plus the new file in
-the same directory. Then update the checksum manifest and tag a release (see
+The HYPSO-2 catalog is ``hypso/calibration/catalogs/hypso2/coefficients.yaml``.
+Adding a coefficient file or a release is an edit to that file, plus the new
+file in its folder under ``calibration_data/hypso2/``. A new
+file needs a new name (the GitHub release never replaces a file). Then update
+the checksum manifest, upload the new file and tag a release (see
 :doc:`versioning`)::
 
-   python -m hypso.calibration.manifest update hypso2_calibration
+   python -m hypso.calibration.manifest update hypso2
+   hypso-calibration upload --sensor hypso2
 
 Keystone (optional, unreviewed)
 -------------------------------

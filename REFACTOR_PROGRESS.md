@@ -464,6 +464,39 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
        - one package per release (too many to publish).
    - **Then:** publish from CI on a tag (trusted publishing), and check `pip install hypso` in a clean venv.
      Also check the docs' installation page (`docs/installation.rst`), which says `pip install hypso`.
+   - **Revised (user, 2026-12-11): deprecate the calibration packages; `hypso` downloads the coefficients after
+     install.** This replaces the step 1 and step 2 above. Only `hypso` (about 7 MB) is then published.
+     - The catalogs (`coefficients.yaml`) and checksum manifests move into `hypso`, with one copy of
+       `_catalog.py` (no more twin copies). `get_hypso1_calibration_files` and `get_hypso2_calibration_files`
+       become `hypso.calibration` functions; the sensor profiles stop importing the calibration packages.
+     - A coefficient file is looked for in this order:
+       1. a folder given by `HYPSO_CALIBRATION_DIR`, or the git checkout's data folders (hypso-prod and
+          development keep working offline, with no download);
+       2. the user cache (pooch's `os_cache("hypso")`);
+       3. a download, checked against the manifest's SHA-256, then kept in the cache.
+     - Hosting: GitHub release assets of this (public) repo, one release per calibration release (for example
+       tag `calibration-hypso2-V3.1`); about 40 MB per release, under GitHub's 2 GB per file. Zenodo can be added
+       later as a mirror with a DOI per calibration release (TODO 4z). User, 2026-12-11: GitHub release assets.
+     - `hypso-calibration fetch [--sensor S] [--release R]` downloads ahead of time (offline machines, HPC).
+     - Deprecation: `hypso` stops depending on `hypso1-calibration` and `hypso2-calibration`. Their PyPI pages and
+       READMEs say they are deprecated; the last versions stay installable for old `hypso` versions.
+     - Products are unchanged: same files, same checksums, same provenance (`sha256_file`).
+     - Then: publish `hypso` from CI on a tag (trusted publishing), check `pip install hypso` in a clean venv,
+       and update `docs/installation.rst`.
+     - **Status 2026-12-11 (×115, branch `pypi-calibration-download`)**: implemented and tested. One GitHub
+       release per sensor (`calibration-hypso1`, `calibration-hypso2`: every file of every calibration
+       release, flat names) instead of one per calibration release, since releases share most files. Still to
+       do: create the two GitHub releases and upload the files (`hypso-calibration upload`; public, needs the
+       user's go-ahead); publish `hypso` to PyPI (CI with trusted publishing); deprecation notes on the PyPI
+       pages of `hypso1-calibration` and `hypso2-calibration` (their published versions stay, for old `hypso`
+       versions). The two package folders are removed; the files are in `calibration_data/`. `.github/workflows/publish.yaml`
+       builds `hypso` and uploads it on a `v*` tag (trusted publishing: the hypso project on pypi.org must list
+       it as a trusted publisher, environment `pypi`).
+4z. **Zenodo for the calibration releases (future, not planned yet)** (user, 2026-12-11). After 4y, the
+   coefficient files are GitHub release assets. Zenodo could mirror each calibration release and give it a DOI,
+   so papers and products can cite the exact coefficients. The download would then try Zenodo when GitHub fails
+   (same files, same SHA-256 in the manifest). Zenodo's GitHub integration archives a repository release
+   automatically; check whether it keeps the release assets, or upload them with its API.
 4f. **Keystone review** (×77, for the calibration team): HYPSO-2's distortion model (`h2_distortion_model_v1.npz`,
    `optional: keystone` in coefficients.yaml, `enabled: false`) is applied only with `calibrate(keystone=True)`,
    with a warning. Questions: is B_hat valid for the flight model; is the sample axis oriented as the detector
@@ -526,6 +559,22 @@ TOA/SRF consolidation, per-tool AC config, masks as flags, provenance, naming.
 
 ## Status log (most recent at top)
 
+- **2026-12-11 (×115): calibration coefficients downloaded on first use; calibration packages deprecated**
+  (TODO 4y, user decision). The catalogs (`coefficients.yaml`) and checksum manifests moved into hypso
+  (`hypso/calibration/catalogs/<sensor>/`); the twin `_catalog.py` copies became `hypso.calibration.catalog`
+  (per sensor: `calibration_files("hypso2", ...)`, `resolve_coefficients`, `optional_model`, `release_files`).
+  `hypso.calibration.store.locate` finds a file in `HYPSO_CALIBRATION_DIR`, the git checkout's data folders,
+  the user cache, or downloads it from the GitHub release `calibration-<sensor>` (SHA-256 checked against the
+  manifest, written atomically). `hypso-calibration fetch | where | upload`. The manifests now list paths under
+  data/ without `coefficients.yaml`; all 44 checksums are unchanged. Provenance: `calibration_catalog`
+  (`hypso2`), and `calibration_package` is now `hypso` with its version (the files' names and SHA-256 as
+  before). `hypso` no longer depends on the calibration packages, and they are gone from the repository
+  (user: no need to keep them): their files moved to `calibration_data/hypso1`, `calibration_data/hypso2`
+  (same checksums). hypso-workflow reads the catalogs from hypso (with a fallback for older hypso);
+  hypso-prod's `repos.toml` and `prod_setup.py` no longer install the two packages. Checked: the wheel is 7.2 MB; installed in a clean venv with
+  the files served from a local folder, it calibrated aegantsea1_2025-04-10T09-24-32Z downloading only the 4
+  files it needed, and the L1B is bit-identical to production's. New tests in
+  `tests/test_calibration_store.py`.
 - **2026-12-11 (×114): HYPSO-1 L1A from the old ground software is read.** 11 HYPSO-1 L1A files in the library
   (2022-10 to 2024-08, made in August and September 2024) failed with `No variable named 'wavelengths'`. They carry
   no `sat_id` (only `instrument` "HYPSO-1 Hyperspectral Imager"), call the counts `products/Lt`, and hold

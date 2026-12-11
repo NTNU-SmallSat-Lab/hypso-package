@@ -1,10 +1,10 @@
 """L1A to L1B: radiometric, smile, destriping and spectral calibration.
 
-Coefficient files come from the sensor's calibration package
-(``hypso1_calibration``, ``hypso2_calibration``); see the calibration guide
-for the variants and releases.
+Coefficient files come from the sensor's calibration catalog
+(:mod:`hypso.calibration.catalog`; found or downloaded by
+:mod:`hypso.calibration.store`); see the calibration guide for the variants
+and releases.
 """
-import importlib
 import logging
 import warnings
 from dataclasses import replace
@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import xarray as xr
 
+from hypso.calibration.catalog import optional_model, sensor_key
 from hypso.calibration.correction import CalibrationShapeMismatchError, read_coeffs_from_file
 from hypso.calibration.destriping import run_destriping_correction
 from hypso.calibration.keystone import correct_keystone
@@ -64,13 +65,12 @@ def _load(path, kind: str, params: CaptureParams, bin_factor: int = None, crop_m
 def _keystone_model(params: CaptureParams):
     """(path, entry, B_hat) of the sensor's optional keystone model; raises if
     it has none, warns if it is not enabled (reviewed) for use."""
-    package = "hypso{}_calibration".format(params.sat_id.split("-")[-1])
-    main = importlib.import_module(f"{package}.main")
-    path, entry = main.optional_model("keystone") if hasattr(main, "optional_model") else (None, None)
+    sensor = sensor_key(params.sat_id)
+    path, entry = optional_model(sensor, "keystone")
     if path is None:
-        raise ValueError(f"{params.sat_id} has no keystone model in {package}")
+        raise ValueError(f"{params.sat_id} has no keystone model in the {sensor} calibration catalog")
     if not entry.get("enabled", False):
-        warnings.warn(f"keystone correction: {package}'s model {entry['version']} is not reviewed for use yet "
+        warnings.warn(f"keystone correction: the {sensor} model {entry['version']} is not reviewed for use yet "
                       f"(enabled: false); results are experimental", UserWarning, stacklevel=3)
     return path, entry, np.load(path)["B_hat"]
 
@@ -223,5 +223,5 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
     result.encoding.pop("source", None)
     add_step(result, "l1b", input_file=source or "L1A (in memory)",
              parameters=parameters,
-             calibration=calibration_attrs("hypso{}_calibration".format(params.sat_id.split("-")[-1]), files))
+             calibration=calibration_attrs(sensor_key(params.sat_id), files))
     return result

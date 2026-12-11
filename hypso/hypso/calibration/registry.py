@@ -1,7 +1,7 @@
 """Registry for custom calibration coefficient sets, keyed by sensor + name.
 
 Lets a user plug in their own radiometric/smile/destriping/spectral coefficient
-files without editing the bundled hypso1_calibration/hypso2_calibration
+files without editing the bundled catalogs (hypso/calibration/catalogs/)
 packages. Register once, then pass coeff_type=<name> to Product.calibrate (or
 hypso.processing.l1a_to_l1b) - the registry is checked before the sensor's
 built-in coefficients. For a one-off set, pass coeff_files={...} to
