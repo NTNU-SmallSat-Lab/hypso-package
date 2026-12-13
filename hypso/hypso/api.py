@@ -543,8 +543,10 @@ class Product:
         **kwargs
             Passed to :func:`hypso.processing.l1a_to_l1b`: ``coeff_files``
             (explicit files), ``radiometric``, ``smile``, ``destripe``,
-            ``spectral`` (False to skip a correction), and ``keystone``
-            (True to apply the sensor's keystone model; unreviewed groundwork).
+            ``spectral`` (False to skip a correction), ``keystone``
+            (True to apply the sensor's keystone model; unreviewed groundwork), and
+            ``mask_uncalibrated`` (False to keep bands the radiometric matrix
+            does not fully cover, e.g. HYPSO-2 band 6 at 400 nm).
 
         Returns
         -------

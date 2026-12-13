@@ -61,13 +61,15 @@ def products():
     chain tests/baseline/capture_baseline.py recorded baseline.json with
     (coeff_type moved / version V2 = the pre-V3 "moved" set, the same
     precomputed indirect-georeferencing lat/lon files). Built once per
-    session (about a minute)."""
+    session (about a minute). The baseline predates the masking of bands the
+    radiometric matrix does not fully cover (2026-12-13), so it is off here;
+    test_processing checks it."""
     if not L1A_PATH.is_file():
         pytest.skip(f"reference capture not present at {L1A_PATH}")
     import hypso
 
     l1a = hypso.open(L1A_PATH)
-    l1b_raw = l1a.calibrate(COEFF_TYPE, version=COEFF_VERSION)
+    l1b_raw = l1a.calibrate(COEFF_TYPE, version=COEFF_VERSION, mask_uncalibrated=False)
     l1b = l1b_raw.georeference(latitudes=LATS_PATH, longitudes=LONS_PATH, direct=False)
     l1c = l1b.toa_reflectance()
     return {"l1a": l1a, "l1b_raw": l1b_raw, "l1b": l1b, "l1c": l1c}

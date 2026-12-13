@@ -3,6 +3,8 @@ reference capture. End-to-end values are checked against the pre-refactor
 baseline in test_regression_real_capture.py; each step was also checked
 identical to the removed capture-object path before it was deleted
 (REFACTOR_PROGRESS.md ×47-×52)."""
+import json
+
 import numpy as np
 import pytest
 
@@ -32,6 +34,34 @@ def test_l1a_to_l1b_leaves_input_unchanged(l1a):
     assert dict(tree["metadata/corrections"].attrs) == corrections_attrs
     assert dict(tree.attrs) == root_attrs and tree.attrs["processing_level"] == "L1A"
     np.testing.assert_array_equal(tree.dataset["dn"].values, before)
+
+
+def test_uncalibrated_bands():
+    from hypso.processing.calibrate import uncalibrated_bands
+    from types import SimpleNamespace
+    # moby-like nominal AOI (x 428, bin 9): band 6 centres on column 486, band 7 on 495
+    params = SimpleNamespace(x_start=428, bin_factor=9)
+    assert list(uncalibrated_bands(params, 120, 493)) == list(range(7))
+    assert list(uncalibrated_bands(params, 120, 488)) == list(range(7))
+    assert list(uncalibrated_bands(params, 120, 0)) == []
+
+
+def test_l1b_zeroes_uncalibrated_bands(l1a):
+    # the radiometric matrix is zero below ~400 nm and the edge crosses the
+    # rows diagonally: bands centred before calibrated_from_column are set to
+    # 0 after smile, every other band is unchanged. V3.1 (the V3 smile puts
+    # band 6 at 400.4 nm, so smile keeps it; the V2 smile zeroed it already)
+    from hypso.processing.calibrate import uncalibrated_bands
+    out = l1a_to_l1b(l1a.tree)
+    kept = l1a_to_l1b(l1a.tree, mask_uncalibrated=False)["Lt"].values
+    step = out["metadata/processing/l1b"].attrs
+    bands = uncalibrated_bands(capture_params(l1a.tree), out["Lt"].shape[-1], step["calibrated_from_column"])
+    assert step["calibrated_from_column"] == 493 and list(bands) == list(range(7))
+    assert json.loads(step["uncalibrated_bands_zeroed"]) == list(bands)     # list attrs are JSON
+    masked = out["Lt"].values
+    assert np.abs(kept[..., 6]).max() > 0 and not masked[..., bands].any()
+    others = np.setdiff1d(np.arange(masked.shape[-1]), bands)
+    np.testing.assert_array_equal(masked[..., others], kept[..., others])
 
 
 def test_steps_reject_wrong_levels(l1a, l1b_raw, l1c):

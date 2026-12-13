@@ -45,6 +45,7 @@ def _calibration_files(params: CaptureParams, coeff_type: str, version, coeff_fi
     selected = {key: files.get(key) for key in _FILE_KINDS}
     selected["fwhm"] = files.get("fwhm")
     selected["crop_modes"] = files.get("crop_modes") or {}
+    selected["calibrated_from_column"] = files.get("calibrated_from_column")
     return selected, files.get("selection")
 
 
@@ -75,9 +76,18 @@ def _keystone_model(params: CaptureParams):
     return path, entry, np.load(path)["B_hat"]
 
 
+def uncalibrated_bands(params: CaptureParams, n_bands: int, calibrated_from_column: int) -> np.ndarray:
+    """Indices of the bands whose centre full-frame detector column lies
+    before ``calibrated_from_column`` (band b covers columns
+    ``x_start + b * bin_factor`` .. ``+ bin_factor - 1``)."""
+    centres = params.x_start + np.arange(n_bands) * params.bin_factor + (params.bin_factor - 1) / 2
+    return np.flatnonzero(centres < calibrated_from_column)
+
+
 def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_files: dict = None,
                radiometric: bool = True, smile: bool = True, destripe: bool = True,
-               spectral: bool = True, keystone: bool = False) -> xr.DataTree:
+               spectral: bool = True, keystone: bool = False,
+               mask_uncalibrated: bool = True) -> xr.DataTree:
     """Calibrate an L1A tree to L1B (top-of-atmosphere radiance ``Lt``).
 
     Parameters
@@ -105,6 +115,13 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
         calibration and before smile (:mod:`hypso.calibration.keystone`).
         Groundwork, unreviewed: HYPSO-2's model is shipped disabled, so this
         warns; sensors without a model raise ValueError.
+    mask_uncalibrated : bool, default True
+        Set to 0 the bands the radiometric matrix does not fully cover: those
+        whose centre detector column lies before the catalog's
+        ``calibrated_from_column`` (HYPSO-2 band 6, 399.7/400.2 nm, whose
+        binned coefficient is diluted by the matrix's zero columns). Applied
+        after smile and destriping, so the neighbouring bands are unchanged.
+        False keeps them (products made before 2026-12-13).
 
     Returns
     -------
@@ -129,6 +146,7 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
     # itself declares (calibration catalog, e.g. the V3 wide matrix).
     crop_modes = {**params.sensor_profile.capture_mode_crop_modes.get(params.capture_type, {}),
                   **files.pop("crop_modes", {})}
+    calibrated_from_column = files.pop("calibrated_from_column", None)
     rad_coeffs = _load(files["radiometric"], "radiometric", params,
                        crop_mode=crop_modes.get("radiometric", "crop_and_bin"))
     smile_coeffs = _load(files["smile"], "smile", params, crop_mode=crop_modes.get("smile", "crop_and_bin"))
@@ -165,6 +183,11 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
     if destriping_coeffs is not None and destripe:
         cube = run_destriping_correction(cube=cube, destriping_coeffs=destriping_coeffs)
         applied.append("destriping")
+    uncalibrated = []
+    if mask_uncalibrated and calibrated_from_column is not None and "radiometric" in applied:
+        # after smile: zeroing before it would ring into band 7 (up to 5% at the swath edges)
+        uncalibrated = uncalibrated_bands(params, cube.shape[-1], calibrated_from_column)
+        cube[..., uncalibrated] = 0
 
     wavelengths = root["radiation_wavelength"].values
     if spectral_coeffs is not None and spectral:
@@ -216,6 +239,9 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
         if "radiometric_capture_type" in selection:
             parameters["radiometric_capture_type"] = selection["radiometric_capture_type"]
     parameters["radiometric_crop"] = crop_modes.get("radiometric", "crop_and_bin")
+    if calibrated_from_column is not None:
+        parameters["calibrated_from_column"] = int(calibrated_from_column)
+        parameters["uncalibrated_bands_zeroed"] = [int(b) for b in uncalibrated]
     if keystone_entry is not None:
         parameters["keystone_version"] = keystone_entry["version"]
         parameters["keystone_model_enabled"] = bool(keystone_entry.get("enabled", False))
