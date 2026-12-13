@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Calibration coefficients &#8212; hypso 26.12.1-7-gc5f319d5</title>
+    <title>Calibration coefficients &#8212; hypso 26.12.1-9-g08e26135</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=c6c54697"></script>
+    <script src="_static/documentation_options.js?v=0b03d9d3"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'calibration';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.1-7-gc5f319d5</p>
+    <p class="title logo__title">hypso 26.12.1-9-g08e26135</p>
   
 </a></div>
     
@@ -777,11 +777,35 @@ the V3.1 release:</p>
 </pre></div>
 </div>
 </section>
+<section id="bands-the-radiometric-matrix-does-not-cover">
+<h2>Bands the radiometric matrix does not cover<a class="headerlink" href="#bands-the-radiometric-matrix-does-not-cover" title="Link to this heading">#</a></h2>
+<p>The HYPSO-2 radiometric matrices are zero at the short-wavelength end of the
+detector, and the edge of the zero area runs diagonally across the rows.
+Binning averages the coefficients of a band’s columns, so a band binned
+across that edge gets a diluted coefficient. On a nominal capture (AOI x 428,
+bin 9) this is band 6 (399.7 nm with V2 band names, 400.2 nm with V3): 52% of
+its V3.1 coefficients are zero, and its L1B radiance came out about half of
+band 7’s (403.7 nm). The smile correction zeroes only bands whose centre-row
+wavelength is below 400 nm, which band 6 is not (400.4 nm on the smile grid).</p>
+<p>Since 2026-12-13, L1B sets to 0 every band whose centre detector column lies
+before the radiometric entry’s <code class="docutils literal notranslate"><span class="pre">calibrated_from_column</span></code> in the catalog: the
+first full-frame column whose coefficient is non-zero on every slit row
+(V3.1 and V3: 493, V2: 488, V1: 491; HYPSO-1 has none, so nothing changes
+there). The mask is applied after smile and destriping. Zeroing before smile
+would change band 7 by up to 5% at the swath edges, through the spline. No
+atmospheric correction fits on band 6 (ACOLITE’s DSF uses 450-800 nm, POLYMER
+from 449 nm, OC-SMART from 434 nm), so only the 400 nm output band changes.</p>
+<p><code class="docutils literal notranslate"><span class="pre">l1a_to_l1b(...,</span> <span class="pre">mask_uncalibrated=False)</span></code> (or <code class="docutils literal notranslate"><span class="pre">calibrate(...,</span>
+<span class="pre">mask_uncalibrated=False)</span></code>) keeps the old behaviour. Products made before the
+change keep the diluted band until they are reprocessed.</p>
+</section>
 <section id="what-gets-recorded">
 <h2>What gets recorded<a class="headerlink" href="#what-gets-recorded" title="Link to this heading">#</a></h2>
 <p>Each L1B (and every later level) records in <code class="docutils literal notranslate"><span class="pre">metadata/processing/l1b</span></code>:
 <code class="docutils literal notranslate"><span class="pre">coeff_type</span></code>, <code class="docutils literal notranslate"><span class="pre">coefficient_release</span></code> (<code class="docutils literal notranslate"><span class="pre">custom</span></code> when mixed), the version
-of each correction, the coefficient file names, and their SHA-256 checksums.</p>
+of each correction, the coefficient file names, and their SHA-256 checksums.
+With a catalog that declares it, also <code class="docutils literal notranslate"><span class="pre">calibrated_from_column</span></code> and
+<code class="docutils literal notranslate"><span class="pre">uncalibrated_bands_zeroed</span></code> (the band indices set to 0).</p>
 <p>When calibration runs, the package also logs a summary at INFO level through
 Python’s <code class="docutils literal notranslate"><span class="pre">logging</span></code> module:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Calibration summary: HYPSO-2, capture type wide, coeff_type abs, release V3.1
@@ -872,6 +896,7 @@ What it is and where it came from: <a class="reference internal" href="coefficie
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso-1">HYPSO-1</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-packages-contain">What the packages contain</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mixing-versions">Mixing versions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bands-the-radiometric-matrix-does-not-cover">Bands the radiometric matrix does not cover</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-gets-recorded">What gets recorded</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#adding-coefficients">Adding coefficients</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#keystone-optional-unreviewed">Keystone (optional, unreviewed)</a></li>

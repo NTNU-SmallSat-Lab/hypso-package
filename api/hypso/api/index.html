@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.api &#8212; hypso 26.12.1-7-gc5f319d5</title>
+    <title>hypso.api &#8212; hypso 26.12.1-9-g08e26135</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=c6c54697"></script>
+    <script src="../../../_static/documentation_options.js?v=0b03d9d3"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/api/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.1-7-gc5f319d5</p>
+    <p class="title logo__title">hypso 26.12.1-9-g08e26135</p>
   
 </a></div>
     
@@ -673,8 +673,10 @@ OC-SMART), <code class="docutils literal notranslate"><span class="pre">&quot;V2
 them, e.g. <code class="docutils literal notranslate"><span class="pre">{&quot;smile&quot;:</span> <span class="pre">&quot;V2&quot;}</span></code>. See docs/calibration.rst.</p></li>
 <li><p><strong>**kwargs</strong> – Passed to <a class="reference internal" href="../processing/index.html#hypso.processing.l1a_to_l1b" title="hypso.processing.l1a_to_l1b"><code class="xref py py-func docutils literal notranslate"><span class="pre">hypso.processing.l1a_to_l1b()</span></code></a>: <code class="docutils literal notranslate"><span class="pre">coeff_files</span></code>
 (explicit files), <code class="docutils literal notranslate"><span class="pre">radiometric</span></code>, <code class="docutils literal notranslate"><span class="pre">smile</span></code>, <code class="docutils literal notranslate"><span class="pre">destripe</span></code>,
-<code class="docutils literal notranslate"><span class="pre">spectral</span></code> (False to skip a correction), and <code class="docutils literal notranslate"><span class="pre">keystone</span></code>
-(True to apply the sensor’s keystone model; unreviewed groundwork).</p></li>
+<code class="docutils literal notranslate"><span class="pre">spectral</span></code> (False to skip a correction), <code class="docutils literal notranslate"><span class="pre">keystone</span></code>
+(True to apply the sensor’s keystone model; unreviewed groundwork), and
+<code class="docutils literal notranslate"><span class="pre">mask_uncalibrated</span></code> (False to keep bands the radiometric matrix
+does not fully cover, e.g. HYPSO-2 band 6 at 400 nm).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

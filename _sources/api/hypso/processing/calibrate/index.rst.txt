@@ -20,12 +20,13 @@ Functions
 .. autoapisummary::
 
    hypso.processing.calibrate.l1a_to_l1b
+   hypso.processing.calibrate.uncalibrated_bands
 
 
 Module Contents
 ---------------
 
-.. py:function:: l1a_to_l1b(tree, coeff_type = None, version=None, coeff_files = None, radiometric = True, smile = True, destripe = True, spectral = True, keystone = False)
+.. py:function:: l1a_to_l1b(tree, coeff_type = None, version=None, coeff_files = None, radiometric = True, smile = True, destripe = True, spectral = True, keystone = False, mask_uncalibrated = True)
 
    Calibrate an L1A tree to L1B (top-of-atmosphere radiance ``Lt``).
 
@@ -58,10 +59,24 @@ Module Contents
                     Groundwork, unreviewed: HYPSO-2's model is shipped disabled, so this
                     warns; sensors without a model raise ValueError.
    :type keystone: bool, default False
+   :param mask_uncalibrated: Set to 0 the bands the radiometric matrix does not fully cover: those
+                             whose centre detector column lies before the catalog's
+                             ``calibrated_from_column`` (HYPSO-2 band 6, 399.7/400.2 nm, whose
+                             binned coefficient is diluted by the matrix's zero columns). Applied
+                             after smile and destriping, so the neighbouring bands are unchanged.
+                             False keeps them (products made before 2026-12-13).
+   :type mask_uncalibrated: bool, default True
 
    :returns: L1B tree, without geometry (:func:`hypso.processing.georeference_l1b` adds
              it). The files used, their checksums and the package versions
              are recorded in ``metadata/processing/l1b``, and a summary is logged.
    :rtype: xarray.DataTree
+
+
+.. py:function:: uncalibrated_bands(params, n_bands, calibrated_from_column)
+
+   Indices of the bands whose centre full-frame detector column lies
+   before ``calibrated_from_column`` (band b covers columns
+   ``x_start + b * bin_factor`` .. ``+ bin_factor - 1``).
 
 

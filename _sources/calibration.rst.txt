@@ -168,12 +168,39 @@ the V3.1 release:
    # V3.1 radiometric (abs) with V2 smile
    l1a_to_l1b(l1a, version={"radiometric": "V3.1", "smile": "V2"})
 
+Bands the radiometric matrix does not cover
+-------------------------------------------
+
+The HYPSO-2 radiometric matrices are zero at the short-wavelength end of the
+detector, and the edge of the zero area runs diagonally across the rows.
+Binning averages the coefficients of a band's columns, so a band binned
+across that edge gets a diluted coefficient. On a nominal capture (AOI x 428,
+bin 9) this is band 6 (399.7 nm with V2 band names, 400.2 nm with V3): 52% of
+its V3.1 coefficients are zero, and its L1B radiance came out about half of
+band 7's (403.7 nm). The smile correction zeroes only bands whose centre-row
+wavelength is below 400 nm, which band 6 is not (400.4 nm on the smile grid).
+
+Since 2026-12-13, L1B sets to 0 every band whose centre detector column lies
+before the radiometric entry's ``calibrated_from_column`` in the catalog: the
+first full-frame column whose coefficient is non-zero on every slit row
+(V3.1 and V3: 493, V2: 488, V1: 491; HYPSO-1 has none, so nothing changes
+there). The mask is applied after smile and destriping. Zeroing before smile
+would change band 7 by up to 5% at the swath edges, through the spline. No
+atmospheric correction fits on band 6 (ACOLITE's DSF uses 450-800 nm, POLYMER
+from 449 nm, OC-SMART from 434 nm), so only the 400 nm output band changes.
+
+``l1a_to_l1b(..., mask_uncalibrated=False)`` (or ``calibrate(...,
+mask_uncalibrated=False)``) keeps the old behaviour. Products made before the
+change keep the diluted band until they are reprocessed.
+
 What gets recorded
 ------------------
 
 Each L1B (and every later level) records in ``metadata/processing/l1b``:
 ``coeff_type``, ``coefficient_release`` (``custom`` when mixed), the version
 of each correction, the coefficient file names, and their SHA-256 checksums.
+With a catalog that declares it, also ``calibrated_from_column`` and
+``uncalibrated_bands_zeroed`` (the band indices set to 0).
 
 When calibration runs, the package also logs a summary at INFO level through
 Python's ``logging`` module:

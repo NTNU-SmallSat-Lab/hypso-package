@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.calibrate &#8212; hypso 26.12.1-7-gc5f319d5</title>
+    <title>hypso.processing.calibrate &#8212; hypso 26.12.1-9-g08e26135</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=c6c54697"></script>
+    <script src="../../../_static/documentation_options.js?v=0b03d9d3"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/calibrate';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.1-7-gc5f319d5</p>
+    <p class="title logo__title">hypso 26.12.1-9-g08e26135</p>
   
 </a></div>
     
@@ -568,6 +568,7 @@
     <span class="n">selected</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_FILE_KINDS</span><span class="p">}</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"fwhm"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fwhm"</span><span class="p">)</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"crop_modes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"crop_modes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">selected</span><span class="p">[</span><span class="s2">"calibrated_from_column"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"calibrated_from_column"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">selected</span><span class="p">,</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"selection"</span><span class="p">)</span>
 
 
@@ -598,11 +599,23 @@
     <span class="k">return</span> <span class="n">path</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">)[</span><span class="s2">"B_hat"</span><span class="p">]</span>
 
 
+<div class="viewcode-block" id="uncalibrated_bands">
+<a class="viewcode-back" href="../../../api/hypso/processing/calibrate/index.html#hypso.processing.calibrate.uncalibrated_bands">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">uncalibrated_bands</span><span class="p">(</span><span class="n">params</span><span class="p">:</span> <span class="n">CaptureParams</span><span class="p">,</span> <span class="n">n_bands</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">calibrated_from_column</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Indices of the bands whose centre full-frame detector column lies</span>
+<span class="sd">    before ``calibrated_from_column`` (band b covers columns</span>
+<span class="sd">    ``x_start + b * bin_factor`` .. ``+ bin_factor - 1``)."""</span>
+    <span class="n">centres</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">x_start</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_bands</span><span class="p">)</span> <span class="o">*</span> <span class="n">params</span><span class="o">.</span><span class="n">bin_factor</span> <span class="o">+</span> <span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">bin_factor</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">centres</span> <span class="o">&lt;</span> <span class="n">calibrated_from_column</span><span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="l1a_to_l1b">
 <a class="viewcode-back" href="../../../api/hypso/processing/index.html#hypso.processing.calibrate.l1a_to_l1b">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">l1a_to_l1b</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">coeff_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">coeff_files</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                <span class="n">radiometric</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">smile</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">destripe</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-               <span class="n">spectral</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">keystone</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">:</span>
+               <span class="n">spectral</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">keystone</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+               <span class="n">mask_uncalibrated</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Calibrate an L1A tree to L1B (top-of-atmosphere radiance ``Lt``).</span>
 
 <span class="sd">    Parameters</span>
@@ -630,6 +643,13 @@
 <span class="sd">        calibration and before smile (:mod:`hypso.calibration.keystone`).</span>
 <span class="sd">        Groundwork, unreviewed: HYPSO-2's model is shipped disabled, so this</span>
 <span class="sd">        warns; sensors without a model raise ValueError.</span>
+<span class="sd">    mask_uncalibrated : bool, default True</span>
+<span class="sd">        Set to 0 the bands the radiometric matrix does not fully cover: those</span>
+<span class="sd">        whose centre detector column lies before the catalog's</span>
+<span class="sd">        ``calibrated_from_column`` (HYPSO-2 band 6, 399.7/400.2 nm, whose</span>
+<span class="sd">        binned coefficient is diluted by the matrix's zero columns). Applied</span>
+<span class="sd">        after smile and destriping, so the neighbouring bands are unchanged.</span>
+<span class="sd">        False keeps them (products made before 2026-12-13).</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -654,6 +674,7 @@
     <span class="c1"># itself declares (calibration catalog, e.g. the V3 wide matrix).</span>
     <span class="n">crop_modes</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">params</span><span class="o">.</span><span class="n">sensor_profile</span><span class="o">.</span><span class="n">capture_mode_crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">capture_type</span><span class="p">,</span> <span class="p">{}),</span>
                   <span class="o">**</span><span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"crop_modes"</span><span class="p">,</span> <span class="p">{})}</span>
+    <span class="n">calibrated_from_column</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"calibrated_from_column"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">rad_coeffs</span> <span class="o">=</span> <span class="n">_load</span><span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="s2">"radiometric"</span><span class="p">],</span> <span class="s2">"radiometric"</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span>
                        <span class="n">crop_mode</span><span class="o">=</span><span class="n">crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"radiometric"</span><span class="p">,</span> <span class="s2">"crop_and_bin"</span><span class="p">))</span>
     <span class="n">smile_coeffs</span> <span class="o">=</span> <span class="n">_load</span><span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="s2">"smile"</span><span class="p">],</span> <span class="s2">"smile"</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">crop_mode</span><span class="o">=</span><span class="n">crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"smile"</span><span class="p">,</span> <span class="s2">"crop_and_bin"</span><span class="p">))</span>
@@ -690,6 +711,11 @@
     <span class="k">if</span> <span class="n">destriping_coeffs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">destripe</span><span class="p">:</span>
         <span class="n">cube</span> <span class="o">=</span> <span class="n">run_destriping_correction</span><span class="p">(</span><span class="n">cube</span><span class="o">=</span><span class="n">cube</span><span class="p">,</span> <span class="n">destriping_coeffs</span><span class="o">=</span><span class="n">destriping_coeffs</span><span class="p">)</span>
         <span class="n">applied</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"destriping"</span><span class="p">)</span>
+    <span class="n">uncalibrated</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">mask_uncalibrated</span> <span class="ow">and</span> <span class="n">calibrated_from_column</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"radiometric"</span> <span class="ow">in</span> <span class="n">applied</span><span class="p">:</span>
+        <span class="c1"># after smile: zeroing before it would ring into band 7 (up to 5% at the swath edges)</span>
+        <span class="n">uncalibrated</span> <span class="o">=</span> <span class="n">uncalibrated_bands</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">cube</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">calibrated_from_column</span><span class="p">)</span>
+        <span class="n">cube</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">uncalibrated</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
 
     <span class="n">wavelengths</span> <span class="o">=</span> <span class="n">root</span><span class="p">[</span><span class="s2">"radiation_wavelength"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
     <span class="k">if</span> <span class="n">spectral_coeffs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">spectral</span><span class="p">:</span>
@@ -741,6 +767,9 @@
         <span class="k">if</span> <span class="s2">"radiometric_capture_type"</span> <span class="ow">in</span> <span class="n">selection</span><span class="p">:</span>
             <span class="n">parameters</span><span class="p">[</span><span class="s2">"radiometric_capture_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"radiometric_capture_type"</span><span class="p">]</span>
     <span class="n">parameters</span><span class="p">[</span><span class="s2">"radiometric_crop"</span><span class="p">]</span> <span class="o">=</span> <span class="n">crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"radiometric"</span><span class="p">,</span> <span class="s2">"crop_and_bin"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">calibrated_from_column</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">parameters</span><span class="p">[</span><span class="s2">"calibrated_from_column"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">calibrated_from_column</span><span class="p">)</span>
+        <span class="n">parameters</span><span class="p">[</span><span class="s2">"uncalibrated_bands_zeroed"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">uncalibrated</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">keystone_entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">parameters</span><span class="p">[</span><span class="s2">"keystone_version"</span><span class="p">]</span> <span class="o">=</span> <span class="n">keystone_entry</span><span class="p">[</span><span class="s2">"version"</span><span class="p">]</span>
         <span class="n">parameters</span><span class="p">[</span><span class="s2">"keystone_model_enabled"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">keystone_entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"enabled"</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
