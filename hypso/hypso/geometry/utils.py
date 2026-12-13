@@ -444,9 +444,12 @@ def ray_tangent_point(point, directions) -> Tuple[np.ndarray, np.ndarray]:
     t = -(d_s @ p_s) / np.einsum('ij,ij->i', d_s, d_s)
 
     # ...then refine on the geodetic altitude itself
+    # Only the part of the ray in front of the start point counts: a ray that points away from
+    # the Earth has its lowest point at the start (t = 0).
     rays = np.arange(directions.shape[0])
+    t = np.maximum(t, 0.0)
     for half_width, count in ((150e3, 31), (12e3, 25), (1e3, 21), (100.0, 21)):
-        ts = t[:, None] + np.linspace(-half_width, half_width, count)[None, :]
+        ts = np.maximum(t[:, None] + np.linspace(-half_width, half_width, count)[None, :], 0.0)
         pts = point[None, None, :] + ts[..., None] * directions[:, None, :]
         alt = ecef_to_lat_lon_alt(pts.reshape(-1, 3))[:, 2].reshape(ts.shape)
         t = ts[rays, np.argmin(alt, axis=1)]
