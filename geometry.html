@@ -1,0 +1,771 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Geometry &#8212; hypso 26.12.1-7-gc5f319d5</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="_static/graphviz.css?v=4ae1632d" />
+  
+  <!-- So that users can add custom icons -->
+  <script src="_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
+
+    <script src="_static/documentation_options.js?v=c6c54697"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'geometry';</script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Architecture" href="architecture.html" />
+    <link rel="prev" title="Footprints and maps" href="maps.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="26.12.1" />
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">hypso 26.12.1-7-gc5f319d5</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="quickstart.html">
+    Quick start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="products.html">
+    Products and files
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="calibration.html">
+    Calibration coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="coefficient_history.html">
+    Coefficient history
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="atmospheric_correction.html">
+    Atmospheric correction
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="grid.html">
+    Map grids
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="windows.html">
+    Pixel windows
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="camera.html">
+    RGB camera
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="maps.html">
+    Footprints and maps
+  </a>
+</li>
+
+
+<li class=" current active">
+  <a class="nav-link dropdown-item nav-internal" href="#">
+    Geometry
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="architecture.html">
+    Architecture
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="versioning.html">
+    Versioning
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="documentation.html">
+    Documentation
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="api/hypso/index.html">
+    hypso
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/NTNU-SmallSat-Lab/hypso-package" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="quickstart.html">
+    Quick start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="products.html">
+    Products and files
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="calibration.html">
+    Calibration coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="coefficient_history.html">
+    Coefficient history
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="atmospheric_correction.html">
+    Atmospheric correction
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="grid.html">
+    Map grids
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="windows.html">
+    Pixel windows
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="camera.html">
+    RGB camera
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="maps.html">
+    Footprints and maps
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#">
+    Geometry
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="architecture.html">
+    Architecture
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="versioning.html">
+    Versioning
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="documentation.html">
+    Documentation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="api/hypso/index.html">
+    hypso
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/NTNU-SmallSat-Lab/hypso-package" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"></div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Geometry</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="geometry">
+<h1>Geometry<a class="headerlink" href="#geometry" title="Link to this heading">#</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">hypso.geometry</span></code> turns the ADCS telemetry of a capture into where each pixel
+looks: ground coordinates for nadir captures (direct georeferencing) and
+tangent points for captures that look at the limb. Indirect georeferencing
+(from ground control points, <code class="docutils literal notranslate"><span class="pre">georeference(latitudes=...,</span> <span class="pre">longitudes=...)</span></code>)
+does not use it.</p>
+<section id="from-telemetry-to-lines-of-sight">
+<h2>From telemetry to lines of sight<a class="headerlink" href="#from-telemetry-to-lines-of-sight" title="Link to this heading">#</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>metadata/adcs (TEME)         metadata/timing
+position, quaternion         frame timestamps
+       \                        /
+        interpolate_at_frame_nc               one pose per frame (position, quaternion)
+                 |
+        frame_axes_itrs                       camera position, body x and z, in ITRS
+                 |
+        pixel_view_directions                 one unit vector per frame and sample
+          (fov, boresight_offset_deg)
+           /                     \
+direct_georeference          limb_geometry
+ray meets the ellipsoid       lowest geodetic point of the ray
+-&gt; latitude, longitude        -&gt; tangent latitude, longitude, altitude, range
+(5 samples per frame,         (any samples)
+ the rest interpolated)
+           \                     /
+        compute_local_angles                  solar and sensor angles at those points
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Product.georeference()</span></code> runs the left branch (<code class="docutils literal notranslate"><span class="pre">processing/georeference.py</span></code>).
+The right branch has no <code class="docutils literal notranslate"><span class="pre">Product</span></code> method yet; call it on a frame pose, as in
+the example below.</p>
+</section>
+<section id="frames-and-conventions">
+<h2>Frames and conventions<a class="headerlink" href="#frames-and-conventions" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>The quaternion rotates body axes to TEME. Position and velocity in the
+telemetry are in TEME.</p></li>
+<li><p>Body +z is the imager’s line of sight (boresight); body x is about along
+track in a nadir capture.</p></li>
+<li><p>A sample’s line of sight is body +z rotated about body x by
+<code class="docutils literal notranslate"><span class="pre">pixel_index_to_angle(aoi_offset</span> <span class="pre">+</span> <span class="pre">i</span> <span class="pre">*</span> <span class="pre">row_step)</span></code>. That angle is negative
+for low rows, which turns the line of sight towards body +y: sample 0 is the
++y side of the slit (“bottom of the frame”).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">HYPSO_FOV_DEG</span></code> (8.135, theoretical 8.008) is the full field of view along
+the slit; the angle follows a tangent law across it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">BORESIGHT_OFFSET_DEG</span></code> is an extra rotation about body x of every sample,
+for a camera that is not aligned with body +z. It is 0: no geometric
+calibration has set it (see below). <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code>,
+<code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code> and <code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code> take <code class="docutils literal notranslate"><span class="pre">fov</span></code> and
+<code class="docutils literal notranslate"><span class="pre">boresight_offset_deg</span></code> as keyword arguments, so a value can be tried
+without changing the default.</p></li>
+</ul>
+</section>
+<section id="limb-views">
+<h2>Limb views<a class="headerlink" href="#limb-views" title="Link to this heading">#</a></h2>
+<p>A line of sight that misses the Earth has a tangent point: its lowest point
+above the ellipsoid. Most of a limb pixel’s signal comes from near that height,
+so along a vertical slit the samples become an altitude profile.
+<code class="docutils literal notranslate"><span class="pre">utils.ray_tangent_point</span></code> finds it: the closest approach to the centre in a
+space where the ellipsoid is a sphere, then refined on the geodetic altitude
+(WGS84). A negative altitude means the ray hits the Earth.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hypso</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hypso.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">limb_geometry</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hypso.processing</span><span class="w"> </span><span class="kn">import</span> <span class="n">capture_params</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hypso.processing.georeference</span><span class="w"> </span><span class="kn">import</span> <span class="n">_framepose</span>
+
+<span class="n">l1a</span> <span class="o">=</span> <span class="n">hypso</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"airglow_target_2026-12-11T01-56-55Z-l1a.nc"</span><span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">capture_params</span><span class="p">(</span><span class="n">l1a</span><span class="o">.</span><span class="n">tree</span><span class="p">)</span>
+<span class="n">pose</span> <span class="o">=</span> <span class="n">_framepose</span><span class="p">(</span><span class="n">l1a</span><span class="o">.</span><span class="n">tree</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+<span class="n">g</span> <span class="o">=</span> <span class="n">limb_geometry</span><span class="p">(</span><span class="n">pose</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">params</span><span class="o">.</span><span class="n">image_height</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span>
+                  <span class="n">aoi_offset</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">y_start</span><span class="p">,</span> <span class="n">row_step</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">sample_div</span><span class="p">)</span>
+<span class="n">g</span><span class="p">[</span><span class="s2">"altitude"</span><span class="p">][</span><span class="mi">30</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e3</span>        <span class="c1"># tangent altitudes (km) along the slit, middle frame</span>
+</pre></div>
+</div>
+<p>From 572 km, at about 2090 km range, one sample of a full 1216-row slit is
+0.117 mrad, about 0.24 km in tangent altitude; an error of 0.1 degree in
+pointing is about 3.6 km.</p>
+</section>
+<section id="boresight-offset-measured-not-applied">
+<h2>Boresight offset (measured, not applied)<a class="headerlink" href="#boresight-offset-measured-not-applied" title="Link to this heading">#</a></h2>
+<p>The ADCS line of sight of each pixel can be compared with the line of sight to
+its indirectly georeferenced ground position. In 15 HYPSO-2 nadir captures of
+November and December 2026 (library, <code class="docutils literal notranslate"><span class="pre">hypso:georeferencing</span> <span class="pre">=</span> <span class="pre">indirect</span></code>), the
+true line of sight is rotated about body x by</p>
+<ul class="simple">
+<li><p>median -0.76 degree (middle half -0.84 to -0.73; all 15 negative, range -0.60
+to -1.36), constant within a capture to 0.007 degree;</p></li>
+<li><p>about body y by -0.03 degree median, but -1.37 to +1.01 from capture to
+capture (along track, where timing errors also land);</p></li>
+<li><p>with a trend of only +0.02 degree over the whole slit: the field of view is
+right.</p></li>
+</ul>
+<p>A rotation about body x moves a nadir swath across track (0.76 degree is about
+8 km from 572 km) and a limb view up or down (about 28 km at 2090 km). HYPSO-2
+limb captures of the O2 A-band and the O(1S) line, both seen about 40 km above
+their usual heights with the offset at 0, agree in sign and size. So part of
+the offset is a fixed camera-to-body misalignment and part varies from capture
+to capture. <code class="docutils literal notranslate"><span class="pre">BORESIGHT_OFFSET_DEG</span></code> stays 0 until the offset is measured on
+more captures; the method is in the hypso-airglow repository
+(<code class="docutils literal notranslate"><span class="pre">scripts/boresight_from_georef.py</span></code>).</p>
+</section>
+<section id="changes-in-26-12-branch-limb-geometry">
+<h2>Changes in 26.12 (branch limb-geometry)<a class="headerlink" href="#changes-in-26-12-branch-limb-geometry" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code> split into <code class="docutils literal notranslate"><span class="pre">frame_axes_itrs</span></code> and
+<code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code>; output bit-identical to before on a real capture.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fov</span></code> and <code class="docutils literal notranslate"><span class="pre">boresight_offset_deg</span></code> arguments, <code class="docutils literal notranslate"><span class="pre">HYPSO_FOV_DEG</span></code> and
+<code class="docutils literal notranslate"><span class="pre">BORESIGHT_OFFSET_DEG</span></code> constants (were locals, the offset unused).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code> and <code class="docutils literal notranslate"><span class="pre">utils.ray_tangent_point</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">utils.ecef_to_lat_lon_alt</span></code>: altitude also right over the poles (was
+<code class="docutils literal notranslate"><span class="pre">norm_xy</span> <span class="pre">/</span> <span class="pre">cos(lat)</span> <span class="pre">-</span> <span class="pre">N</span></code>).</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="maps.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Footprints and maps</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="architecture.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Architecture</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-telemetry-to-lines-of-sight">From telemetry to lines of sight</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#frames-and-conventions">Frames and conventions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limb-views">Limb views</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boresight-offset-measured-not-applied">Boresight offset (measured, not applied)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-limb-geometry">Changes in 26.12 (branch limb-geometry)</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="_sources/geometry.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright Norwegian University of Science and Technology (NTNU).
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.1.3.
+    <br/>
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.16.1.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>
