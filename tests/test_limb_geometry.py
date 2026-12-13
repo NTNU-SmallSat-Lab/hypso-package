@@ -40,3 +40,11 @@ def test_view_directions_span_the_fov_and_follow_the_boresight_offset():
     centre = pixel_view_directions(bx, bz, [607.5], aoi_offset=0, boresight_offset_deg=1.0)[0, 0]
     assert np.degrees(np.arccos(centre @ bz[0])) == pytest.approx(1.0, abs=1e-6)
     assert BORESIGHT_OFFSET_DEG == 0.0
+
+
+def test_ray_pointing_up_has_its_lowest_point_at_the_start():
+    start = np.array([R_EQ + 500e3, 0.0, 0.0])
+    up_and_ahead = np.array([np.sin(np.radians(18)), np.cos(np.radians(18)), 0.0])   # 18 deg above horizontal
+    lla, t = ray_tangent_point(start, up_and_ahead)
+    assert t[0] == 0.0
+    assert lla[0, 2] == pytest.approx(500e3, abs=1.0)
