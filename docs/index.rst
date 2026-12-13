@@ -49,6 +49,7 @@ L2A        atmospherically corrected reflectance            ``correct_atmosphere
    windows
    camera
    maps
+   geometry
 
 .. toctree::
    :maxdepth: 1

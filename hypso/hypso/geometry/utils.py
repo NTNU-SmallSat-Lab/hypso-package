@@ -263,10 +263,10 @@ def ecef_to_lat_lon_alt(pos) -> np.ndarray:
 
         slat = m.sin(lat_ip1)
         clat = m.cos(lat_ip1)
-        N = R_eq / m.sqrt(1.0 - e_2*slat**2)
         output_lat_lon_alt[i, 0] = lat_ip1
         output_lat_lon_alt[i, 1] = m.atan2(pos[i, 1], pos[i, 0])
-        output_lat_lon_alt[i, 2] = norm_xy / clat - N
+        # equal to norm_xy / cos(lat) - N, but also valid over the poles (cos(lat) = 0)
+        output_lat_lon_alt[i, 2] = norm_xy * clat + pos[i, 2] * slat - R_eq * m.sqrt(1.0 - e_2*slat**2)
     return output_lat_lon_alt
 
 
@@ -415,3 +415,42 @@ def lat_lon_alt_to_ecef(lla) -> np.ndarray:
     #if flip_lats:
     #    self.latitudes = self.latitudes[::-1,:]
     #    self.longitudes = self.longitudes[::-1,:]
+
+def ray_tangent_point(point, directions) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Lowest geodetic point along rays from one point: the tangent point of a limb view.
+
+    Parameters
+    ----------
+    point
+        Start point of the rays, ECEF (m), shape (3,).
+    directions
+        Ray directions, ECEF, shape (n, 3) or (3,); need not be unit vectors.
+
+    Returns
+    -------
+    lat_lon_alt, distance : numpy.ndarray
+        ``(n, 3)`` geodetic latitude and longitude (degrees) and altitude (m) of the
+        tangent points, and ``(n,)`` distance from ``point`` (m). A ray that hits the
+        Earth has a negative altitude.
+    """
+    point = np.asarray(point, dtype=float)
+    directions = np.atleast_2d(np.asarray(directions, dtype=float))
+    directions = directions / np.linalg.norm(directions, axis=1, keepdims=True)
+
+    # Closest approach to the centre in a space where the ellipsoid is a sphere...
+    scale = np.array([1.0, 1.0, R_eq / (R_eq * (1.0 - f))])
+    p_s, d_s = point * scale, directions * scale
+    t = -(d_s @ p_s) / np.einsum('ij,ij->i', d_s, d_s)
+
+    # ...then refine on the geodetic altitude itself
+    rays = np.arange(directions.shape[0])
+    for half_width, count in ((150e3, 31), (12e3, 25), (1e3, 21), (100.0, 21)):
+        ts = t[:, None] + np.linspace(-half_width, half_width, count)[None, :]
+        pts = point[None, None, :] + ts[..., None] * directions[:, None, :]
+        alt = ecef_to_lat_lon_alt(pts.reshape(-1, 3))[:, 2].reshape(ts.shape)
+        t = ts[rays, np.argmin(alt, axis=1)]
+
+    lla = ecef_to_lat_lon_alt(point[None, :] + t[:, None] * directions)
+    lla[:, :2] = np.degrees(lla[:, :2])
+    return lla, t

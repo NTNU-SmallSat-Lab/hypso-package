@@ -16,7 +16,8 @@ from typing import Tuple, List
 from .utils import mat_from_quat, \
                    rotate_axis_angle, \
                    ellipsoid_line_intersection, \
-                   ecef_to_lat_lon_alt
+                   ecef_to_lat_lon_alt, \
+                   ray_tangent_point
 
 from .time import get_julian_day_number, \
                   get_greenwich_mean_sidereal_time_seconds
@@ -38,6 +39,13 @@ R_pl = 6356752.0
 # ----------------------------------------------------------------------
 
 hypso_height_sensor = 1216
+
+#: Full field of view along the slit, degrees (theoretical 8.008).
+HYPSO_FOV_DEG = 8.135
+
+#: Angle of the slit centre from the body +z axis, about the body x axis, degrees. Zero until a
+#: geometric (boresight) calibration gives a value.
+BORESIGHT_OFFSET_DEG = 0.0
 
 
 def interpolate_at_frame_nc(adcs,
@@ -213,8 +221,112 @@ def pixel_index_to_angle(index, aoi_offset, fov_full, pixels_full) -> float:
     return angle
 
 
+def frame_axes_itrs(framepose_data: np.ndarray, additional_time_offset: float = 0.0) -> tuple:
+    """Camera position and body x and z axes of every frame, in ITRS.
+
+    Parameters
+    ----------
+    framepose_data
+        Per-frame position and attitude (from :func:`interpolate_at_frame`).
+    additional_time_offset
+        Seconds added to the frame times for the TEME to ITRS transformation.
+
+    Returns
+    -------
+    campos_itrs, body_x_itrs, body_z_itrs : numpy.ndarray
+        ``(frames, 3)`` each: position in metres, axes as unit vectors. Body z is the
+        imager's pointing direction, body x is about along track for a nadir capture.
+    """
+    times = framepose_data[:, 0]
+    pos_teme = framepose_data[:, 2:5]
+    quat_teme = framepose_data[:, 5:9]  # expresses rotation of body axes to TEME axes
+    frame_count = times.shape[0]
+
+    campos_itrs = np.zeros([frame_count, 3])
+    body_x_itrs = np.zeros([frame_count, 3])
+    body_z_itrs = np.zeros([frame_count, 3])
+
+    # Body z is the imager's pointing direction, x is usually the along track direction
+    body_x_body = np.array([1.0, 0.0, 0.0])
+    body_z_body = np.array([0.0, 0.0, 1.0])
+
+    for i in range(frame_count):
+        time_astropy = astropy.time.Time(times[i] + additional_time_offset, format='unix')
+        mat = mat_from_quat(quat_teme[i, :])
+        body_x_teme = np.matmul(mat, body_x_body)
+        body_z_teme = np.matmul(mat, body_z_body)
+
+        # TEME and ITRS share the origin, so the axes transform like positions
+        teme = astropy.coordinates.TEME(astropy.coordinates.CartesianRepresentation(
+            np.column_stack([body_x_teme, body_z_teme, pos_teme[i, :]]) * astropy.units.m), obstime=time_astropy)
+        itrs = teme.transform_to(astropy.coordinates.ITRS(obstime=time_astropy)).cartesian.xyz.to_value(astropy.units.m)
+        body_x_itrs[i, :], body_z_itrs[i, :], campos_itrs[i, :] = itrs[:, 0], itrs[:, 1], itrs[:, 2]
+
+    return campos_itrs, body_x_itrs, body_z_itrs
+
+
+def pixel_view_directions(body_x_itrs: np.ndarray, body_z_itrs: np.ndarray, sample_indices,
+                          aoi_offset: int, row_step: int = 1, fov: float = HYPSO_FOV_DEG,
+                          boresight_offset_deg: float = BORESIGHT_OFFSET_DEG) -> np.ndarray:
+    """Line-of-sight directions of slit samples, in ITRS.
+
+    Parameters
+    ----------
+    body_x_itrs, body_z_itrs
+        ``(frames, 3)`` body axes (from :func:`frame_axes_itrs`).
+    sample_indices
+        Sample indices within the capture (0 is the bottom of the frame, the +y side of the slit).
+    aoi_offset, row_step
+        Sample ``i`` is detector row ``aoi_offset + i * row_step``.
+    fov
+        Full field of view along the slit, degrees.
+    boresight_offset_deg
+        Angle of the slit centre from body +z, about body x, degrees.
+
+    Returns
+    -------
+    numpy.ndarray
+        ``(frames, samples, 3)`` directions.
+    """
+    sample_indices = np.atleast_1d(np.asarray(sample_indices, dtype=float))
+    angles = [pixel_index_to_angle(index * row_step, aoi_offset, fov, hypso_height_sensor)
+              + m.radians(boresight_offset_deg) for index in sample_indices]
+    directions = np.zeros([body_x_itrs.shape[0], len(angles), 3])
+    for i in range(body_x_itrs.shape[0]):
+        for j, angle in enumerate(angles):
+            directions[i, j, :] = rotate_axis_angle(body_z_itrs[i, :], body_x_itrs[i, :], angle)
+    return directions
+
+
+def limb_geometry(framepose_data: np.ndarray, sample_indices, aoi_offset: int, row_step: int = 1,
+                  fov: float = HYPSO_FOV_DEG, boresight_offset_deg: float = BORESIGHT_OFFSET_DEG,
+                  additional_time_offset: float = 0.0) -> dict:
+    """Tangent points of slit samples' lines of sight, for captures that look at the limb.
+
+    The tangent point is the lowest geodetic point of the ray. A ray that hits the Earth gets
+    a negative altitude; :func:`direct_georeference` is the function for those.
+
+    Returns
+    -------
+    dict
+        ``latitude``, ``longitude`` (degrees), ``altitude`` and ``range`` (metres), each
+        ``(frames, samples)``; ``campos_itrs`` ``(frames, 3)``; ``sample_indices``.
+    """
+    campos, body_x, body_z = frame_axes_itrs(framepose_data, additional_time_offset)
+    directions = pixel_view_directions(body_x, body_z, sample_indices, aoi_offset, row_step,
+                                       fov, boresight_offset_deg)
+    shape = directions.shape[:2]
+    lat, lon, alt, rng = (np.zeros(shape) for _ in range(4))
+    for i in range(shape[0]):
+        lla, t = ray_tangent_point(campos[i, :], directions[i])
+        lat[i], lon[i], alt[i], rng[i] = lla[:, 0], lla[:, 1], lla[:, 2], t
+    return {"latitude": lat, "longitude": lon, "altitude": alt, "range": rng,
+            "campos_itrs": campos, "sample_indices": np.atleast_1d(np.asarray(sample_indices))}
+
+
 def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_offset: int=266,
-                        verbose = False, row_step: int = 1) -> tuple:
+                        verbose = False, row_step: int = 1, fov: float = HYPSO_FOV_DEG,
+                        boresight_offset_deg: float = BORESIGHT_OFFSET_DEG) -> tuple:
     """
     Compute pixel coordinates (lat lon) using the framepose data
 
@@ -229,6 +341,10 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     row_step
         Spatial subsampling (``sample_div``): sample ``i`` is detector row
         ``aoi_offset + i * row_step``.
+    fov
+        Full field of view along the slit, degrees.
+    boresight_offset_deg
+        Angle of the slit centre from body +z, about body x, degrees.
 
     Returns
     -------
@@ -266,12 +382,15 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     pathlength_mid_bot = np.zeros([frame_count])
     pathlength_bot = np.zeros([frame_count])
 
-    campos_itrs = np.zeros([frame_count, 3])
-    body_x_itrs = np.zeros([frame_count, 3])
-    body_z_itrs = np.zeros([frame_count, 3])
-
     if verbose:
         logger.info("Computing pixel latitude and longitude coordinates ...")  # computing pixel lat,lon's
+
+    # Five samples per frame, top (highest index) to bottom; the rest are interpolated below.
+    # Top == -y axis side of slit ; Bot == +y axis side of slit
+    campos_itrs, body_x_itrs, body_z_itrs = frame_axes_itrs(framepose_data, additional_time_offset)
+    five_samples = [image_height - 1, 3 * image_height / 4 - 1, image_height / 2 - 1, image_height / 4 - 1, 0]
+    view_dirs = pixel_view_directions(body_x_itrs, body_z_itrs, five_samples, aoi_offset, row_step,
+                                      fov, boresight_offset_deg)
 
     # computing lat,lons using astropy
     pointing_off_earth_indicator = 0
@@ -280,66 +399,7 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
         # converting frame/line unix timestamp to an astropy time type
         time_astropy = astropy.time.Time(times[i] + additional_time_offset, format='unix')
 
-        # converting quaternion to rotation matrix
-        mat = mat_from_quat(quat_teme[i, :])
-
-        # Defining body axes, z is hsi pointing direction and x is usually the along track direction
-        # change this after boresight calibration
-        body_x_body = np.array([1.0, 0.0, 0.0])
-        body_z_body = np.array([0.0, 0.0, 1.0])
-
-        # rotating body axes to TEME
-        body_x_teme = np.matmul(mat, body_x_body)
-        body_z_teme = np.matmul(mat, body_z_body)
-
-        # Converting axes and satellite position to an astropy TEME position type
-        body_x_astropy_teme = astropy.coordinates.TEME(astropy.coordinates.CartesianRepresentation(body_x_teme * astropy.units.m), obstime=time_astropy)
-        body_z_astropy_teme = astropy.coordinates.TEME(astropy.coordinates.CartesianRepresentation(body_z_teme * astropy.units.m), obstime=time_astropy)
-        pos_astropy_teme = astropy.coordinates.TEME(astropy.coordinates.CartesianRepresentation(pos_teme[i, :] * astropy.units.m), obstime=time_astropy)
-
-        # TEME to ITRS transformation
-        body_x_astropy_itrs = body_x_astropy_teme.transform_to(astropy.coordinates.ITRS(obstime=time_astropy))
-        body_z_astropy_itrs = body_z_astropy_teme.transform_to(astropy.coordinates.ITRS(obstime=time_astropy))
-        pos_astropy_itrs = pos_astropy_teme.transform_to(astropy.coordinates.ITRS(obstime=time_astropy))
-
-        # Converting ITRS astropy to numpy arrays
-        body_x_itrs[i, :] = np.array([body_x_astropy_itrs.earth_location.value[0], body_x_astropy_itrs.earth_location.value[1], body_x_astropy_itrs.earth_location.value[2]])
-        body_z_itrs[i, :] = np.array([body_z_astropy_itrs.earth_location.value[0], body_z_astropy_itrs.earth_location.value[1], body_z_astropy_itrs.earth_location.value[2]])
-        campos_itrs[i, :] = np.array([pos_astropy_itrs.earth_location.value[0], pos_astropy_itrs.earth_location.value[1], pos_astropy_itrs.earth_location.value[2]])
-
-        # Comments about orientations and reference frames and stuff:
-        # For dayside captures, the HYPSO-1 and 2 satellite is moving ca. north to south.
-        # Looking at raw data,
-        # The lowest pixel index (0) ('bottom of frame') is west
-        # corresponds to +y axis side of the slit
-        # highest pixel index (683) ('top of frame') is east
-        # corresponds to -y axis side of the slit
-
-        # concerning direct georectification:
-        # - get top pixel direction by rotating center view (ca. +z axis) around +x axis with positive angle
-        # - get bottom pixel direction is rotation with negative angle
-
-        center_fov_offset = 0.0 # shall be determined from geometric calibration at some point
-        fov = 8.135 # degrees, theoretical 8.008 deg
-        fov_half = fov / 2.0 # in degrees
-        fov_half_half = fov / 4.0 # in degrees
-
-        # Top == highest pixel index ; Bot == lowest pixel index
-        # Top == -y axis side of slit ; Bot == +y axis side of slit
-        # Getting angle offsets to the selection of pixel indices
-        # (sample indices times row_step: their detector rows with spatial subsampling)
-        top_pixel_angle     = pixel_index_to_angle((  image_height     - 1) * row_step, aoi_offset, fov, hypso_height_sensor)
-        mid_top_pixel_angle = pixel_index_to_angle((3*image_height / 4 - 1) * row_step, aoi_offset, fov, hypso_height_sensor)
-        mid_pixel_angle     = pixel_index_to_angle((  image_height / 2 - 1) * row_step, aoi_offset, fov, hypso_height_sensor)
-        mid_bot_pixel_angle = pixel_index_to_angle((  image_height / 4 - 1) * row_step, aoi_offset, fov, hypso_height_sensor)
-        bot_pixel_angle     = pixel_index_to_angle(                       0,            aoi_offset, fov, hypso_height_sensor)
-
-        # Computing direction vectors pointing from the satellite body axes in the direction of the pixel
-        view_dir_top     = rotate_axis_angle(body_z_itrs[i, :], body_x_itrs[i, :], top_pixel_angle)
-        view_dir_mid_top = rotate_axis_angle(body_z_itrs[i, :], body_x_itrs[i, :], mid_top_pixel_angle)
-        view_dir_mid     = rotate_axis_angle(body_z_itrs[i, :], body_x_itrs[i, :], mid_pixel_angle)
-        view_dir_mid_bot = rotate_axis_angle(body_z_itrs[i, :], body_x_itrs[i, :], mid_bot_pixel_angle)
-        view_dir_bot     = rotate_axis_angle(body_z_itrs[i, :], body_x_itrs[i, :], bot_pixel_angle)
+        view_dir_top, view_dir_mid_top, view_dir_mid, view_dir_mid_bot, view_dir_bot = view_dirs[i]
 
         # Given direction and position, draw a ray and find the closest intersection of
         # the ray with the earth ellipsoid.
