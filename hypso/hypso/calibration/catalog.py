@@ -133,15 +133,17 @@ def calibration_files(sensor: str, capture_type=None, coeff_type=None, version=N
     Returns {"radiometric", "smile", "destriping", "spectral",
     "spectral_full_frame", "fwhm": path or None (fwhm: a table of lines and
     their FWHM; None: use the sensor profile's), "crop_modes": {kind: crop} for
-    capture-type files that declare one, "selection": resolve(...) (plus
-    "radiometric_capture_type" when a capture-type radiometric file was
-    chosen)}.
+    capture-type files that declare one, "calibrated_from_column": the
+    radiometric entry's first fully calibrated detector column or None,
+    "selection": resolve(...) (plus "radiometric_capture_type" when a
+    capture-type radiometric file was chosen)}.
     """
     catalog = _load(sensor)
     selection = resolve(catalog, coeff_type, version)
     known = catalog.get("known_capture_types")
     if known is not None and capture_type not in known:
-        return {**{c: None for c in CORRECTIONS}, "crop_modes": {}, "selection": selection}
+        return {**{c: None for c in CORRECTIONS}, "crop_modes": {}, "calibrated_from_column": None,
+                "selection": selection}
     radiometric_version, variant = selection["radiometric"].split("/")
     crop_modes = {}
 
@@ -158,12 +160,15 @@ def calibration_files(sensor: str, capture_type=None, coeff_type=None, version=N
             crop_modes[kind] = override["crop"]
         return override.get("file")
 
-    out = {"radiometric": path(entry("radiometric", catalog["radiometric"][radiometric_version][variant]))}
+    radiometric = catalog["radiometric"][radiometric_version][variant]
+    out = {"radiometric": path(entry("radiometric", radiometric))}
     for correction in ("smile", "destriping", "spectral", "spectral_full_frame", "fwhm"):
         version_key = selection.get(correction)
         out[correction] = (path(entry(_kind(correction), catalog[_kind(correction)][version_key]))
                            if version_key is not None else None)
     out["crop_modes"] = crop_modes
+    override = (radiometric.get("capture_types") or {}).get(capture_type) or {}
+    out["calibrated_from_column"] = override.get("calibrated_from_column", radiometric.get("calibrated_from_column"))
     out["selection"] = selection
     logger.debug("%s coefficients: %s", sensor, selection)
     return out

@@ -16,6 +16,15 @@
 # spectral/, fwhm/ (no destriping for HYPSO-2) - plus optional/ (models outside
 # the releases) and reference/ (files no release uses; see reference_files at
 # the end). File paths below are relative to data/.
+#
+# calibrated_from_column (radiometric, optional): the first full-frame detector
+# column whose coefficient is non-zero on every detector row of the slit. The
+# matrices are zero at the short-wavelength end (below about 400-402 nm), and
+# that edge runs diagonally across the rows, so a band binned across it gets a
+# diluted coefficient (HYPSO-2 band 6, 399.7/400.2 nm: about half of band 7 at
+# 403.7 nm; 2026-12-13). L1B sets to 0 every band whose centre column lies
+# before it, like the bands below 400 nm. A capture-type file inherits the
+# value of its variant (the wide V3.1 matrix is the full one, binned).
 
 default_coeff_type: abs
 default_release: V3.1
@@ -24,6 +33,7 @@ radiometric:
   V3.1:
     abs:
       file: radiometric/h2_radiometric_calibration_matrix_full_v31_abs.npz
+      calibrated_from_column: 493
       description: >-
         V3.1 (2026-10-29): V3 abs rescaled, x0.963 (5-95% 0.960-0.971) of V3 abs
         for full-frame captures, nearly uniform over wavelength. V3 abs was V3
@@ -39,17 +49,21 @@ radiometric:
             binned to the wide AOI (ratio 1.000); used as is.
     moved:
       file: radiometric/h2_radiometric_calibration_matrix_full_moved_v3.npz
+      calibrated_from_column: 493
       description: V3 moved (unchanged in V3.1).
   V2:
     abs:
       file: radiometric/h2_radiometric_calibration_matrix_full_v2_abs.npz
+      calibrated_from_column: 488
       description: Pre-V3 "adjusted" set (was h2_radiometric_calibration_matrix_adjusted_v11.npz).
     moved:
       file: radiometric/h2_radiometric_calibration_matrix_full_moved_v2.npz
+      calibrated_from_column: 488
       description: Pre-V3 "moved" set (was h2_radiometric_calibration_matrix_full_moved.npz).
   V1:
     lab:
       file: radiometric/h2_radiometric_calibration_matrix_full_v1_lab.npz
+      calibrated_from_column: 491
       description: Lab coefficients, the pre-V3 "original" set (was h2_radiometric_calibration_matrix_full.npz).
 
 smile:

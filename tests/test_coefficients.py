@@ -17,7 +17,7 @@ CATALOG = catalog.load("hypso2")
 
 def _names(files):
     return {k: (Path(str(v)).name if v is not None else None) for k, v in files.items()
-            if k not in ("selection", "crop_modes")}
+            if k not in ("selection", "crop_modes", "calibrated_from_column")}
 
 
 def test_default_is_abs_v31():
@@ -142,6 +142,22 @@ def test_wide_captures_use_the_wide_v31_abs_matrix():
         assert "wide" not in _names(files)["radiometric"] and files["crop_modes"] == {}
 
 
+def test_calibrated_from_column():
+    # first detector column calibrated on every slit row (zero share of the matrices, 2026-12-13)
+    assert get_hypso2_calibration_files()["calibrated_from_column"] == 493
+    assert get_hypso2_calibration_files(capture_type="wide")["calibrated_from_column"] == 493   # inherited
+    assert get_hypso2_calibration_files(coeff_type="moved")["calibrated_from_column"] == 493
+    assert get_hypso2_calibration_files(version="V2")["calibrated_from_column"] == 488
+    assert get_hypso2_calibration_files(coeff_type="lab", version="V1")["calibrated_from_column"] == 491
+    for version, variant in (("V3.1", "abs"), ("V3.1", "moved"), ("V2", "abs"), ("V2", "moved"), ("V1", "lab")):
+        entry = CATALOG["radiometric"][version][variant]
+        m = np.load(checkout_dir("hypso2") / entry["file"])
+        m = np.asarray(m[m.files[0]], dtype=float)
+        slit = m[(m > 0).any(axis=1)]
+        full = np.flatnonzero((slit > 0).all(axis=0))
+        assert full[0] == entry["calibrated_from_column"], (version, variant)
+
+
 def test_hypso1_versions_and_names():
     # HYPSO-1 on HYPSO-2's scheme (REFACTOR_PROGRESS.md ×69): V3.1 (default, ×92) / V2 / V1;
     # a variant without a version takes the newest release that has it (moved -> V2, lab -> V1).
@@ -151,7 +167,7 @@ def test_hypso1_versions_and_names():
                           "destriping": "V1", "spectral": "V3", "spectral_full_frame": "V2", "fwhm": "V3.1"}
     assert resolve1("moved") == {"coeff_type": "moved", "release": "V2", "radiometric": "V2/moved", "smile": "V1",
                                  "destriping": "V1", "spectral": "V2", "spectral_full_frame": "V2", "fwhm": None}
-    names = lambda f: {k: (Path(str(v)).name if v else None) for k, v in f.items() if k not in ("crop_modes", "selection")}
+    names = lambda f: {k: (Path(str(v)).name if v else None) for k, v in f.items() if k not in ("crop_modes", "selection", "calibrated_from_column")}
     v31 = get_hypso1_calibration_files("wide")
     assert names(v31)["radiometric"] == "radiometric_calibration_matrix_HYPSO-1_wide_v31.npz"
     assert names(v31)["smile"] == "smile_correction_matrix_HYPSO-1_full_sobel_v3.npz"
