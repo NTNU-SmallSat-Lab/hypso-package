@@ -14,7 +14,13 @@ in its cache (``~/.local/share/proj/cache.db``), or reads the whole file if it i
 (``projsync --file us_nga_egm08_25.tif``). An explicit ``vgridshift`` pipeline is used on
 purpose: a CRS-to-CRS transformer (EPSG:4979 to EPSG:4326+3855) silently returns ``N = 0``
 when the grid cannot be had, while this pipeline raises :class:`GeoidUnavailable`.
+
+Processes running side by side share PROJ's cache file, and a lookup that finds it locked by
+another process fails. Such a lookup is retried (``GEOID_LOCK_RETRIES``, with a growing wait)
+before it counts as unavailable.
 """
+import random
+import time
 from functools import lru_cache
 
 import numpy as np
@@ -22,6 +28,8 @@ import numpy as np
 #: The geoid model and the PROJ grid it is read from.
 GEOID_MODEL = "EGM2008"
 GEOID_GRID = "us_nga_egm08_25.tif"
+#: Retries of a lookup that failed because another process held PROJ's cache lock.
+GEOID_LOCK_RETRIES = 6
 
 
 class GeoidUnavailable(RuntimeError):
@@ -45,24 +53,36 @@ def _transformer():
         raise GeoidUnavailable(f"{GEOID_MODEL} grid {GEOID_GRID} not available: {e}") from e
 
 
+def _is_lock_error(error) -> bool:
+    return "lock" in str(error).lower()
+
+
+def _lookup(lon, lat) -> np.ndarray:
+    """``N`` at finite lon/lat; retries while PROJ's cache is locked by another process."""
+    from pyproj.exceptions import ProjError
+
+    for attempt in range(GEOID_LOCK_RETRIES + 1):
+        try:
+            _, _, h = _transformer().transform(lon, lat, np.zeros(lon.shape), errcheck=True)
+            return h
+        except ProjError as e:
+            if not _is_lock_error(e) or attempt == GEOID_LOCK_RETRIES:
+                raise GeoidUnavailable(f"{GEOID_MODEL} lookup failed: {e}") from e
+            time.sleep(0.1 * 2 ** attempt * (1 + random.random()))
+
+
 def geoid_height(latitude, longitude) -> np.ndarray:
     """Geoid undulation ``N`` (m above the WGS84 ellipsoid), EGM2008, at geodetic latitude and
     longitude (degrees, any shape). NaN in gives NaN out.
 
     Raises :class:`GeoidUnavailable` if the grid cannot be read.
     """
-    from pyproj.exceptions import ProjError
-
     lat = np.asarray(latitude, dtype=float)
     lon = np.asarray(longitude, dtype=float)
     ok = np.isfinite(lat) & np.isfinite(lon)
     n = np.full(lat.shape, np.nan)
     if ok.any():
-        try:
-            _, _, h = _transformer().transform(lon[ok], lat[ok], np.zeros(ok.sum()), errcheck=True)
-        except ProjError as e:
-            raise GeoidUnavailable(f"{GEOID_MODEL} lookup failed: {e}") from e
-        n[ok] = h
+        n[ok] = _lookup(lon[ok], lat[ok])
     if not np.all(np.isfinite(n[ok])):
         raise GeoidUnavailable(f"{GEOID_MODEL} lookup returned non-finite heights")
     return n

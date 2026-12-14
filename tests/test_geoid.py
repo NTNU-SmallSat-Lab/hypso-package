@@ -106,3 +106,48 @@ def test_geoid_failure_propagates(monkeypatch):
         direct_georeference(_pose(4), ground_surface="geoid")
     lat, _, _ = direct_georeference(_pose(4), ground_surface="ellipsoid")
     assert np.shape(lat) == (4, 684)
+
+
+def test_lookup_retries_while_the_proj_cache_is_locked(monkeypatch):
+    from pyproj.exceptions import ProjError
+    import hypso.geometry.geoid as g
+
+    calls = []
+
+    class Flaky:
+        def transform(self, lon, lat, h, errcheck=True):
+            calls.append(1)
+            if len(calls) < 3:
+                raise ProjError("Internal Proj Error: Cannot take exclusive lock on cache.db")
+            return lon, lat, np.full(np.shape(lon), 12.5)
+
+    monkeypatch.setattr(g, "_transformer", lambda: Flaky())
+    monkeypatch.setattr(g.time, "sleep", lambda s: None)
+    assert np.all(g.geoid_height([10.0, 20.0], [5.0, 6.0]) == 12.5)
+    assert len(calls) == 3
+
+
+def test_lookup_gives_up_on_other_errors_and_after_the_retries(monkeypatch):
+    from pyproj.exceptions import ProjError
+    import hypso.geometry.geoid as g
+
+    calls = []
+
+    class Broken:
+        def __init__(self, message):
+            self.message = message
+
+        def transform(self, lon, lat, h, errcheck=True):
+            calls.append(1)
+            raise ProjError(self.message)
+
+    monkeypatch.setattr(g.time, "sleep", lambda s: None)
+    monkeypatch.setattr(g, "_transformer", lambda: Broken("network error"))
+    with pytest.raises(g.GeoidUnavailable):
+        g.geoid_height([10.0], [5.0])
+    assert len(calls) == 1
+    calls.clear()
+    monkeypatch.setattr(g, "_transformer", lambda: Broken("Cannot take exclusive lock"))
+    with pytest.raises(g.GeoidUnavailable):
+        g.geoid_height([10.0], [5.0])
+    assert len(calls) == g.GEOID_LOCK_RETRIES + 1

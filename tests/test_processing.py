@@ -200,3 +200,21 @@ def test_georeference_records_the_ground_surface_and_falls_back(l1b_raw, monkeyp
     # 40 m of geoid moves the pixels by metres, not kilometres
     d_lat = np.abs(geoid.dataset["latitude"].values - ellipsoid.dataset["latitude"].values)
     assert 0 < np.nanmax(d_lat) * 111.32e3 < 40
+
+
+def test_georeference_checks_direct_against_the_target(l1b_raw, monkeypatch):
+    import hypso.geometry.geometry as hgg
+    monkeypatch.setattr(hgg, "geoid_height", lambda lat, lon: np.zeros(np.shape(lat)))
+    tree = l1b_raw.tree.copy()
+    lat0 = float(np.nanmean(georeference_l1b(tree)["latitude"].values))
+    lon0 = float(np.nanmean(georeference_l1b(tree)["longitude"].values))
+    tree.attrs.update(target_latitude=lat0, target_longitude=lon0)
+    step = georeference_l1b(tree)["metadata/processing/georeference"].attrs
+    assert step["direct_target_check"] == "passed" and step["direct_target_distance_km"] < 5
+    tree.attrs.update(target_latitude=lat0 + 10.0)        # 1110 km from the centre, ~850 km from the swath
+    step = georeference_l1b(tree)["metadata/processing/georeference"].attrs
+    assert step["direct_target_check"] == "failed" and step["direct_target_distance_km"] > 500
+    for key in ("target_latitude", "target_longitude"):
+        tree.attrs.pop(key)
+    step = georeference_l1b(tree)["metadata/processing/georeference"].attrs
+    assert "direct_target_check" not in step

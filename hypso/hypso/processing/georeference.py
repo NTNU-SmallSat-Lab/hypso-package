@@ -17,6 +17,14 @@ profile (``hypso/sensors/<sensor>_geometry.yaml``): the boresight roll and pitch
 frame the ADCS quaternion is relative to; the ground surface is the EGM2008 geoid. All go into the product's
 provenance (``metadata/processing/georeference``: ``boresight_roll_deg``, ``boresight_pitch_deg``,
 ``attitude_frame``, ``ground_surface`` and, for the geoid, ``geoid_model``).
+
+Direct coordinates are checked against the capture's target (the ``target_latitude`` and
+``target_longitude`` attributes): a capture is pointed at its target, so the target lies in or
+next to the swath. If the direct swath misses it by more than ``DIRECT_TARGET_MAX_KM``, the
+frame times are probably wrong by tens of seconds or more (seen as 8 s to 6 minutes in library
+captures); the coordinates are still written, with a warning, and the provenance records
+``direct_target_distance_km`` and ``direct_target_check`` (``passed``/``failed``). Errors of a
+few seconds keep the target inside the swath and pass.
 """
 import logging
 from pathlib import Path
@@ -32,6 +40,13 @@ from hypso.io.provenance import add_step
 from .capture import CaptureParams, capture_params
 
 logger = logging.getLogger(__name__)
+
+#: Largest distance (km) from the capture's target to the nearest direct pixel before the
+#: direct coordinates are flagged. On 190 library captures the target lies a median 1.4 km
+#: (at most 55 km) from the indirect (GCP) swath; captures whose frame times are minutes off
+#: put it 770 to 940 km from the direct one.
+DIRECT_TARGET_MAX_KM = 100.0
+_EARTH_RADIUS_KM = 6371.0
 
 _ANGLES = ("sensor_zenith", "sensor_azimuth", "solar_zenith", "solar_azimuth", "relative_azimuth")
 
@@ -72,6 +87,24 @@ def _angles(framepose, latitudes, longitudes, params: CaptureParams) -> dict:
     relative = np.where(relative > 180, 360 - relative, relative)
     return {"sensor_zenith": sat_zenith.reshape(shape), "sensor_azimuth": sensor_azimuth,
             "solar_zenith": solar_zenith, "solar_azimuth": solar_azimuth, "relative_azimuth": relative}
+
+
+def _target_distance_km(attrs, latitudes, longitudes, step: int = 8):
+    """Great-circle distance (km) from the capture's target to the nearest pixel, on every
+    ``step``-th line and sample; None if the capture has no (finite) target."""
+    try:
+        target_lat = float(attrs["target_latitude"])
+        target_lon = float(attrs["target_longitude"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (np.isfinite(target_lat) and np.isfinite(target_lon)):
+        return None
+    lat = np.radians(np.asarray(latitudes)[::step, ::step])
+    lon = np.radians(np.asarray(longitudes)[::step, ::step])
+    tlat, tlon = np.radians(target_lat), np.radians(target_lon)
+    h = np.sin((lat - tlat) / 2) ** 2 + np.cos(lat) * np.cos(tlat) * np.sin((lon - tlon) / 2) ** 2
+    d = 2 * _EARTH_RADIUS_KM * np.arcsin(np.sqrt(np.clip(h, 0, 1)))
+    return float(np.nanmin(d)) if np.isfinite(d).any() else None
 
 
 def _read_coordinates(value, shape):
@@ -157,6 +190,11 @@ def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct:
                            "no direct georeferencing for this capture.")
         else:
             lat, lon = lat.reshape(shape), lon.reshape(shape)
+            target_km = _target_distance_km(tree.attrs, lat, lon)
+            if target_km is not None and target_km > DIRECT_TARGET_MAX_KM:
+                logger.warning("Direct georeferencing puts the capture's target %.0f km from the swath "
+                               "(limit %.0f km): the frame times are probably wrong; do not trust the "
+                               "direct coordinates of this capture.", target_km, DIRECT_TARGET_MAX_KM)
             angles = _angles(framepose, lat, lon, params)
             out["latitude_direct"] = (SPATIAL_DIMS, lat)
             out["longitude_direct"] = (SPATIAL_DIMS, lon)
@@ -182,6 +220,9 @@ def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct:
         parameters["ground_surface"] = ground_surface
         if ground_surface == "geoid":
             parameters["geoid_model"] = GEOID_MODEL
+        if target_km is not None:
+            parameters["direct_target_distance_km"] = round(target_km, 1)
+            parameters["direct_target_check"] = "passed" if target_km <= DIRECT_TARGET_MAX_KM else "failed"
     for name, value in sources.items():
         if value is not None and not isinstance(value, np.ndarray):
             parameters[f"{name}_file"] = Path(value).name

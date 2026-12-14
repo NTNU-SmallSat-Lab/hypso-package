@@ -236,10 +236,12 @@ Boresight pitch
 ---------------
 
 A pitch (rotation of every line of sight about body y, after the roll) is
-supported but set to 0 for both satellites. The along-track error below could
-be a camera tilted along track, but it is matched about as well by a time
-offset between the payload and ADCS clocks, and the two cannot be separated
-with the captures at hand. A check of the timing is under way.
+supported but set to 0 for both satellites until a check of the payload timing
+is done. The slant range alone cannot tell a tilt from a clock offset (below),
+but the flight direction can: for HYPSO-2 the common part of the along-track
+error is a tilt fixed to the body, about +0.26 degree, with no common clock
+offset (`Tilt or clock: the flight direction`_). The scatter from capture to
+capture stays a timing question.
 
 What the HYPSO-2 library captures with indirect (GCP) coordinates show:
 
@@ -323,6 +325,41 @@ is really a clock error would put that tilt into ``limb_geometry``. Once the
 timing is known, the pitch is fitted again on the corrected data and, if it is
 not 0, set as ``boresight_pitch_deg`` in the sensor's ``_geometry.yaml``.
 
+Tilt or clock: the flight direction
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A tilt about body y moves the ground along body x; a clock offset moves it along
+the flight direction. HYPSO-2 flies with body x against the flight direction in
+503 captures and along it in 164, so the two can be told apart. Median along-track
+error (indirect minus direct):
+
+.. list-table::
+   :header-rows: 1
+
+   * - captures
+     - n
+     - along body x (km)
+     - along the flight (km)
+   * - body x against the flight
+     - 503
+     - +3.2
+     - -3.2
+   * - body x along the flight
+     - 164
+     - +2.4
+     - +2.4
+
+The error keeps its sign along body x (difference -1.4 to 0.0 km, 95% bootstrap
+interval) and flips along the flight (4.8 to 6.3 km). A least-absolute-deviation
+fit of body-x error = slant range × tan(pitch) ± footprint speed × clock offset
+gives pitch +0.262 degree (95% interval +0.22 to +0.29) and clock offset
+-0.045 s (-0.10 to 0.00), with the same pitch in 2025 (+0.26) and 2026 (+0.23).
+So the common error is a body-fixed tilt (the camera's, or an attitude bias of the
+same kind, which would tilt limb lines of sight the same way). After removing it,
+the per-capture offsets as times cluster near -0.1 s and near +2 s (about one
+capture in eight). HYPSO-1 cannot be split this way: 132 of its 142 captures fly
+with body x against the flight.
+
 HYPSO-1 gives no fixed pitch either: one pitch for all its captures (-0.25)
 brings the median from 7.1 to 6.0 km, but the best pitch per capture moves with
 the date (median -0.15 in 2023 and 2024, -1.2 in 2025, -0.95 in 2026), like the
@@ -360,6 +397,11 @@ How it is done (``hypso/geometry/geoid.py``):
 - ``georeference_l1b`` writes ``ground_surface`` and ``geoid_model`` into
   ``metadata/processing/georeference``. If the grid cannot be read, it logs a
   warning, uses the ellipsoid and records ``ground_surface = "ellipsoid"``.
+- Processes running side by side share PROJ's cache file. A lookup that finds
+  it locked by another process is retried up to ``GEOID_LOCK_RETRIES`` (6) times
+  with a growing wait (under 10 s in all) before it counts as unavailable. Without
+  the retry, 3 of 200 captures in a 6-worker batch fell back to the ellipsoid.
+  Installing the grid (``projsync``) avoids the cache altogether.
 
 The effect is small next to the along-track error below. A pixel moves by about
 ``N * tan(view zenith)``. On 40 library captures (30 HYPSO-2, 10 HYPSO-1, ``N`` of
@@ -420,7 +462,32 @@ On top of the per-capture offset there is a common one (median about
 +2.5 km, +0.37 s), which a pitch of +0.25 degree would also match; see
 `Boresight pitch`_ for why it is not set.
 
+Some captures are off by far more: 8 s (two HYPSO-2 captures on 2025-09-04) up
+to 6 minutes (HYPSO-1, March and April 2024), almost all along track, with a
+steady attitude and no gaps in the telemetry. These are frame times that are
+wrong by that much, not broken attitude. ``georeference_l1b`` flags the worst of
+them (`Checks on direct coordinates`_).
+
 Until then, use indirect (GCP) coordinates for anything at pixel level.
+
+Checks on direct coordinates
+----------------------------
+
+A capture is pointed at its target, so the target lies in or next to the swath.
+``georeference_l1b`` measures the distance from the capture's target
+(``target_latitude``, ``target_longitude`` in the product's attributes) to the
+nearest direct pixel. Above ``DIRECT_TARGET_MAX_KM`` (100 km) it logs a warning;
+the coordinates are still written. The provenance
+(``metadata/processing/georeference``) records ``direct_target_distance_km`` and
+``direct_target_check`` (``passed`` or ``failed``); a capture without a target
+gets neither.
+
+On 190 library captures the target is a median 1.4 km from the indirect (GCP)
+swath, 3.3 km at the 95th percentile, and at most 55 km (a target just outside its
+swath). The two captures whose frame times are minutes off put it 770 and 940 km
+from the direct swath. Frame-time errors of a few seconds move the swath tens of
+km along track, and the long swath still covers the target, so they pass: the check
+catches gross errors only.
 
 Helpers
 -------
@@ -460,6 +527,15 @@ Changes in 26.12 (branch attitude-frame-boresight)
   (TEME and roll 0, and the production settings). On 8 captures (6 HYPSO-2,
   2 HYPSO-1) all 16 comparisons agree to under 1 mm
   (the script writes the per-capture table).
+
+Changes in 26.12 (branch direct-target-check)
+---------------------------------------------
+
+- ``georeference_l1b`` checks direct coordinates against the capture's target
+  (``DIRECT_TARGET_MAX_KM``, provenance ``direct_target_distance_km`` and
+  ``direct_target_check``; see `Checks on direct coordinates`_).
+- ``geoid_height`` retries while another process holds PROJ's cache lock
+  (``GEOID_LOCK_RETRIES``).
 
 Changes in 26.12 (branch boresight-pitch)
 -----------------------------------------
