@@ -237,11 +237,9 @@ Boresight pitch
 
 A pitch (rotation of every line of sight about body y, after the roll) is
 supported but set to 0 for both satellites until a check of the payload timing
-is done. The slant range alone cannot tell a tilt from a clock offset (below),
-but the flight direction can: for HYPSO-2 the common part of the along-track
-error is a tilt fixed to the body, about +0.26 degree, with no common clock
-offset (`Tilt or clock: the flight direction`_). The scatter from capture to
-capture stays a timing question.
+is done. Neither the slant range nor the flight direction separates a tilt from
+a clock offset with the captures at hand (below and `Tilt or clock: the flight
+direction`_).
 
 What the HYPSO-2 library captures with indirect (GCP) coordinates show:
 
@@ -330,8 +328,8 @@ Tilt or clock: the flight direction
 
 A tilt about body y moves the ground along body x; a clock offset moves it along
 the flight direction. HYPSO-2 flies with body x against the flight direction in
-503 captures and along it in 164, so the two can be told apart. Median along-track
-error (indirect minus direct):
+503 captures and along it in 164, which looks like a way to tell them apart.
+Median along-track error (indirect minus direct), all captures:
 
 .. list-table::
    :header-rows: 1
@@ -349,16 +347,32 @@ error (indirect minus direct):
      - +2.4
      - +2.4
 
-The error keeps its sign along body x (difference -1.4 to 0.0 km, 95% bootstrap
-interval) and flips along the flight (4.8 to 6.3 km). A least-absolute-deviation
-fit of body-x error = slant range × tan(pitch) ± footprint speed × clock offset
-gives pitch +0.262 degree (95% interval +0.22 to +0.29) and clock offset
--0.045 s (-0.10 to 0.00), with the same pitch in 2025 (+0.26) and 2026 (+0.23).
-So the common error is a body-fixed tilt (the camera's, or an attitude bias of the
-same kind, which would tilt limb lines of sight the same way). After removing it,
-the per-capture offsets as times cluster near -0.1 s and near +2 s (about one
-capture in eight). HYPSO-1 cannot be split this way: 132 of its 142 captures fly
-with body x against the flight.
+Taken alone this points at a body-fixed tilt (+0.26 degree in a joint fit, with a
+clock offset near 0). It does not hold up, because the orientation follows the
+hemisphere: all 112 captures south of 20°S fly with body x along the flight, and
+all but one north of 45°N against it. The comparison is mostly north against
+south, and the error depends on latitude anyway. Where both orientations occur:
+
+.. list-table::
+   :header-rows: 1
+
+   * - latitude
+     - n along / against
+     - along body x, along / against (km)
+   * - 20°S to 20°N
+     - 26 / 21
+     - +1.3 / -4.5
+   * - 20°N to 45°N
+     - 25 / 325
+     - +0.2 / +2.8
+
+In the tropics the sign flips along body x, as a clock offset would make it. At
+the 17 sites captured in both orientations (129 captures), the per-site medians
+favour a tilt at 7 and a clock offset at 10, with no clear difference (the
+median of the body-x minus the flight-direction differences is -1.9 to +4.8 km,
+95% interval). So the flight direction does not separate the two either. HYPSO-1
+cannot be tried this way: 132 of its 142 captures fly with body x against the
+flight.
 
 HYPSO-1 gives no fixed pitch either: one pitch for all its captures (-0.25)
 brings the median from 7.1 to 6.0 km, but the best pitch per capture moves with
