@@ -75,7 +75,8 @@ Package Contents
 .. py:function:: load_geometry(package, key)
 
    Pointing geometry of a sensor from ``<key>_geometry.yaml`` next to its
-   profile module: ``boresight_roll_deg`` (float) and ``attitude_frame``
+   profile module: ``boresight_roll_deg`` and ``boresight_pitch_deg`` (floats; pitch optional,
+   default 0) and ``attitude_frame``
    ("gcrs" or "teme"), checked, as SensorProfile keyword arguments.
 
 

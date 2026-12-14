@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.sensors &#8212; hypso 26.12.3-2-g4d7a018a</title>
+    <title>hypso.sensors &#8212; hypso 26.12.4-2-g4f7c0508</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=94119065"></script>
+    <script src="../../_static/documentation_options.js?v=2909e076"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/sensors';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.3" />
+  <meta name="docsearch:version" content="26.12.4" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.3-2-g4d7a018a</p>
+    <p class="title logo__title">hypso 26.12.4-2-g4f7c0508</p>
   
 </a></div>
     
@@ -585,7 +585,11 @@
     <span class="n">boresight_roll_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
     <span class="c1">#: Frame the ADCS quaternion rotates the body axes into, "gcrs" or</span>
     <span class="c1">#: "teme" (hypso.geometry.ATTITUDE_FRAME). From &lt;sensor&gt;_geometry.yaml.</span>
-    <span class="n">attitude_frame</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"gcrs"</span></div>
+    <span class="n">attitude_frame</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"gcrs"</span>
+    <span class="c1">#: Boresight pitch for direct georeferencing: every line of sight turned</span>
+    <span class="c1">#: about body y, degrees; positive tilts it ahead along track</span>
+    <span class="c1">#: (hypso.geometry's ``boresight_pitch_deg``). From &lt;sensor&gt;_geometry.yaml.</span>
+    <span class="n">boresight_pitch_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span></div>
 
 
 
@@ -596,18 +600,21 @@
 <a class="viewcode-back" href="../../api/hypso/sensors/index.html#hypso.sensors.load_geometry">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_geometry</span><span class="p">(</span><span class="n">package</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Pointing geometry of a sensor from ``&lt;key&gt;_geometry.yaml`` next to its</span>
-<span class="sd">    profile module: ``boresight_roll_deg`` (float) and ``attitude_frame``</span>
+<span class="sd">    profile module: ``boresight_roll_deg`` and ``boresight_pitch_deg`` (floats; pitch optional,</span>
+<span class="sd">    default 0) and ``attitude_frame``</span>
 <span class="sd">    ("gcrs" or "teme"), checked, as SensorProfile keyword arguments."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">importlib.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">files</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
 
     <span class="n">cfg</span> <span class="o">=</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="n">files</span><span class="p">(</span><span class="n">package</span><span class="p">)</span><span class="o">.</span><span class="n">joinpath</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">_geometry.yaml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
-    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"boresight_roll_deg"</span><span class="p">,</span> <span class="s2">"attitude_frame"</span><span class="p">}</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"boresight_roll_deg"</span><span class="p">,</span> <span class="s2">"boresight_pitch_deg"</span><span class="p">,</span> <span class="s2">"attitude_frame"</span><span class="p">}</span>
     <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">_geometry.yaml: unknown keys </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"attitude_frame"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"gcrs"</span><span class="p">,</span> <span class="s2">"teme"</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">_geometry.yaml: attitude_frame must be gcrs or teme, got </span><span class="si">{</span><span class="n">cfg</span><span class="p">[</span><span class="s1">'attitude_frame'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"boresight_roll_deg"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"boresight_roll_deg"</span><span class="p">]),</span> <span class="s2">"attitude_frame"</span><span class="p">:</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"attitude_frame"</span><span class="p">]}</span></div>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"boresight_roll_deg"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"boresight_roll_deg"</span><span class="p">]),</span>
+            <span class="s2">"boresight_pitch_deg"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"boresight_pitch_deg"</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)),</span>
+            <span class="s2">"attitude_frame"</span><span class="p">:</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"attitude_frame"</span><span class="p">]}</span></div>
 
 
 

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.sensors &#8212; hypso 26.12.3-2-g4d7a018a</title>
+    <title>hypso.sensors &#8212; hypso 26.12.4-2-g4f7c0508</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=94119065"></script>
+    <script src="../../../_static/documentation_options.js?v=2909e076"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/sensors/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.rgb.registration" href="../rgb/registration/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.3" />
+  <meta name="docsearch:version" content="26.12.4" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.3-2-g4d7a018a</p>
+    <p class="title logo__title">hypso 26.12.4-2-g4f7c0508</p>
   
 </a></div>
     
@@ -681,7 +681,8 @@ imported.</p>
 <dt class="sig sig-object py" id="hypso.sensors.load_geometry">
 <span class="sig-prename descclassname"><span class="pre">hypso.sensors.</span></span><span class="sig-name descname"><span class="pre">load_geometry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">package</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/sensors.html#load_geometry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.sensors.load_geometry" title="Link to this definition">#</a></dt>
 <dd><p>Pointing geometry of a sensor from <code class="docutils literal notranslate"><span class="pre">&lt;key&gt;_geometry.yaml</span></code> next to its
-profile module: <code class="docutils literal notranslate"><span class="pre">boresight_roll_deg</span></code> (float) and <code class="docutils literal notranslate"><span class="pre">attitude_frame</span></code>
+profile module: <code class="docutils literal notranslate"><span class="pre">boresight_roll_deg</span></code> and <code class="docutils literal notranslate"><span class="pre">boresight_pitch_deg</span></code> (floats; pitch optional,
+default 0) and <code class="docutils literal notranslate"><span class="pre">attitude_frame</span></code>
 (“gcrs” or “teme”), checked, as SensorProfile keyword arguments.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Geometry &#8212; hypso 26.12.3-2-g4d7a018a</title>
+    <title>Geometry &#8212; hypso 26.12.4-2-g4f7c0508</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=94119065"></script>
+    <script src="_static/documentation_options.js?v=2909e076"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'geometry';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Footprints and maps" href="maps.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.3" />
+  <meta name="docsearch:version" content="26.12.4" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.3-2-g4d7a018a</p>
+    <p class="title logo__title">hypso 26.12.4-2-g4f7c0508</p>
   
 </a></div>
     
@@ -595,9 +595,13 @@ camera that is not aligned with body +z (<code class="docutils literal notransla
 turns the line of sight towards +y, west on a daytime pass). Each
 satellite’s value is <code class="docutils literal notranslate"><span class="pre">boresight_roll_deg</span></code> in its sensor profile: HYPSO-2
 -0.98, HYPSO-1 -0.58 (see <a class="reference internal" href="#boresight-roll">Boresight roll</a>). <code class="docutils literal notranslate"><span class="pre">BORESIGHT_OFFSET_DEG</span></code> (0) is
-only the default of the functions themselves. <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code>,
-<code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code> and <code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code> take <code class="docutils literal notranslate"><span class="pre">fov</span></code>,
-<code class="docutils literal notranslate"><span class="pre">boresight_offset_deg</span></code> and <code class="docutils literal notranslate"><span class="pre">attitude_frame</span></code> as keyword arguments, so a
+only the default of the functions themselves.</p></li>
+<li><p>The boresight pitch then turns every sample about body y, towards body +x
+(ahead, along track) for a positive angle (<code class="docutils literal notranslate"><span class="pre">boresight_pitch_deg</span></code>). It is 0
+for both satellites for now (see <a class="reference internal" href="#boresight-pitch">Boresight pitch</a>); <code class="docutils literal notranslate"><span class="pre">BORESIGHT_PITCH_DEG</span></code>
+(0) is the functions’ default. <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code>, <code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code> and
+<code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code> take <code class="docutils literal notranslate"><span class="pre">fov</span></code>, <code class="docutils literal notranslate"><span class="pre">boresight_offset_deg</span></code>,
+<code class="docutils literal notranslate"><span class="pre">boresight_pitch_deg</span></code> and <code class="docutils literal notranslate"><span class="pre">attitude_frame</span></code> as keyword arguments, so a
 value can be tried without changing the default.</p></li>
 </ul>
 <figure class="align-default" id="id2">
@@ -767,6 +771,115 @@ coastline.</span><a class="headerlink" href="#id6" title="Link to this image">#<
 </figcaption>
 </figure>
 </section>
+<section id="boresight-pitch">
+<h2>Boresight pitch<a class="headerlink" href="#boresight-pitch" title="Link to this heading">#</a></h2>
+<p>A pitch (rotation of every line of sight about body y, after the roll) is
+supported but set to 0 for both satellites. The along-track error below could
+be a camera tilted along track, but it is matched about as well by a time
+offset between the payload and ADCS clocks, and the two cannot be separated
+with the captures at hand. A check of the timing is under way.</p>
+<p>What the HYPSO-2 library captures with indirect (GCP) coordinates show:</p>
+<ul>
+<li><p>The pitch that best matches the median error is +0.25 degree. It comes out
+the same from a fit of each capture’s lines of sight to its indirect ground
+points (median +0.25, middle half -0.32 to +0.46), from the per-capture best
+of <code class="docutils literal notranslate"><span class="pre">docs/scripts/pitch_sweep.py</span></code> (one pitch from -1.2 to +0.8 degree in
+steps of 0.05 on 666 captures; median +0.25), and from the median
+along-track error over the slant range (+0.27). These use the same captures
+and the same reference, so their agreement shows only that the number does
+not depend on how it is computed, not that the cause is a pitch.</p></li>
+<li><p>A pitch moves the ground by slant range times tan(pitch); a time offset
+moves it by a fixed distance. Per fifth of the captures by slant range
+(<code class="docutils literal notranslate"><span class="pre">along_track_check.py</span></code>’s rows, along-track error under 30 km):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>slant range (km)</p></th>
+<th class="head"><p>median along-track error (km)</p></th>
+<th class="head"><p>as a pitch (deg)</p></th>
+<th class="head"><p>as a time offset (s)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>560 to 568</p></td>
+<td><p>2.35</p></td>
+<td><p>0.24</p></td>
+<td><p>0.34</p></td>
+</tr>
+<tr class="row-odd"><td><p>568 to 593</p></td>
+<td><p>2.82</p></td>
+<td><p>0.28</p></td>
+<td><p>0.40</p></td>
+</tr>
+<tr class="row-even"><td><p>593 to 620</p></td>
+<td><p>2.42</p></td>
+<td><p>0.23</p></td>
+<td><p>0.35</p></td>
+</tr>
+<tr class="row-odd"><td><p>620 to 669</p></td>
+<td><p>2.67</p></td>
+<td><p>0.24</p></td>
+<td><p>0.38</p></td>
+</tr>
+<tr class="row-even"><td><p>669 to 1253</p></td>
+<td><p>4.11</p></td>
+<td><p>0.34</p></td>
+<td><p>0.59</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The first four fifths cover only 20% in range and the error is flat over
+them, as either cause gives. Only the most off-nadir fifth is larger. A
+straight line through all captures has slope 0.47 degree (Theil-Sen, 95%
+interval 0.08 to 0.90) and an intercept of -1.9 km, so the data do not
+support a pure pitch either.</p>
+</li>
+<li><p>What +0.25 would do (distance from direct to indirect, 666 captures):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>pitch (deg)</p></th>
+<th class="head"><p>median (km)</p></th>
+<th class="head"><p>90th percentile (km)</p></th>
+<th class="head"><p>captures closer</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0</p></td>
+<td><p>4.9</p></td>
+<td><p>11.9</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>+0.25</p></td>
+<td><p>4.2</p></td>
+<td><p>14.0</p></td>
+<td><p>61%</p></td>
+</tr>
+<tr class="row-even"><td><p>+0.35 (lowest median)</p></td>
+<td><p>4.1</p></td>
+<td><p>14.7</p></td>
+<td><p>58%</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The worst tenth gets worse: their along-track error at pitch 0 already
+points the other way (median -11.5 km), and 85% of the captures the pitch
+makes worse are of that sign. That part is the per-capture offset of
+<a class="reference internal" href="#along-track-error-open">Along-track error (open)</a>, which no fixed angle removes.</p>
+</li>
+</ul>
+<p>Near nadir a pitch of +0.25 and a time offset of about +0.37 s move the ground
+by the same amount, so either would bring the same gain there. They differ off
+nadir and, more, in limb views: a pitch tilts the limb lines of sight and moves
+their tangent points along track, a time offset does not. Setting a pitch that
+is really a clock error would put that tilt into <code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code>. Once the
+timing is known, the pitch is fitted again on the corrected data and, if it is
+not 0, set as <code class="docutils literal notranslate"><span class="pre">boresight_pitch_deg</span></code> in the sensor’s <code class="docutils literal notranslate"><span class="pre">_geometry.yaml</span></code>.</p>
+<p>HYPSO-1 gives no fixed pitch either: one pitch for all its captures (-0.25)
+brings the median from 7.1 to 6.0 km, but the best pitch per capture moves with
+the date (median -0.15 in 2023 and 2024, -1.2 in 2025, -0.95 in 2026), like the
+HYPSO-1 time offset below.</p>
+</section>
 <section id="ground-surface">
 <h2>Ground surface<a class="headerlink" href="#ground-surface" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code> intersects the lines of sight with the EGM2008 geoid
@@ -849,6 +962,9 @@ between the ADCS and payload clocks. There is no one-second structure. HYPSO-1
 captures hold a pitch of about -10 degrees, and with a fixed attitude a time
 offset and a pitch bias move the ground the same way, so this data cannot tell
 them apart; the drift over months and the steady 4 Hz attitude favour the clock.</p>
+<p>On top of the per-capture offset there is a common one (median about
++2.5 km, +0.37 s), which a pitch of +0.25 degree would also match; see
+<a class="reference internal" href="#boresight-pitch">Boresight pitch</a> for why it is not set.</p>
 <p>Until then, use indirect (GCP) coordinates for anything at pixel level.</p>
 </section>
 <section id="helpers">
@@ -891,6 +1007,20 @@ verbatim (GCRS, <code class="docutils literal notranslate"><span class="pre">bor
 (TEME and roll 0, and the production settings). On 8 captures (6 HYPSO-2,
 2 HYPSO-1) all 16 comparisons agree to under 1 mm
 (the script writes the per-capture table).</p></li>
+</ul>
+</section>
+<section id="changes-in-26-12-branch-boresight-pitch">
+<h2>Changes in 26.12 (branch boresight-pitch)<a class="headerlink" href="#changes-in-26-12-branch-boresight-pitch" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code>, <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code> and <code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code> take
+<code class="docutils literal notranslate"><span class="pre">boresight_pitch_deg</span></code> (default <code class="docutils literal notranslate"><span class="pre">BORESIGHT_PITCH_DEG</span></code>, 0): a rotation of
+every line of sight about body y after the roll. Pitch 0 is bit-identical to
+before.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SensorProfile.boresight_pitch_deg</span></code>, from the optional
+<code class="docutils literal notranslate"><span class="pre">boresight_pitch_deg</span></code> in <code class="docutils literal notranslate"><span class="pre">&lt;sensor&gt;_geometry.yaml</span></code>, 0 for both
+satellites until the timing is checked. <code class="docutils literal notranslate"><span class="pre">georeference_l1b</span></code> passes it on and records it in
+<code class="docutils literal notranslate"><span class="pre">metadata/processing/georeference</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">docs/scripts/pitch_sweep.py</span></code>.</p></li>
 </ul>
 </section>
 <section id="changes-in-26-12-branch-geoid-egm2008">
@@ -976,10 +1106,12 @@ comparisons (<code class="docutils literal notranslate"><span class="pre">tests/
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limb-views">Limb views</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attitude-frame">Attitude frame</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boresight-roll">Boresight roll</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boresight-pitch">Boresight pitch</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ground-surface">Ground surface</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#along-track-error-open">Along-track error (open)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#helpers">Helpers</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-attitude-frame-boresight">Changes in 26.12 (branch attitude-frame-boresight)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-boresight-pitch">Changes in 26.12 (branch boresight-pitch)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-geoid-egm2008">Changes in 26.12 (branch geoid-egm2008)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-limb-geometry">Changes in 26.12 (branch limb-geometry)</a></li>
 </ul>
