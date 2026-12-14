@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.georeference &#8212; hypso 26.12.4-2-g4f7c0508</title>
+    <title>hypso.processing.georeference &#8212; hypso 26.12.4-4-ge93f5796</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=2909e076"></script>
+    <script src="../../../_static/documentation_options.js?v=bebd55bf"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/georeference';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.4-2-g4f7c0508</p>
+    <p class="title logo__title">hypso 26.12.4-4-ge93f5796</p>
   
 </a></div>
     
@@ -540,6 +540,14 @@
 <span class="sd">frame the ADCS quaternion is relative to; the ground surface is the EGM2008 geoid. All go into the product's</span>
 <span class="sd">provenance (``metadata/processing/georeference``: ``boresight_roll_deg``, ``boresight_pitch_deg``,</span>
 <span class="sd">``attitude_frame``, ``ground_surface`` and, for the geoid, ``geoid_model``).</span>
+
+<span class="sd">Direct coordinates are checked against the capture's target (the ``target_latitude`` and</span>
+<span class="sd">``target_longitude`` attributes): a capture is pointed at its target, so the target lies in or</span>
+<span class="sd">next to the swath. If the direct swath misses it by more than ``DIRECT_TARGET_MAX_KM``, the</span>
+<span class="sd">frame times are probably wrong by tens of seconds or more (seen as 8 s to 6 minutes in library</span>
+<span class="sd">captures); the coordinates are still written, with a warning, and the provenance records</span>
+<span class="sd">``direct_target_distance_km`` and ``direct_target_check`` (``passed``/``failed``). Errors of a</span>
+<span class="sd">few seconds keep the target inside the swath and pass.</span>
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -555,6 +563,13 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.capture</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaptureParams</span><span class="p">,</span> <span class="n">capture_params</span>
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="c1">#: Largest distance (km) from the capture's target to the nearest direct pixel before the</span>
+<span class="c1">#: direct coordinates are flagged. On 190 library captures the target lies a median 1.4 km</span>
+<span class="c1">#: (at most 55 km) from the indirect (GCP) swath; captures whose frame times are minutes off</span>
+<span class="c1">#: put it 770 to 940 km from the direct one.</span>
+<span class="n">DIRECT_TARGET_MAX_KM</span> <span class="o">=</span> <span class="mf">100.0</span>
+<span class="n">_EARTH_RADIUS_KM</span> <span class="o">=</span> <span class="mf">6371.0</span>
 
 <span class="n">_ANGLES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"sensor_zenith"</span><span class="p">,</span> <span class="s2">"sensor_azimuth"</span><span class="p">,</span> <span class="s2">"solar_zenith"</span><span class="p">,</span> <span class="s2">"solar_azimuth"</span><span class="p">,</span> <span class="s2">"relative_azimuth"</span><span class="p">)</span>
 
@@ -595,6 +610,24 @@
     <span class="n">relative</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">relative</span> <span class="o">&gt;</span> <span class="mi">180</span><span class="p">,</span> <span class="mi">360</span> <span class="o">-</span> <span class="n">relative</span><span class="p">,</span> <span class="n">relative</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">{</span><span class="s2">"sensor_zenith"</span><span class="p">:</span> <span class="n">sat_zenith</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">shape</span><span class="p">),</span> <span class="s2">"sensor_azimuth"</span><span class="p">:</span> <span class="n">sensor_azimuth</span><span class="p">,</span>
             <span class="s2">"solar_zenith"</span><span class="p">:</span> <span class="n">solar_zenith</span><span class="p">,</span> <span class="s2">"solar_azimuth"</span><span class="p">:</span> <span class="n">solar_azimuth</span><span class="p">,</span> <span class="s2">"relative_azimuth"</span><span class="p">:</span> <span class="n">relative</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_target_distance_km</span><span class="p">(</span><span class="n">attrs</span><span class="p">,</span> <span class="n">latitudes</span><span class="p">,</span> <span class="n">longitudes</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">8</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Great-circle distance (km) from the capture's target to the nearest pixel, on every</span>
+<span class="sd">    ``step``-th line and sample; None if the capture has no (finite) target."""</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">target_lat</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"target_latitude"</span><span class="p">])</span>
+        <span class="n">target_lon</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"target_longitude"</span><span class="p">])</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">target_lat</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">target_lon</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">lat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">latitudes</span><span class="p">)[::</span><span class="n">step</span><span class="p">,</span> <span class="p">::</span><span class="n">step</span><span class="p">])</span>
+    <span class="n">lon</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">longitudes</span><span class="p">)[::</span><span class="n">step</span><span class="p">,</span> <span class="p">::</span><span class="n">step</span><span class="p">])</span>
+    <span class="n">tlat</span><span class="p">,</span> <span class="n">tlon</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">target_lat</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">target_lon</span><span class="p">)</span>
+    <span class="n">h</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">((</span><span class="n">lat</span> <span class="o">-</span> <span class="n">tlat</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">lat</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">tlat</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">((</span><span class="n">lon</span> <span class="o">-</span> <span class="n">tlon</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">_EARTH_RADIUS_KM</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arcsin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmin</span><span class="p">(</span><span class="n">d</span><span class="p">))</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_read_coordinates</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">shape</span><span class="p">):</span>
@@ -682,6 +715,11 @@
                            <span class="s2">"no direct georeferencing for this capture."</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span> <span class="o">=</span> <span class="n">lat</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">shape</span><span class="p">),</span> <span class="n">lon</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
+            <span class="n">target_km</span> <span class="o">=</span> <span class="n">_target_distance_km</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">target_km</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">target_km</span> <span class="o">&gt;</span> <span class="n">DIRECT_TARGET_MAX_KM</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Direct georeferencing puts the capture's target </span><span class="si">%.0f</span><span class="s2"> km from the swath "</span>
+                               <span class="s2">"(limit </span><span class="si">%.0f</span><span class="s2"> km): the frame times are probably wrong; do not trust the "</span>
+                               <span class="s2">"direct coordinates of this capture."</span><span class="p">,</span> <span class="n">target_km</span><span class="p">,</span> <span class="n">DIRECT_TARGET_MAX_KM</span><span class="p">)</span>
             <span class="n">angles</span> <span class="o">=</span> <span class="n">_angles</span><span class="p">(</span><span class="n">framepose</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
             <span class="n">out</span><span class="p">[</span><span class="s2">"latitude_direct"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">SPATIAL_DIMS</span><span class="p">,</span> <span class="n">lat</span><span class="p">)</span>
             <span class="n">out</span><span class="p">[</span><span class="s2">"longitude_direct"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">SPATIAL_DIMS</span><span class="p">,</span> <span class="n">lon</span><span class="p">)</span>
@@ -707,6 +745,9 @@
         <span class="n">parameters</span><span class="p">[</span><span class="s2">"ground_surface"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ground_surface</span>
         <span class="k">if</span> <span class="n">ground_surface</span> <span class="o">==</span> <span class="s2">"geoid"</span><span class="p">:</span>
             <span class="n">parameters</span><span class="p">[</span><span class="s2">"geoid_model"</span><span class="p">]</span> <span class="o">=</span> <span class="n">GEOID_MODEL</span>
+        <span class="k">if</span> <span class="n">target_km</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">parameters</span><span class="p">[</span><span class="s2">"direct_target_distance_km"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">target_km</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">parameters</span><span class="p">[</span><span class="s2">"direct_target_check"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"passed"</span> <span class="k">if</span> <span class="n">target_km</span> <span class="o">&lt;=</span> <span class="n">DIRECT_TARGET_MAX_KM</span> <span class="k">else</span> <span class="s2">"failed"</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">sources</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
             <span class="n">parameters</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_file"</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>

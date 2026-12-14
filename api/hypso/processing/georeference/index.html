@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing.georeference &#8212; hypso 26.12.4-2-g4f7c0508</title>
+    <title>hypso.processing.georeference &#8212; hypso 26.12.4-4-ge93f5796</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=2909e076"></script>
+    <script src="../../../../_static/documentation_options.js?v=bebd55bf"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/georeference/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.4-2-g4f7c0508</p>
+    <p class="title logo__title">hypso 26.12.4-4-ge93f5796</p>
   
 </a></div>
     
@@ -615,6 +615,13 @@ profile (<code class="docutils literal notranslate"><span class="pre">hypso/sens
 frame the ADCS quaternion is relative to; the ground surface is the EGM2008 geoid. All go into the product’s
 provenance (<code class="docutils literal notranslate"><span class="pre">metadata/processing/georeference</span></code>: <code class="docutils literal notranslate"><span class="pre">boresight_roll_deg</span></code>, <code class="docutils literal notranslate"><span class="pre">boresight_pitch_deg</span></code>,
 <code class="docutils literal notranslate"><span class="pre">attitude_frame</span></code>, <code class="docutils literal notranslate"><span class="pre">ground_surface</span></code> and, for the geoid, <code class="docutils literal notranslate"><span class="pre">geoid_model</span></code>).</p>
+<p>Direct coordinates are checked against the capture’s target (the <code class="docutils literal notranslate"><span class="pre">target_latitude</span></code> and
+<code class="docutils literal notranslate"><span class="pre">target_longitude</span></code> attributes): a capture is pointed at its target, so the target lies in or
+next to the swath. If the direct swath misses it by more than <code class="docutils literal notranslate"><span class="pre">DIRECT_TARGET_MAX_KM</span></code>, the
+frame times are probably wrong by tens of seconds or more (seen as 8 s to 6 minutes in library
+captures); the coordinates are still written, with a warning, and the provenance records
+<code class="docutils literal notranslate"><span class="pre">direct_target_distance_km</span></code> and <code class="docutils literal notranslate"><span class="pre">direct_target_check</span></code> (<code class="docutils literal notranslate"><span class="pre">passed</span></code>/<code class="docutils literal notranslate"><span class="pre">failed</span></code>). Errors of a
+few seconds keep the target inside the swath and pass.</p>
 <section id="functions">
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table autosummary">

@@ -25,6 +25,14 @@ hypso.processing.georeference
    provenance (``metadata/processing/georeference``: ``boresight_roll_deg``, ``boresight_pitch_deg``,
    ``attitude_frame``, ``ground_surface`` and, for the geoid, ``geoid_model``).
 
+   Direct coordinates are checked against the capture's target (the ``target_latitude`` and
+   ``target_longitude`` attributes): a capture is pointed at its target, so the target lies in or
+   next to the swath. If the direct swath misses it by more than ``DIRECT_TARGET_MAX_KM``, the
+   frame times are probably wrong by tens of seconds or more (seen as 8 s to 6 minutes in library
+   captures); the coordinates are still written, with a warning, and the provenance records
+   ``direct_target_distance_km`` and ``direct_target_check`` (``passed``/``failed``). Errors of a
+   few seconds keep the target inside the swath and pass.
+
 
 
 Functions

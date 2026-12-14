@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Geometry &#8212; hypso 26.12.4-2-g4f7c0508</title>
+    <title>Geometry &#8212; hypso 26.12.4-4-ge93f5796</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=2909e076"></script>
+    <script src="_static/documentation_options.js?v=bebd55bf"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'geometry';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.4-2-g4f7c0508</p>
+    <p class="title logo__title">hypso 26.12.4-4-ge93f5796</p>
   
 </a></div>
     
@@ -774,10 +774,12 @@ coastline.</span><a class="headerlink" href="#id6" title="Link to this image">#<
 <section id="boresight-pitch">
 <h2>Boresight pitch<a class="headerlink" href="#boresight-pitch" title="Link to this heading">#</a></h2>
 <p>A pitch (rotation of every line of sight about body y, after the roll) is
-supported but set to 0 for both satellites. The along-track error below could
-be a camera tilted along track, but it is matched about as well by a time
-offset between the payload and ADCS clocks, and the two cannot be separated
-with the captures at hand. A check of the timing is under way.</p>
+supported but set to 0 for both satellites until a check of the payload timing
+is done. The slant range alone cannot tell a tilt from a clock offset (below),
+but the flight direction can: for HYPSO-2 the common part of the along-track
+error is a tilt fixed to the body, about +0.26 degree, with no common clock
+offset (<a class="reference internal" href="#tilt-or-clock-the-flight-direction">Tilt or clock: the flight direction</a>). The scatter from capture to
+capture stays a timing question.</p>
 <p>What the HYPSO-2 library captures with indirect (GCP) coordinates show:</p>
 <ul>
 <li><p>The pitch that best matches the median error is +0.25 degree. It comes out
@@ -875,10 +877,49 @@ their tangent points along track, a time offset does not. Setting a pitch that
 is really a clock error would put that tilt into <code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code>. Once the
 timing is known, the pitch is fitted again on the corrected data and, if it is
 not 0, set as <code class="docutils literal notranslate"><span class="pre">boresight_pitch_deg</span></code> in the sensor’s <code class="docutils literal notranslate"><span class="pre">_geometry.yaml</span></code>.</p>
+<section id="tilt-or-clock-the-flight-direction">
+<h3>Tilt or clock: the flight direction<a class="headerlink" href="#tilt-or-clock-the-flight-direction" title="Link to this heading">#</a></h3>
+<p>A tilt about body y moves the ground along body x; a clock offset moves it along
+the flight direction. HYPSO-2 flies with body x against the flight direction in
+503 captures and along it in 164, so the two can be told apart. Median along-track
+error (indirect minus direct):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>captures</p></th>
+<th class="head"><p>n</p></th>
+<th class="head"><p>along body x (km)</p></th>
+<th class="head"><p>along the flight (km)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>body x against the flight</p></td>
+<td><p>503</p></td>
+<td><p>+3.2</p></td>
+<td><p>-3.2</p></td>
+</tr>
+<tr class="row-odd"><td><p>body x along the flight</p></td>
+<td><p>164</p></td>
+<td><p>+2.4</p></td>
+<td><p>+2.4</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The error keeps its sign along body x (difference -1.4 to 0.0 km, 95% bootstrap
+interval) and flips along the flight (4.8 to 6.3 km). A least-absolute-deviation
+fit of body-x error = slant range × tan(pitch) ± footprint speed × clock offset
+gives pitch +0.262 degree (95% interval +0.22 to +0.29) and clock offset
+-0.045 s (-0.10 to 0.00), with the same pitch in 2025 (+0.26) and 2026 (+0.23).
+So the common error is a body-fixed tilt (the camera’s, or an attitude bias of the
+same kind, which would tilt limb lines of sight the same way). After removing it,
+the per-capture offsets as times cluster near -0.1 s and near +2 s (about one
+capture in eight). HYPSO-1 cannot be split this way: 132 of its 142 captures fly
+with body x against the flight.</p>
 <p>HYPSO-1 gives no fixed pitch either: one pitch for all its captures (-0.25)
 brings the median from 7.1 to 6.0 km, but the best pitch per capture moves with
 the date (median -0.15 in 2023 and 2024, -1.2 in 2025, -0.95 in 2026), like the
 HYPSO-1 time offset below.</p>
+</section>
 </section>
 <section id="ground-surface">
 <h2>Ground surface<a class="headerlink" href="#ground-surface" title="Link to this heading">#</a></h2>
@@ -909,6 +950,11 @@ geodetic height <code class="docutils literal notranslate"><span class="pre">N</
 <li><p><code class="docutils literal notranslate"><span class="pre">georeference_l1b</span></code> writes <code class="docutils literal notranslate"><span class="pre">ground_surface</span></code> and <code class="docutils literal notranslate"><span class="pre">geoid_model</span></code> into
 <code class="docutils literal notranslate"><span class="pre">metadata/processing/georeference</span></code>. If the grid cannot be read, it logs a
 warning, uses the ellipsoid and records <code class="docutils literal notranslate"><span class="pre">ground_surface</span> <span class="pre">=</span> <span class="pre">&quot;ellipsoid&quot;</span></code>.</p></li>
+<li><p>Processes running side by side share PROJ’s cache file. A lookup that finds
+it locked by another process is retried up to <code class="docutils literal notranslate"><span class="pre">GEOID_LOCK_RETRIES</span></code> (6) times
+with a growing wait (under 10 s in all) before it counts as unavailable. Without
+the retry, 3 of 200 captures in a 6-worker batch fell back to the ellipsoid.
+Installing the grid (<code class="docutils literal notranslate"><span class="pre">projsync</span></code>) avoids the cache altogether.</p></li>
 </ul>
 <p>The effect is small next to the along-track error below. A pixel moves by about
 <code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">*</span> <span class="pre">tan(view</span> <span class="pre">zenith)</span></code>. On 40 library captures (30 HYPSO-2, 10 HYPSO-1, <code class="docutils literal notranslate"><span class="pre">N</span></code> of
@@ -965,7 +1011,29 @@ them apart; the drift over months and the steady 4 Hz attitude favour the clock.
 <p>On top of the per-capture offset there is a common one (median about
 +2.5 km, +0.37 s), which a pitch of +0.25 degree would also match; see
 <a class="reference internal" href="#boresight-pitch">Boresight pitch</a> for why it is not set.</p>
+<p>Some captures are off by far more: 8 s (two HYPSO-2 captures on 2025-09-04) up
+to 6 minutes (HYPSO-1, March and April 2024), almost all along track, with a
+steady attitude and no gaps in the telemetry. These are frame times that are
+wrong by that much, not broken attitude. <code class="docutils literal notranslate"><span class="pre">georeference_l1b</span></code> flags the worst of
+them (<a class="reference internal" href="#checks-on-direct-coordinates">Checks on direct coordinates</a>).</p>
 <p>Until then, use indirect (GCP) coordinates for anything at pixel level.</p>
+</section>
+<section id="checks-on-direct-coordinates">
+<h2>Checks on direct coordinates<a class="headerlink" href="#checks-on-direct-coordinates" title="Link to this heading">#</a></h2>
+<p>A capture is pointed at its target, so the target lies in or next to the swath.
+<code class="docutils literal notranslate"><span class="pre">georeference_l1b</span></code> measures the distance from the capture’s target
+(<code class="docutils literal notranslate"><span class="pre">target_latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">target_longitude</span></code> in the product’s attributes) to the
+nearest direct pixel. Above <code class="docutils literal notranslate"><span class="pre">DIRECT_TARGET_MAX_KM</span></code> (100 km) it logs a warning;
+the coordinates are still written. The provenance
+(<code class="docutils literal notranslate"><span class="pre">metadata/processing/georeference</span></code>) records <code class="docutils literal notranslate"><span class="pre">direct_target_distance_km</span></code> and
+<code class="docutils literal notranslate"><span class="pre">direct_target_check</span></code> (<code class="docutils literal notranslate"><span class="pre">passed</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>); a capture without a target
+gets neither.</p>
+<p>On 190 library captures the target is a median 1.4 km from the indirect (GCP)
+swath, 3.3 km at the 95th percentile, and at most 55 km (a target just outside its
+swath). The two captures whose frame times are minutes off put it 770 and 940 km
+from the direct swath. Frame-time errors of a few seconds move the swath tens of
+km along track, and the long swath still covers the target, so they pass: the check
+catches gross errors only.</p>
 </section>
 <section id="helpers">
 <h2>Helpers<a class="headerlink" href="#helpers" title="Link to this heading">#</a></h2>
@@ -1007,6 +1075,16 @@ verbatim (GCRS, <code class="docutils literal notranslate"><span class="pre">bor
 (TEME and roll 0, and the production settings). On 8 captures (6 HYPSO-2,
 2 HYPSO-1) all 16 comparisons agree to under 1 mm
 (the script writes the per-capture table).</p></li>
+</ul>
+</section>
+<section id="changes-in-26-12-branch-direct-target-check">
+<h2>Changes in 26.12 (branch direct-target-check)<a class="headerlink" href="#changes-in-26-12-branch-direct-target-check" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">georeference_l1b</span></code> checks direct coordinates against the capture’s target
+(<code class="docutils literal notranslate"><span class="pre">DIRECT_TARGET_MAX_KM</span></code>, provenance <code class="docutils literal notranslate"><span class="pre">direct_target_distance_km</span></code> and
+<code class="docutils literal notranslate"><span class="pre">direct_target_check</span></code>; see <a class="reference internal" href="#checks-on-direct-coordinates">Checks on direct coordinates</a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">geoid_height</span></code> retries while another process holds PROJ’s cache lock
+(<code class="docutils literal notranslate"><span class="pre">GEOID_LOCK_RETRIES</span></code>).</p></li>
 </ul>
 </section>
 <section id="changes-in-26-12-branch-boresight-pitch">
@@ -1106,11 +1184,16 @@ comparisons (<code class="docutils literal notranslate"><span class="pre">tests/
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limb-views">Limb views</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attitude-frame">Attitude frame</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boresight-roll">Boresight roll</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boresight-pitch">Boresight pitch</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boresight-pitch">Boresight pitch</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tilt-or-clock-the-flight-direction">Tilt or clock: the flight direction</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ground-surface">Ground surface</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#along-track-error-open">Along-track error (open)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checks-on-direct-coordinates">Checks on direct coordinates</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#helpers">Helpers</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-attitude-frame-boresight">Changes in 26.12 (branch attitude-frame-boresight)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-direct-target-check">Changes in 26.12 (branch direct-target-check)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-boresight-pitch">Changes in 26.12 (branch boresight-pitch)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-geoid-egm2008">Changes in 26.12 (branch geoid-egm2008)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-limb-geometry">Changes in 26.12 (branch limb-geometry)</a></li>
