@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Geometry &#8212; hypso 26.12.2-2-g327fbdbc</title>
+    <title>Geometry &#8212; hypso 26.12.2-4-gdce25f57</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=0b231687"></script>
+    <script src="_static/documentation_options.js?v=34b81f53"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'geometry';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.2-2-g327fbdbc</p>
+    <p class="title logo__title">hypso 26.12.2-4-gdce25f57</p>
   
 </a></div>
     
@@ -553,7 +553,8 @@ quaternion (GCRS)
           (fov, boresight_offset_deg)
            /                     \
 direct_georeference          limb_geometry
-ray meets the ellipsoid       lowest geodetic point of the ray
+ray meets the geoid           lowest geodetic point of the ray
+  (ground_surface)
 -&gt; latitude, longitude        -&gt; tangent latitude, longitude, altitude, range
 (5 samples per frame,         (any samples)
  the rest interpolated)
@@ -741,6 +742,48 @@ coastline.</span><a class="headerlink" href="#id5" title="Link to this image">#<
 </figcaption>
 </figure>
 </section>
+<section id="ground-surface">
+<h2>Ground surface<a class="headerlink" href="#ground-surface" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code> intersects the lines of sight with the EGM2008 geoid
+(<code class="docutils literal notranslate"><span class="pre">ground_surface=&quot;geoid&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">GROUND_SURFACE</span></code>); before 26.12 it used the WGS84
+ellipsoid at height 0 (<code class="docutils literal notranslate"><span class="pre">ground_surface=&quot;ellipsoid&quot;</span></code>).</p>
+<p>EGM2008, NGA’s Earth Gravitational Model 2008, is a model of the Earth’s gravity
+field (spherical harmonics to degree 2190). The geoid is the surface of constant
+gravity potential in that field that mean sea level follows. NGA publishes it as
+a grid of geoid heights <code class="docutils literal notranslate"><span class="pre">N</span></code> above the WGS84 ellipsoid, from -107 m (south of
+India) to +86 m (New Guinea). The sea surface lies on the geoid to within 1 to 2 m
+(currents, tides), so for water targets the geoid is the ground. Land heights in
+DEMs such as Copernicus GLO-30/90 are given above the same geoid.</p>
+<p>How it is done (<code class="docutils literal notranslate"><span class="pre">hypso/geometry/geoid.py</span></code>):</p>
+<ul class="simple">
+<li><p>The grid is PROJ’s <code class="docutils literal notranslate"><span class="pre">us_nga_egm08_25.tif</span></code> (2.5 arc-minutes). PROJ downloads
+only the tiles a capture needs from cdn.proj.org and caches them
+(<code class="docutils literal notranslate"><span class="pre">~/.local/share/proj/cache.db</span></code>). It reads the whole file instead if it is
+installed (<code class="docutils literal notranslate"><span class="pre">projsync</span> <span class="pre">--file</span> <span class="pre">us_nga_egm08_25.tif</span></code>), which is how to run
+offline. The lookup is an explicit <code class="docutils literal notranslate"><span class="pre">vgridshift</span></code> pipeline because the plain
+CRS-to-CRS transformer (EPSG:4979 to EPSG:4326+3855) silently returns
+<code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">=</span> <span class="pre">0</span></code> when the grid is missing. The pipeline raises <code class="docutils literal notranslate"><span class="pre">GeoidUnavailable</span></code>
+instead.</p></li>
+<li><p>Each ray first meets the ellipsoid. <code class="docutils literal notranslate"><span class="pre">N</span></code> is looked up there, and the ray meets
+the ellipsoid with both semi-axes <code class="docutils literal notranslate"><span class="pre">N</span></code> longer, twice more
+(<code class="docutils literal notranslate"><span class="pre">GEOID_ITERATIONS</span></code>). That raised ellipsoid is the surface of constant
+geodetic height <code class="docutils literal notranslate"><span class="pre">N</span></code> to within 0.15 mm (<code class="docutils literal notranslate"><span class="pre">tests/test_geoid.py</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">georeference_l1b</span></code> writes <code class="docutils literal notranslate"><span class="pre">ground_surface</span></code> and <code class="docutils literal notranslate"><span class="pre">geoid_model</span></code> into
+<code class="docutils literal notranslate"><span class="pre">metadata/processing/georeference</span></code>. If the grid cannot be read, it logs a
+warning, uses the ellipsoid and records <code class="docutils literal notranslate"><span class="pre">ground_surface</span> <span class="pre">=</span> <span class="pre">&quot;ellipsoid&quot;</span></code>.</p></li>
+</ul>
+<p>The effect is small next to the along-track error below. A pixel moves by about
+<code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">*</span> <span class="pre">tan(view</span> <span class="pre">zenith)</span></code>. On 40 library captures (30 HYPSO-2, 10 HYPSO-1, <code class="docutils literal notranslate"><span class="pre">N</span></code> of
+-39 to +56 m) the median shift per capture is 10 m and the largest 106 m. The
+distance to indirect coordinates does not change measurably (median -0.1 m), and
+the run time goes up by about 0.3 s per capture. It is done because it is the
+right surface, and because a DEM, once the along-track error is solved, adds
+terrain on top of this geoid.</p>
+<p>Not done: terrain (a DEM). A DEM would also need every pixel intersected, not
+five per frame, because terrain breaks the smooth ground curve that the cubic
+interpolation relies on. The sun and sensor angles (<code class="docutils literal notranslate"><span class="pre">compute_local_angles</span></code>)
+are still computed at height 0; <code class="docutils literal notranslate"><span class="pre">N</span></code> changes them by under 0.01 degree.</p>
+</section>
 <section id="along-track-error-open">
 <h2>Along-track error (open)<a class="headerlink" href="#along-track-error-open" title="Link to this heading">#</a></h2>
 <p>With the attitude in GCRS and the roll applied, direct georeferencing is right
@@ -825,6 +868,23 @@ verbatim (GCRS, <code class="docutils literal notranslate"><span class="pre">bor
 (the script writes the per-capture table).</p></li>
 </ul>
 </section>
+<section id="changes-in-26-12-branch-geoid-egm2008">
+<h2>Changes in 26.12 (branch geoid-egm2008)<a class="headerlink" href="#changes-in-26-12-branch-geoid-egm2008" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">direct_georeference(ground_surface=...)</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;geoid&quot;</span></code> (default, EGM2008) or
+<code class="docutils literal notranslate"><span class="pre">&quot;ellipsoid&quot;</span></code> (before 26.12). <code class="docutils literal notranslate"><span class="pre">GROUND_SURFACE</span></code>, <code class="docutils literal notranslate"><span class="pre">GROUND_SURFACES</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">hypso.geometry.geoid</span></code>: <code class="docutils literal notranslate"><span class="pre">geoid_height(lat,</span> <span class="pre">lon)</span></code>, <code class="docutils literal notranslate"><span class="pre">GeoidUnavailable</span></code>,
+<code class="docutils literal notranslate"><span class="pre">GEOID_MODEL</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">utils.ellipsoid_line_intersection(point,</span> <span class="pre">direction,</span> <span class="pre">height=0.0)</span></code>: <code class="docutils literal notranslate"><span class="pre">0</span></code>
+gives exactly the old result.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">georeference_l1b</span></code> records <code class="docutils literal notranslate"><span class="pre">ground_surface</span></code> and <code class="docutils literal notranslate"><span class="pre">geoid_model</span></code>, and falls
+back to the ellipsoid with a warning when the grid cannot be read.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">latitude_direct</span></code> and <code class="docutils literal notranslate"><span class="pre">longitude_direct</span></code> move by tens of metres. The legacy
+comparisons (<code class="docutils literal notranslate"><span class="pre">tests/test_attitude_frame.py</span></code>,
+<code class="docutils literal notranslate"><span class="pre">docs/scripts/compare_with_reference_code.py</span></code>) run the current code with
+<code class="docutils literal notranslate"><span class="pre">ground_surface=&quot;ellipsoid&quot;</span></code>, because the legacy code has no geoid.</p></li>
+</ul>
+</section>
 <section id="changes-in-26-12-branch-limb-geometry">
 <h2>Changes in 26.12 (branch limb-geometry)<a class="headerlink" href="#changes-in-26-12-branch-limb-geometry" title="Link to this heading">#</a></h2>
 <ul class="simple">
@@ -891,9 +951,11 @@ verbatim (GCRS, <code class="docutils literal notranslate"><span class="pre">bor
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limb-views">Limb views</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attitude-frame">Attitude frame</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boresight-roll">Boresight roll</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ground-surface">Ground surface</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#along-track-error-open">Along-track error (open)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#helpers">Helpers</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-attitude-frame-boresight">Changes in 26.12 (branch attitude-frame-boresight)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-geoid-egm2008">Changes in 26.12 (branch geoid-egm2008)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-limb-geometry">Changes in 26.12 (branch limb-geometry)</a></li>
 </ul>
   </nav></div>

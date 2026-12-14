@@ -21,9 +21,9 @@ hypso.processing.georeference
 
    Direct georeferencing uses the satellite's pointing geometry from its sensor
    profile (``hypso/sensors/<sensor>_geometry.yaml``): the boresight roll and the
-   frame the ADCS quaternion is relative to. Both go into the product's
+   frame the ADCS quaternion is relative to; the ground surface is the EGM2008 geoid. All go into the product's
    provenance (``metadata/processing/georeference``: ``boresight_roll_deg``,
-   ``attitude_frame``).
+   ``attitude_frame``, ``ground_surface`` and, for the geoid, ``geoid_model``).
 
 
 

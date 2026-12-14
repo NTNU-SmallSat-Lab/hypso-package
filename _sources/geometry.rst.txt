@@ -25,7 +25,8 @@ From telemetry to lines of sight
              (fov, boresight_offset_deg)
               /                     \
    direct_georeference          limb_geometry
-   ray meets the ellipsoid       lowest geodetic point of the ray
+   ray meets the geoid           lowest geodetic point of the ray
+     (ground_surface)
    -> latitude, longitude        -> tangent latitude, longitude, altitude, range
    (5 samples per frame,         (any samples)
     the rest interpolated)
@@ -203,6 +204,52 @@ per satellite (the script writes one row per capture; the table is in this page 
    before 26.12 (17 km off) and in 26.12 (2.2 km off), over the Natural Earth
    coastline.
 
+Ground surface
+--------------
+
+``direct_georeference`` intersects the lines of sight with the EGM2008 geoid
+(``ground_surface="geoid"``, ``GROUND_SURFACE``); before 26.12 it used the WGS84
+ellipsoid at height 0 (``ground_surface="ellipsoid"``).
+
+EGM2008, NGA's Earth Gravitational Model 2008, is a model of the Earth's gravity
+field (spherical harmonics to degree 2190). The geoid is the surface of constant
+gravity potential in that field that mean sea level follows. NGA publishes it as
+a grid of geoid heights ``N`` above the WGS84 ellipsoid, from -107 m (south of
+India) to +86 m (New Guinea). The sea surface lies on the geoid to within 1 to 2 m
+(currents, tides), so for water targets the geoid is the ground. Land heights in
+DEMs such as Copernicus GLO-30/90 are given above the same geoid.
+
+How it is done (``hypso/geometry/geoid.py``):
+
+- The grid is PROJ's ``us_nga_egm08_25.tif`` (2.5 arc-minutes). PROJ downloads
+  only the tiles a capture needs from cdn.proj.org and caches them
+  (``~/.local/share/proj/cache.db``). It reads the whole file instead if it is
+  installed (``projsync --file us_nga_egm08_25.tif``), which is how to run
+  offline. The lookup is an explicit ``vgridshift`` pipeline because the plain
+  CRS-to-CRS transformer (EPSG:4979 to EPSG:4326+3855) silently returns
+  ``N = 0`` when the grid is missing. The pipeline raises ``GeoidUnavailable``
+  instead.
+- Each ray first meets the ellipsoid. ``N`` is looked up there, and the ray meets
+  the ellipsoid with both semi-axes ``N`` longer, twice more
+  (``GEOID_ITERATIONS``). That raised ellipsoid is the surface of constant
+  geodetic height ``N`` to within 0.15 mm (``tests/test_geoid.py``).
+- ``georeference_l1b`` writes ``ground_surface`` and ``geoid_model`` into
+  ``metadata/processing/georeference``. If the grid cannot be read, it logs a
+  warning, uses the ellipsoid and records ``ground_surface = "ellipsoid"``.
+
+The effect is small next to the along-track error below. A pixel moves by about
+``N * tan(view zenith)``. On 40 library captures (30 HYPSO-2, 10 HYPSO-1, ``N`` of
+-39 to +56 m) the median shift per capture is 10 m and the largest 106 m. The
+distance to indirect coordinates does not change measurably (median -0.1 m), and
+the run time goes up by about 0.3 s per capture. It is done because it is the
+right surface, and because a DEM, once the along-track error is solved, adds
+terrain on top of this geoid.
+
+Not done: terrain (a DEM). A DEM would also need every pixel intersected, not
+five per frame, because terrain breaks the smooth ground curve that the cubic
+interpolation relies on. The sun and sensor angles (``compute_local_angles``)
+are still computed at height 0; ``N`` changes them by under 0.01 degree.
+
 Along-track error (open)
 ------------------------
 
@@ -285,6 +332,22 @@ Changes in 26.12 (branch attitude-frame-boresight)
   (TEME and roll 0, and the production settings). On 8 captures (6 HYPSO-2,
   2 HYPSO-1) all 16 comparisons agree to under 1 mm
   (the script writes the per-capture table).
+
+Changes in 26.12 (branch geoid-egm2008)
+---------------------------------------
+
+- ``direct_georeference(ground_surface=...)``: ``"geoid"`` (default, EGM2008) or
+  ``"ellipsoid"`` (before 26.12). ``GROUND_SURFACE``, ``GROUND_SURFACES``.
+- ``hypso.geometry.geoid``: ``geoid_height(lat, lon)``, ``GeoidUnavailable``,
+  ``GEOID_MODEL``.
+- ``utils.ellipsoid_line_intersection(point, direction, height=0.0)``: ``0``
+  gives exactly the old result.
+- ``georeference_l1b`` records ``ground_surface`` and ``geoid_model``, and falls
+  back to the ellipsoid with a warning when the grid cannot be read.
+- ``latitude_direct`` and ``longitude_direct`` move by tens of metres. The legacy
+  comparisons (``tests/test_attitude_frame.py``,
+  ``docs/scripts/compare_with_reference_code.py``) run the current code with
+  ``ground_surface="ellipsoid"``, because the legacy code has no geoid.
 
 Changes in 26.12 (branch limb-geometry)
 ---------------------------------------
