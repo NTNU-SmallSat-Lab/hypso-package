@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Geometry &#8212; hypso 26.12.4-6-ge49e9c5b</title>
+    <title>Geometry &#8212; hypso 26.12.5-3-gbb1abcc1</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=2186c188"></script>
+    <script src="_static/documentation_options.js?v=a2bb6b94"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'geometry';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Footprints and maps" href="maps.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.4" />
+  <meta name="docsearch:version" content="26.12.5" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.4-6-ge49e9c5b</p>
+    <p class="title logo__title">hypso 26.12.5-3-gbb1abcc1</p>
   
 </a></div>
     
@@ -592,12 +592,14 @@ for low rows, which turns the line of sight towards body +y: sample 0 is the
 the slit; the angle follows a tangent law across it.</p></li>
 <li><p>The boresight roll is an extra rotation about body x of every sample, for a
 camera that is not aligned with body +z (<code class="docutils literal notranslate"><span class="pre">boresight_offset_deg</span></code>; negative
-turns the line of sight towards +y, west on a daytime pass). Each
+turns the line of sight towards +y, the sample 0 side; see <a class="reference internal" href="#orientation">Orientation</a>
+for which side of the ground that is). Each
 satellite’s value is <code class="docutils literal notranslate"><span class="pre">boresight_roll_deg</span></code> in its sensor profile: HYPSO-2
 -0.98, HYPSO-1 -0.58 (see <a class="reference internal" href="#boresight-roll">Boresight roll</a>). <code class="docutils literal notranslate"><span class="pre">BORESIGHT_OFFSET_DEG</span></code> (0) is
 only the default of the functions themselves.</p></li>
 <li><p>The boresight pitch then turns every sample about body y, towards body +x
-(ahead, along track) for a positive angle (<code class="docutils literal notranslate"><span class="pre">boresight_pitch_deg</span></code>). It is 0
+(along track; ahead or behind depending on the orientation) for a positive
+angle (<code class="docutils literal notranslate"><span class="pre">boresight_pitch_deg</span></code>). It is 0
 for both satellites for now (see <a class="reference internal" href="#boresight-pitch">Boresight pitch</a>); <code class="docutils literal notranslate"><span class="pre">BORESIGHT_PITCH_DEG</span></code>
 (0) is the functions’ default. <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code>, <code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code> and
 <code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code> take <code class="docutils literal notranslate"><span class="pre">fov</span></code>, <code class="docutils literal notranslate"><span class="pre">boresight_offset_deg</span></code>,
@@ -613,6 +615,65 @@ capture (the 0.38 degree between GCRS and TEME drawn 40 times larger), the
 orbit and the line of sight. (b) Body axes and the slit at the satellite in
 local east-north-up: the five samples <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code> computes per
 frame, every 60th line of sight, the boresight ground track.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+</section>
+<section id="orientation">
+<h2>Orientation<a class="headerlink" href="#orientation" title="Link to this heading">#</a></h2>
+<p>The pushbroom works with the satellite turned either way about its boresight:
+body x, the axis the slit moves along, can point along the direction of flight
+or against it. Turning the satellite round flips body y too, so the image comes
+out mirrored across track:</p>
+<ul class="simple">
+<li><p>body x against the flight: on a north-to-south pass body y, and so sample 0,
+is east;</p></li>
+<li><p>body x along the flight: sample 0 is west.</p></li>
+</ul>
+<figure class="align-default" id="id3">
+<a class="reference internal image-reference" href="_images/orientation_axes.png"><img alt="_images/orientation_axes.png" src="_images/orientation_axes.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">The satellite’s body axes over the ground on a north-to-south pass: z is the
+boresight, x the axis the slit moves along, y = z × x along the slit, towards
+sample 0. (a) Body x against the flight: y and sample 0 point east.
+(b) Turned 180° about z, body x along the flight: y and sample 0 point west.
+Schematic, not to scale (the box is not the spacecraft, the field of view is
+widened); the lines of sight are from <code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code>. Made by
+<code class="docutils literal notranslate"><span class="pre">docs/scripts/orientation_figure.py</span></code>.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<p>All library captures are north-to-south (descending) passes. For HYPSO-2, 503 of
+667 captures fly with body x against the flight and 164 along it, and it follows
+the hemisphere: every capture south of 20°S flies with body x along the flight,
+157 of the 158 north of 45°N against it, and both occur in between. HYPSO-1 flies
+with body x against the flight in 132 of its 142 captures. Why the orientation
+depends on the hemisphere is set by how captures are planned and pointed, not by
+anything in this package.</p>
+<p>What it changes:</p>
+<ul class="simple">
+<li><p>Georeferenced products are not affected: each pixel carries its own latitude
+and longitude. Anything that uses sample order instead (sample 0 as “left”, a
+fixed east-west flip for display) is mirrored between the two kinds of capture.</p></li>
+<li><p>Corrections fixed to the body keep their sign in body axes. The roll turns
+the lines of sight towards +y, which is east in one orientation and west in
+the other; the pitch towards +x, ahead or behind. A clock error instead moves
+the ground along the flight in both. This is how a tilt and a clock offset
+could be told apart, but here the orientation goes with the hemisphere
+(<a class="reference internal" href="#tilt-or-clock-the-flight-direction">Tilt or clock: the flight direction</a>).</p></li>
+<li><p>The orientation of a capture can be read from the telemetry: body x points
+along the flight when the boresight’s ground point moves towards +x from
+frame to frame (<code class="docutils literal notranslate"><span class="pre">docs/scripts/along_track_check.py</span></code>, <code class="docutils literal notranslate"><span class="pre">speed_kms</span></code> &gt; 0).</p></li>
+</ul>
+<figure class="align-default" id="id4">
+<a class="reference internal image-reference" href="_images/orientation.png"><img alt="_images/orientation.png" src="_images/orientation.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">(a), (b) One exposure of a north-to-south pass seen from above, with body x
+against and along the flight: the slit on the ground (light at sample 0,
+dark at sample 1215), computed with <code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ellipsoid_line_intersection</span></code> for a satellite 572 km up looking straight
+down. (c) Which way the library captures fly, by latitude (HYPSO-1 to the
+left, HYPSO-2 to the right). Made by <code class="docutils literal notranslate"><span class="pre">docs/scripts/orientation_figure.py</span></code>.</span><a class="headerlink" href="#id4" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -634,7 +695,7 @@ the slit the samples become an altitude profile.
 <code class="docutils literal notranslate"><span class="pre">utils.ray_tangent_point</span></code> finds it: the closest approach to the centre in a
 space where the ellipsoid is a sphere, then refined on the geodetic altitude
 (WGS84). A negative altitude means the ray hits the Earth.</p>
-<figure class="align-default" id="id3">
+<figure class="align-default" id="id5">
 <a class="reference internal image-reference" href="_images/samples.png"><img alt="_images/samples.png" src="_images/samples.png" style="width: 100%;" />
 </a>
 <figcaption>
@@ -646,7 +707,7 @@ tangent point) and climbs again. (d) So the samples are an altitude profile,
 about 0.28 km per sample at a 100 km centre for the full slit. Computed with
 <code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code>, <code class="docutils literal notranslate"><span class="pre">ellipsoid_line_intersection</span></code> and
 <code class="docutils literal notranslate"><span class="pre">ray_tangent_point</span></code> for made-up attitudes. Made by
-<code class="docutils literal notranslate"><span class="pre">docs/scripts/samples_figure.py</span></code>.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
+<code class="docutils literal notranslate"><span class="pre">docs/scripts/samples_figure.py</span></code>.</span><a class="headerlink" href="#id5" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -685,14 +746,14 @@ from capture to capture.</p>
 to ITRS and the position from TEME to ITRS, both with astropy at each frame’s
 time. <code class="docutils literal notranslate"><span class="pre">attitude_frame=&quot;teme&quot;</span></code> gives the old result exactly (a test checks it
 against the old code).</p>
-<figure class="align-default" id="id4">
+<figure class="align-default" id="id6">
 <a class="reference internal image-reference" href="_images/geometry.png"><img alt="_images/geometry.png" src="_images/geometry.png" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">(a) The boresight roll seen along track. (b) Which frame each telemetry
 quantity is read in, before and after 26.12. (c) The nadir ground error from
 reading GCRS attitude as TEME, since 2000. Made by
-<code class="docutils literal notranslate"><span class="pre">docs/scripts/attitude_frame_figures.py</span></code>.</span><a class="headerlink" href="#id4" title="Link to this image">#</a></p>
+<code class="docutils literal notranslate"><span class="pre">docs/scripts/attitude_frame_figures.py</span></code>.</span><a class="headerlink" href="#id6" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -752,22 +813,22 @@ misalignment. Under TEME it was -0.36, which hid it.</p></li>
 views 40 km too high) was made with the attitude read as TEME. It matches the
 TEME column; the limb results need redoing with GCRS.</p></li>
 </ul>
-<figure class="align-default" id="id5">
+<figure class="align-default" id="id7">
 <a class="reference internal image-reference" href="_images/all_captures.png"><img alt="_images/all_captures.png" src="_images/all_captures.png" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">Per satellite: the roll that makes direct match indirect, in each frame;
 that roll against latitude; the ground distance from direct to indirect
-before 26.12, with GCRS alone and in 26.12.</span><a class="headerlink" href="#id5" title="Link to this image">#</a></p>
+before 26.12, with GCRS alone and in 26.12.</span><a class="headerlink" href="#id7" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<figure class="align-default" id="id6">
+<figure class="align-default" id="id8">
 <a class="reference internal image-reference" href="_images/example_capture.png"><img alt="_images/example_capture.png" src="_images/example_capture.png" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">One HYPSO-2 capture placed with indirect coordinates, with direct ones
 before 26.12 (17 km off) and in 26.12 (2.2 km off), over the Natural Earth
-coastline.</span><a class="headerlink" href="#id6" title="Link to this image">#</a></p>
+coastline.</span><a class="headerlink" href="#id8" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -1056,7 +1117,7 @@ catches gross errors only.</p>
 </section>
 <section id="helpers">
 <h2>Helpers<a class="headerlink" href="#helpers" title="Link to this heading">#</a></h2>
-<figure class="align-default" id="id7">
+<figure class="align-default" id="id9">
 <a class="reference internal image-reference" href="_images/utils.png"><img alt="_images/utils.png" src="_images/utils.png" style="width: 100%;" />
 </a>
 <figcaption>
@@ -1068,7 +1129,7 @@ tangent law over the slit, plus the roll. <code class="docutils literal notransl
 the nearer root; a miss returns <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">-1</span></code>. <code class="docutils literal notranslate"><span class="pre">ray_tangent_point</span></code>: lowest
 geodetic point of a ray. Cubic interpolation from five samples per frame is
 good to 0.15 m. <code class="docutils literal notranslate"><span class="pre">ecef_to_lat_lon_alt</span></code>: geodetic latitude along the
-ellipsoid normal.</span><a class="headerlink" href="#id7" title="Link to this image">#</a></p>
+ellipsoid normal.</span><a class="headerlink" href="#id9" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -1094,6 +1155,17 @@ verbatim (GCRS, <code class="docutils literal notranslate"><span class="pre">bor
 (TEME and roll 0, and the production settings). On 8 captures (6 HYPSO-2,
 2 HYPSO-1) all 16 comparisons agree to under 1 mm
 (the script writes the per-capture table).</p></li>
+</ul>
+</section>
+<section id="changes-in-26-12-branch-orientation-docs">
+<h2>Changes in 26.12 (branch orientation-docs)<a class="headerlink" href="#changes-in-26-12-branch-orientation-docs" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="#orientation">Orientation</a>: body x points along or against the flight, which mirrors the
+image across track; sample 0 is east on most north-to-south passes, not west
+as these docs and the HYPSO-2 geometry file said before. Figure
+<code class="docutils literal notranslate"><span class="pre">orientation_axes.png</span></code> and <code class="docutils literal notranslate"><span class="pre">orientation.png</span></code>
+(<code class="docutils literal notranslate"><span class="pre">docs/scripts/orientation_figure.py</span></code>). Wording of the
+roll and pitch directions fixed to match. No code change.</p></li>
 </ul>
 </section>
 <section id="changes-in-26-12-branch-direct-target-check">
@@ -1200,6 +1272,7 @@ comparisons (<code class="docutils literal notranslate"><span class="pre">tests/
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-telemetry-to-lines-of-sight">From telemetry to lines of sight</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#frames-and-conventions">Frames and conventions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#orientation">Orientation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limb-views">Limb views</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attitude-frame">Attitude frame</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boresight-roll">Boresight roll</a></li>
@@ -1212,6 +1285,7 @@ comparisons (<code class="docutils literal notranslate"><span class="pre">tests/
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checks-on-direct-coordinates">Checks on direct coordinates</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#helpers">Helpers</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-attitude-frame-boresight">Changes in 26.12 (branch attitude-frame-boresight)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-orientation-docs">Changes in 26.12 (branch orientation-docs)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-direct-target-check">Changes in 26.12 (branch direct-target-check)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-boresight-pitch">Changes in 26.12 (branch boresight-pitch)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-geoid-egm2008">Changes in 26.12 (branch geoid-egm2008)</a></li>
