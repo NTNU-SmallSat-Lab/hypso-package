@@ -64,9 +64,13 @@ Frames and conventions
   turns the line of sight towards +y, west on a daytime pass). Each
   satellite's value is ``boresight_roll_deg`` in its sensor profile: HYPSO-2
   -0.98, HYPSO-1 -0.58 (see `Boresight roll`_). ``BORESIGHT_OFFSET_DEG`` (0) is
-  only the default of the functions themselves. ``direct_georeference``,
-  ``pixel_view_directions`` and ``limb_geometry`` take ``fov``,
-  ``boresight_offset_deg`` and ``attitude_frame`` as keyword arguments, so a
+  only the default of the functions themselves.
+- The boresight pitch then turns every sample about body y, towards body +x
+  (ahead, along track) for a positive angle (``boresight_pitch_deg``). It is 0
+  for both satellites for now (see `Boresight pitch`_); ``BORESIGHT_PITCH_DEG``
+  (0) is the functions' default. ``direct_georeference``, ``pixel_view_directions`` and
+  ``limb_geometry`` take ``fov``, ``boresight_offset_deg``,
+  ``boresight_pitch_deg`` and ``attitude_frame`` as keyword arguments, so a
   value can be tried without changing the default.
 
 .. figure:: figures/geometry/frames_3d.png
@@ -228,6 +232,102 @@ per satellite (the script writes one row per capture; the table is in this page 
    before 26.12 (17 km off) and in 26.12 (2.2 km off), over the Natural Earth
    coastline.
 
+Boresight pitch
+---------------
+
+A pitch (rotation of every line of sight about body y, after the roll) is
+supported but set to 0 for both satellites. The along-track error below could
+be a camera tilted along track, but it is matched about as well by a time
+offset between the payload and ADCS clocks, and the two cannot be separated
+with the captures at hand. A check of the timing is under way.
+
+What the HYPSO-2 library captures with indirect (GCP) coordinates show:
+
+- The pitch that best matches the median error is +0.25 degree. It comes out
+  the same from a fit of each capture's lines of sight to its indirect ground
+  points (median +0.25, middle half -0.32 to +0.46), from the per-capture best
+  of ``docs/scripts/pitch_sweep.py`` (one pitch from -1.2 to +0.8 degree in
+  steps of 0.05 on 666 captures; median +0.25), and from the median
+  along-track error over the slant range (+0.27). These use the same captures
+  and the same reference, so their agreement shows only that the number does
+  not depend on how it is computed, not that the cause is a pitch.
+- A pitch moves the ground by slant range times tan(pitch); a time offset
+  moves it by a fixed distance. Per fifth of the captures by slant range
+  (``along_track_check.py``'s rows, along-track error under 30 km):
+
+  .. list-table::
+     :header-rows: 1
+
+     * - slant range (km)
+       - median along-track error (km)
+       - as a pitch (deg)
+       - as a time offset (s)
+     * - 560 to 568
+       - 2.35
+       - 0.24
+       - 0.34
+     * - 568 to 593
+       - 2.82
+       - 0.28
+       - 0.40
+     * - 593 to 620
+       - 2.42
+       - 0.23
+       - 0.35
+     * - 620 to 669
+       - 2.67
+       - 0.24
+       - 0.38
+     * - 669 to 1253
+       - 4.11
+       - 0.34
+       - 0.59
+
+  The first four fifths cover only 20% in range and the error is flat over
+  them, as either cause gives. Only the most off-nadir fifth is larger. A
+  straight line through all captures has slope 0.47 degree (Theil-Sen, 95%
+  interval 0.08 to 0.90) and an intercept of -1.9 km, so the data do not
+  support a pure pitch either.
+- What +0.25 would do (distance from direct to indirect, 666 captures):
+
+  .. list-table::
+     :header-rows: 1
+
+     * - pitch (deg)
+       - median (km)
+       - 90th percentile (km)
+       - captures closer
+     * - 0
+       - 4.9
+       - 11.9
+       -
+     * - +0.25
+       - 4.2
+       - 14.0
+       - 61%
+     * - +0.35 (lowest median)
+       - 4.1
+       - 14.7
+       - 58%
+
+  The worst tenth gets worse: their along-track error at pitch 0 already
+  points the other way (median -11.5 km), and 85% of the captures the pitch
+  makes worse are of that sign. That part is the per-capture offset of
+  `Along-track error (open)`_, which no fixed angle removes.
+
+Near nadir a pitch of +0.25 and a time offset of about +0.37 s move the ground
+by the same amount, so either would bring the same gain there. They differ off
+nadir and, more, in limb views: a pitch tilts the limb lines of sight and moves
+their tangent points along track, a time offset does not. Setting a pitch that
+is really a clock error would put that tilt into ``limb_geometry``. Once the
+timing is known, the pitch is fitted again on the corrected data and, if it is
+not 0, set as ``boresight_pitch_deg`` in the sensor's ``_geometry.yaml``.
+
+HYPSO-1 gives no fixed pitch either: one pitch for all its captures (-0.25)
+brings the median from 7.1 to 6.0 km, but the best pitch per capture moves with
+the date (median -0.15 in 2023 and 2024, -1.2 in 2025, -0.95 in 2026), like the
+HYPSO-1 time offset below.
+
 Ground surface
 --------------
 
@@ -316,6 +416,10 @@ captures hold a pitch of about -10 degrees, and with a fixed attitude a time
 offset and a pitch bias move the ground the same way, so this data cannot tell
 them apart; the drift over months and the steady 4 Hz attitude favour the clock.
 
+On top of the per-capture offset there is a common one (median about
++2.5 km, +0.37 s), which a pitch of +0.25 degree would also match; see
+`Boresight pitch`_ for why it is not set.
+
 Until then, use indirect (GCP) coordinates for anything at pixel level.
 
 Helpers
@@ -356,6 +460,19 @@ Changes in 26.12 (branch attitude-frame-boresight)
   (TEME and roll 0, and the production settings). On 8 captures (6 HYPSO-2,
   2 HYPSO-1) all 16 comparisons agree to under 1 mm
   (the script writes the per-capture table).
+
+Changes in 26.12 (branch boresight-pitch)
+-----------------------------------------
+
+- ``pixel_view_directions``, ``direct_georeference`` and ``limb_geometry`` take
+  ``boresight_pitch_deg`` (default ``BORESIGHT_PITCH_DEG``, 0): a rotation of
+  every line of sight about body y after the roll. Pitch 0 is bit-identical to
+  before.
+- ``SensorProfile.boresight_pitch_deg``, from the optional
+  ``boresight_pitch_deg`` in ``<sensor>_geometry.yaml``, 0 for both
+  satellites until the timing is checked. ``georeference_l1b`` passes it on and records it in
+  ``metadata/processing/georeference``.
+- ``docs/scripts/pitch_sweep.py``.
 
 Changes in 26.12 (branch geoid-egm2008)
 ---------------------------------------

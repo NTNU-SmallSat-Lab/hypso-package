@@ -1,10 +1,12 @@
 # HYPSO-2 pointing geometry for direct georeferencing (hypso.geometry).
 #
 # Read by hypso2.py into the sensor profile (SensorProfile.boresight_roll_deg,
-# SensorProfile.attitude_frame); hypso.processing.georeference.georeference_l1b
-# passes both to hypso.geometry.direct_georeference. Calling the geometry
-# functions directly uses their own defaults instead (roll 0, frame gcrs).
-# See docs/geometry.rst, "Attitude frame" and "Boresight roll".
+# .boresight_pitch_deg, .attitude_frame);
+# hypso.processing.georeference.georeference_l1b passes them to
+# hypso.geometry.direct_georeference. Calling the geometry functions directly
+# uses their own defaults instead (roll 0, pitch 0, frame gcrs).
+# See docs/geometry.rst, "Attitude frame", "Boresight roll" and "Boresight
+# pitch".
 
 # Frame the ADCS quaternion rotates the body axes into: "gcrs" (inertial,
 # J2000) or "teme" (true equator, mean equinox of date; what the package
@@ -22,3 +24,15 @@ attitude_frame: gcrs
 # coupled: with attitude_frame teme the same captures give -0.76 (and -1.3
 # south of the equator), so this value is only right with gcrs.
 boresight_roll_deg: -0.98
+
+# Angle of the line of sight from body +z towards body +x (ahead, along track),
+# about body y, in degrees, applied after the roll. 0 on purpose (December
+# 2026). On 666 library captures with indirect (GCP) georeferencing the
+# median along-track error is matched by +0.25 deg (direct-to-indirect median
+# 4.9 km -> 4.2 km), but it is about as well matched by a payload time offset
+# of +0.37 s: the error barely changes with slant range (2.4 to 2.8 km from
+# 560 to 670 km; fitted slope 0.47 deg, 95% interval 0.08 to 0.90, with a
+# -1.9 km intercept). A pitch also tilts limb lines of sight, a time offset
+# does not, so this stays 0 until the timing is checked. See
+# docs/geometry.rst, "Boresight pitch".
+boresight_pitch_deg: 0.0

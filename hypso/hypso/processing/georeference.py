@@ -13,9 +13,9 @@ Without indirect coordinates the direct ones become ``latitude`` and
 use :mod:`hypso.geometry`.
 
 Direct georeferencing uses the satellite's pointing geometry from its sensor
-profile (``hypso/sensors/<sensor>_geometry.yaml``): the boresight roll and the
+profile (``hypso/sensors/<sensor>_geometry.yaml``): the boresight roll and pitch, and the
 frame the ADCS quaternion is relative to; the ground surface is the EGM2008 geoid. All go into the product's
-provenance (``metadata/processing/georeference``: ``boresight_roll_deg``,
+provenance (``metadata/processing/georeference``: ``boresight_roll_deg``, ``boresight_pitch_deg``,
 ``attitude_frame``, ``ground_surface`` and, for the geoid, ``geoid_model``).
 """
 import logging
@@ -98,7 +98,7 @@ def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct:
         Also compute direct georeferencing from the ADCS telemetry
         (``latitude_direct``, ``longitude_direct``, ``<angle>_direct``).
         Skipped with a warning if the telemetry points off the Earth.
-        Uses the sensor profile's ``boresight_roll_deg`` and
+        Uses the sensor profile's ``boresight_roll_deg``, ``boresight_pitch_deg`` and
         ``attitude_frame``.
 
     Returns
@@ -138,6 +138,7 @@ def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct:
         direct_kw = dict(framepose_data=framepose, image_height=params.image_height,
                          aoi_offset=params.y_start, row_step=params.sample_div, verbose=False,
                          boresight_offset_deg=geometry.boresight_roll_deg,
+                         boresight_pitch_deg=geometry.boresight_pitch_deg,
                          attitude_frame=geometry.attitude_frame)
         # Ground surface: the EGM2008 geoid (mean sea level). Its grid comes from PROJ's CDN
         # (cached) or a local install; without either, the ellipsoid is used, which moves the
@@ -176,6 +177,7 @@ def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct:
     parameters = {"georeferencing": "indirect" if latitudes is not None else "direct", "direct": direct_done}
     if direct_done:
         parameters["boresight_roll_deg"] = params.sensor_profile.boresight_roll_deg
+        parameters["boresight_pitch_deg"] = params.sensor_profile.boresight_pitch_deg
         parameters["attitude_frame"] = params.sensor_profile.attitude_frame
         parameters["ground_surface"] = ground_surface
         if ground_surface == "geoid":

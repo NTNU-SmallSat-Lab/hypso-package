@@ -91,6 +91,11 @@ HYPSO_FOV_DEG = 8.135
 #: sensor profile (``hypso/sensors/<sensor>_geometry.yaml``), which ``georeference_l1b`` passes in.
 BORESIGHT_OFFSET_DEG = 0.0
 
+#: Default boresight pitch: angle of the line of sight from the body y-z plane, about body y,
+#: degrees. Positive tilts every line of sight towards body +x (ahead along track on a normal
+#: capture). ``georeference_l1b`` passes the satellite's ``boresight_pitch_deg``.
+BORESIGHT_PITCH_DEG = 0.0
+
 #: Inertial frame the ADCS quaternion rotates the body axes into. ``"gcrs"``: the ADCS attitude
 #: is relative to an inertial frame fixed at J2000 (GCRS, which is J2000/EME2000 to within
 #: 0.02 arcsec), while the position telemetry is in TEME. ``"teme"``: the attitude is read as
@@ -419,7 +424,8 @@ def frame_axes_itrs(framepose_data: np.ndarray, additional_time_offset: float = 
 
 def pixel_view_directions(body_x_itrs: np.ndarray, body_z_itrs: np.ndarray, sample_indices,
                           aoi_offset: int, row_step: int = 1, fov: float = HYPSO_FOV_DEG,
-                          boresight_offset_deg: float = BORESIGHT_OFFSET_DEG) -> np.ndarray:
+                          boresight_offset_deg: float = BORESIGHT_OFFSET_DEG,
+                          boresight_pitch_deg: float = BORESIGHT_PITCH_DEG) -> np.ndarray:
     """Line-of-sight directions of slit samples, in ITRS.
 
     Parameters
@@ -433,7 +439,11 @@ def pixel_view_directions(body_x_itrs: np.ndarray, body_z_itrs: np.ndarray, samp
     fov
         Full field of view along the slit, degrees.
     boresight_offset_deg
-        Angle of the slit centre from body +z, about body x, degrees.
+        Angle of the slit centre from body +z, about body x, degrees (boresight roll).
+    boresight_pitch_deg
+        Then every line of sight turned about body y by this angle, degrees (boresight pitch).
+        Positive tilts it towards body +x, the along-track direction of a normal capture.
+        ``0`` (default) gives exactly the result without it.
 
     Returns
     -------
@@ -451,12 +461,21 @@ def pixel_view_directions(body_x_itrs: np.ndarray, body_z_itrs: np.ndarray, samp
         for j, angle in enumerate(angles):
             # Rodrigues: body z rotated about body x (both in ITRS) -> unit line of sight
             directions[i, j, :] = rotate_axis_angle(body_z_itrs[i, :], body_x_itrs[i, :], angle)
+    if boresight_pitch_deg != 0.0:
+        # Boresight pitch: the whole fan turned about body y = z x x (right-handed, so a positive
+        # angle turns z towards +x). Applied after the roll: the slit's own tilt, along track.
+        body_y_itrs = np.cross(body_z_itrs, body_x_itrs)
+        pitch = m.radians(boresight_pitch_deg)
+        for i in range(body_x_itrs.shape[0]):
+            for j in range(len(angles)):
+                directions[i, j, :] = rotate_axis_angle(directions[i, j, :], body_y_itrs[i, :], pitch)
     return directions
 
 
 def limb_geometry(framepose_data: np.ndarray, sample_indices, aoi_offset: int, row_step: int = 1,
                   fov: float = HYPSO_FOV_DEG, boresight_offset_deg: float = BORESIGHT_OFFSET_DEG,
-                  additional_time_offset: float = 0.0, attitude_frame: str = ATTITUDE_FRAME) -> dict:
+                  additional_time_offset: float = 0.0, attitude_frame: str = ATTITUDE_FRAME,
+                  boresight_pitch_deg: float = BORESIGHT_PITCH_DEG) -> dict:
     """Tangent points of slit samples' lines of sight, for captures that look at the limb.
 
     The tangent point is the lowest geodetic point of the ray. A ray that hits the Earth gets
@@ -479,6 +498,8 @@ def limb_geometry(framepose_data: np.ndarray, sample_indices, aoi_offset: int, r
     attitude_frame
         Frame the quaternion rotates the body axes into, ``"gcrs"`` or ``"teme"``
         (see :data:`ATTITUDE_FRAME`).
+    boresight_pitch_deg
+        Boresight pitch, about body y, degrees (see :func:`pixel_view_directions`).
 
     Returns
     -------
@@ -488,7 +509,7 @@ def limb_geometry(framepose_data: np.ndarray, sample_indices, aoi_offset: int, r
     """
     campos, body_x, body_z = frame_axes_itrs(framepose_data, additional_time_offset, attitude_frame)
     directions = pixel_view_directions(body_x, body_z, sample_indices, aoi_offset, row_step,
-                                       fov, boresight_offset_deg)
+                                       fov, boresight_offset_deg, boresight_pitch_deg)
     shape = directions.shape[:2]
     lat, lon, alt, rng = (np.zeros(shape) for _ in range(4))
     for i in range(shape[0]):
@@ -502,6 +523,7 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
                         verbose = False, row_step: int = 1, fov: float = HYPSO_FOV_DEG,
                         boresight_offset_deg: float = BORESIGHT_OFFSET_DEG,
                         attitude_frame: str = ATTITUDE_FRAME,
+                        boresight_pitch_deg: float = BORESIGHT_PITCH_DEG,
                         ground_surface: str = GROUND_SURFACE) -> tuple:
     """
     Compute pixel coordinates (lat lon) using the framepose data
@@ -526,6 +548,10 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     attitude_frame
         Frame the quaternion rotates the body axes into, ``"gcrs"`` (default) or
         ``"teme"`` (before 26.12); see :data:`ATTITUDE_FRAME`.
+    boresight_pitch_deg
+        Boresight pitch: every line of sight turned about body y, degrees; positive tilts it
+        towards body +x (ahead along track). ``georeference_l1b`` passes the satellite's
+        ``boresight_pitch_deg``. See :func:`pixel_view_directions`.
     ground_surface
         Surface the lines of sight are intersected with: ``"geoid"`` (default, EGM2008, mean
         sea level) or ``"ellipsoid"`` (WGS84 height 0, before 26.12); see
@@ -583,7 +609,7 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     five_samples = [image_height - 1, 3 * image_height / 4 - 1, image_height / 2 - 1, image_height / 4 - 1, 0]
     # Their lines of sight, (frames, 5, 3), including the boresight roll (step 3)
     view_dirs = pixel_view_directions(body_x_itrs, body_z_itrs, five_samples, aoi_offset, row_step,
-                                      fov, boresight_offset_deg)
+                                      fov, boresight_offset_deg, boresight_pitch_deg)
 
     # Step 4a: where the five rays of every frame meet the ground surface (ITRS, m), and t,
     # the distance along the unit line of sight (t = -1 if the ray misses the Earth).

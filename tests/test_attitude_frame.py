@@ -127,3 +127,50 @@ def test_current_code_reproduces_the_legacy_code(legacy_name, kwargs, branch_kwa
     np.testing.assert_allclose(lon_b, lon_l, rtol=0, atol=1e-11)
     np.testing.assert_array_equal(geo_b[0], geo_l[0])                 # camera positions identical
     np.testing.assert_allclose(geo_b[3], geo_l[3], rtol=0, atol=1e-6)  # path lengths (m)
+
+
+# --- boresight pitch ---------------------------------------------------------------------------
+
+def test_pitch_zero_is_bit_identical():
+    from hypso.geometry import pixel_view_directions as pvd
+    campos, bx, bz = frame_axes_itrs(_pose(3))
+    a = pvd(bx, bz, [0, 300, 683], 266, 1, boresight_offset_deg=-0.98)
+    b = pvd(bx, bz, [0, 300, 683], 266, 1, boresight_offset_deg=-0.98, boresight_pitch_deg=0.0)
+    assert np.array_equal(a, b)
+
+
+@pytest.mark.parametrize("pitch", [0.26, -0.5])
+def test_pitch_tilts_towards_body_x_and_keeps_the_roll(pitch):
+    from hypso.geometry import pixel_view_directions as pvd
+    _, bx, bz = frame_axes_itrs(_pose(2))
+    by = np.cross(bz, bx)
+    samples = [0, 342, 683]
+    base = pvd(bx, bz, samples, 266, 1, boresight_offset_deg=-0.98)
+    tilted = pvd(bx, bz, samples, 266, 1, boresight_offset_deg=-0.98, boresight_pitch_deg=pitch)
+    # the same as turning every line of sight about body y with a rotation matrix: in body
+    # coordinates (x, y, z) -> (x cos + z sin, y, z cos - x sin); body y components unchanged
+    th = np.radians(pitch)
+    to_body = lambda d: np.stack([np.einsum("fsk,fk->fs", d, ax) for ax in (bx, by, bz)], -1)
+    x0, y0, z0 = np.moveaxis(to_body(base), -1, 0)
+    expect = np.stack([x0 * np.cos(th) + z0 * np.sin(th), y0, z0 * np.cos(th) - x0 * np.sin(th)], -1)
+    np.testing.assert_allclose(to_body(tilted), expect, atol=1e-12)
+    # so the centre of the slit leans forward by exactly the pitch
+    assert np.all(np.sign(to_body(tilted)[..., 0]) == np.sign(pitch))
+    np.testing.assert_allclose(np.linalg.norm(tilted, axis=-1), 1.0, atol=1e-12)
+
+
+def test_pitch_moves_the_ground_point_along_track():
+    from hypso.geometry import direct_georeference
+    pose = _pose(4)       # 500 km over the equator, body x north
+    lat0, _, _ = direct_georeference(pose.copy(), ground_surface="ellipsoid")
+    lat1, _, _ = direct_georeference(pose.copy(), ground_surface="ellipsoid", boresight_pitch_deg=0.3)
+    shift_km = (lat1 - lat0).mean() * 111.32
+    # about 500 km * tan(0.3 deg) = 2.6 km north
+    assert 2.3 < shift_km < 2.9
+
+
+def test_profiles_have_a_pitch():
+    for sat in ("HYPSO-1", "HYPSO-2"):
+        assert isinstance(get_sensor_profile(sat).boresight_pitch_deg, float)
+        # 0 until the along-track timing is understood (docs/geometry.rst)
+        assert get_sensor_profile(sat).boresight_pitch_deg == 0.0
