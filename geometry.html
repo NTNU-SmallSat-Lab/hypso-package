@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Geometry &#8212; hypso 26.12.2-4-gdce25f57</title>
+    <title>Geometry &#8212; hypso 26.12.3-2-g4d7a018a</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=34b81f53"></script>
+    <script src="_static/documentation_options.js?v=94119065"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'geometry';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Footprints and maps" href="maps.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.2" />
+  <meta name="docsearch:version" content="26.12.3" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.2-4-gdce25f57</p>
+    <p class="title logo__title">hypso 26.12.3-2-g4d7a018a</p>
   
 </a></div>
     
@@ -614,12 +614,37 @@ frame, every 60th line of sight, the boresight ground track.</span><a class="hea
 </section>
 <section id="limb-views">
 <h2>Limb views<a class="headerlink" href="#limb-views" title="Link to this heading">#</a></h2>
+<p>HYPSO is a pushbroom imager. Each exposure images one strip of ground through
+the slit. On the detector, that strip’s pixels lie along one axis and the
+spectrum along the other. A <strong>sample</strong> is one pixel along the slit, one
+detector row: sample <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">…</span> <span class="pre">image_height</span> <span class="pre">-</span> <span class="pre">1</span></code> of a line. A <strong>band</strong> is one
+wavelength. A <strong>line</strong> (frame) is one exposure, and as the satellite moves
+each new exposure is the next line. Pointing down, the samples spread out
+across track (about 81 km for the full slit from 572 km, about 67 m per
+sample).</p>
 <p>A line of sight that misses the Earth has a tangent point: its lowest point
-above the ellipsoid. Most of a limb pixel’s signal comes from near that height,
-so along a vertical slit the samples become an altitude profile.
+above the ellipsoid. Most of a limb pixel’s signal comes from near that height.
+For limb views the satellite is turned so the slit is vertical, and each
+sample’s line of sight then grazes the atmosphere at its own height. So along
+the slit the samples become an altitude profile.
 <code class="docutils literal notranslate"><span class="pre">utils.ray_tangent_point</span></code> finds it: the closest approach to the centre in a
 space where the ellipsoid is a sphere, then refined on the geodetic altitude
 (WGS84). A negative altitude means the ray hits the Earth.</p>
+<figure class="align-default" id="id3">
+<a class="reference internal image-reference" href="_images/samples.png"><img alt="_images/samples.png" src="_images/samples.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">(a) Pushbroom: one exposure sees a strip across track. Its pixels are the
+samples, and on the detector each sample is spread into bands. (b) Looking
+down, the samples spread across track. (c) At the limb, with the slit
+vertical, each sample’s line of sight dips to its own lowest height (its
+tangent point) and climbs again. (d) So the samples are an altitude profile,
+about 0.28 km per sample at a 100 km centre for the full slit. Computed with
+<code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code>, <code class="docutils literal notranslate"><span class="pre">ellipsoid_line_intersection</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ray_tangent_point</span></code> for made-up attitudes. Made by
+<code class="docutils literal notranslate"><span class="pre">docs/scripts/samples_figure.py</span></code>.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">hypso</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">limb_geometry</span>
@@ -656,14 +681,14 @@ from capture to capture.</p>
 to ITRS and the position from TEME to ITRS, both with astropy at each frame’s
 time. <code class="docutils literal notranslate"><span class="pre">attitude_frame=&quot;teme&quot;</span></code> gives the old result exactly (a test checks it
 against the old code).</p>
-<figure class="align-default" id="id3">
+<figure class="align-default" id="id4">
 <a class="reference internal image-reference" href="_images/geometry.png"><img alt="_images/geometry.png" src="_images/geometry.png" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">(a) The boresight roll seen along track. (b) Which frame each telemetry
 quantity is read in, before and after 26.12. (c) The nadir ground error from
 reading GCRS attitude as TEME, since 2000. Made by
-<code class="docutils literal notranslate"><span class="pre">docs/scripts/attitude_frame_figures.py</span></code>.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
+<code class="docutils literal notranslate"><span class="pre">docs/scripts/attitude_frame_figures.py</span></code>.</span><a class="headerlink" href="#id4" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -723,22 +748,22 @@ misalignment. Under TEME it was -0.36, which hid it.</p></li>
 views 40 km too high) was made with the attitude read as TEME. It matches the
 TEME column; the limb results need redoing with GCRS.</p></li>
 </ul>
-<figure class="align-default" id="id4">
+<figure class="align-default" id="id5">
 <a class="reference internal image-reference" href="_images/all_captures.png"><img alt="_images/all_captures.png" src="_images/all_captures.png" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">Per satellite: the roll that makes direct match indirect, in each frame;
 that roll against latitude; the ground distance from direct to indirect
-before 26.12, with GCRS alone and in 26.12.</span><a class="headerlink" href="#id4" title="Link to this image">#</a></p>
+before 26.12, with GCRS alone and in 26.12.</span><a class="headerlink" href="#id5" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<figure class="align-default" id="id5">
+<figure class="align-default" id="id6">
 <a class="reference internal image-reference" href="_images/example_capture.png"><img alt="_images/example_capture.png" src="_images/example_capture.png" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">One HYPSO-2 capture placed with indirect coordinates, with direct ones
 before 26.12 (17 km off) and in 26.12 (2.2 km off), over the Natural Earth
-coastline.</span><a class="headerlink" href="#id5" title="Link to this image">#</a></p>
+coastline.</span><a class="headerlink" href="#id6" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -828,7 +853,7 @@ them apart; the drift over months and the steady 4 Hz attitude favour the clock.
 </section>
 <section id="helpers">
 <h2>Helpers<a class="headerlink" href="#helpers" title="Link to this heading">#</a></h2>
-<figure class="align-default" id="id6">
+<figure class="align-default" id="id7">
 <a class="reference internal image-reference" href="_images/utils.png"><img alt="_images/utils.png" src="_images/utils.png" style="width: 100%;" />
 </a>
 <figcaption>
@@ -840,7 +865,7 @@ tangent law over the slit, plus the roll. <code class="docutils literal notransl
 the nearer root; a miss returns <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">-1</span></code>. <code class="docutils literal notranslate"><span class="pre">ray_tangent_point</span></code>: lowest
 geodetic point of a ray. Cubic interpolation from five samples per frame is
 good to 0.15 m. <code class="docutils literal notranslate"><span class="pre">ecef_to_lat_lon_alt</span></code>: geodetic latitude along the
-ellipsoid normal.</span><a class="headerlink" href="#id6" title="Link to this image">#</a></p>
+ellipsoid normal.</span><a class="headerlink" href="#id7" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
