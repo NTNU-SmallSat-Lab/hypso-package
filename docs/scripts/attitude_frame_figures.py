@@ -92,27 +92,28 @@ def figure_geometry():
     fig = plt.figure(figsize=(14, 4.8))
     gs = fig.add_gridspec(1, 3, width_ratios=[1, 1.5, 1.1], wspace=0.3)
 
-    # (a) boresight roll, seen along track (body x into the page), daytime north-to-south pass
+    # (a) boresight roll, seen along body x (into the page); +y drawn to the left. Which side of the
+    # ground +y is depends on the orientation (docs/geometry.rst, "Orientation")
     ax = fig.add_subplot(gs[0])
     h = 550.0
     half = np.radians(HYPSO_FOV_DEG / 2)
     for roll, color in ((0.0, MUTED), (-0.98, NEW)):
         r = np.radians(roll)
-        # a negative roll turns the line of sight towards body +y = west on this pass (left)
+        # a negative roll turns the line of sight towards body +y (left)
         edges = h * np.tan(np.array([-half, 0.0, half]) - r)
         for k, e in enumerate(edges):
             ax.plot([0, -e], [h, 0], color=color, lw=2 if k == 1 else 1, ls="-" if k == 1 else "--")
     ax.annotate("", xy=(-h * np.tan(np.radians(0.98)), -18), xytext=(0, -18),
                 arrowprops=dict(arrowstyle="->", color=NEW, lw=1.4))
-    ax.text(-h * np.tan(np.radians(0.98)) / 2, -48, "9.4 km west", ha="center", fontsize=7.5, color=REF)
+    ax.text(-h * np.tan(np.radians(0.98)) / 2, -48, "9.4 km towards +y", ha="center", fontsize=7.5, color=REF)
     ax.axhline(0, color=REF, lw=1)
     ax.plot(0, h, "s", color=REF, ms=8)
     ax.text(3, h + 30, "HYPSO-2, 550 km", fontsize=8)
-    ax.text(-45, -48, "west: +y,\nsample 0", fontsize=7, color=MUTED, va="center")
-    ax.text(45, -48, "east: −y,\nlast sample", ha="right", fontsize=7, color=MUTED, va="center")
+    ax.text(-45, -48, "+y side,\nsample 0", fontsize=7, color=MUTED, va="center")
+    ax.text(45, -48, "−y side,\nlast sample", ha="right", fontsize=7, color=MUTED, va="center")
     ax.set_xlim(-46, 46); ax.set_ylim(-75, 780)
     ax.set_xlabel("across track (km), axis stretched"); ax.set_ylabel("height (km)")
-    ax.set_title("(a) Boresight roll about body x\n(looking along track, north to south)", loc="left", fontsize=9)
+    ax.set_title("(a) Boresight roll about body x\n(looking along body x; +y is east on most passes)", loc="left", fontsize=9)
     ax.plot([], [], color=MUTED, lw=2, label="roll 0 (before 26.12)")
     ax.plot([], [], color=NEW, lw=2, label="roll −0.98° (HYPSO-2, 26.12)")
     ax.plot([], [], color=MUTED, ls="--", label="slit edges, 8.135° FOV")

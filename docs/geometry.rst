@@ -61,12 +61,14 @@ Frames and conventions
   the slit; the angle follows a tangent law across it.
 - The boresight roll is an extra rotation about body x of every sample, for a
   camera that is not aligned with body +z (``boresight_offset_deg``; negative
-  turns the line of sight towards +y, west on a daytime pass). Each
+  turns the line of sight towards +y, the sample 0 side; see `Orientation`_
+  for which side of the ground that is). Each
   satellite's value is ``boresight_roll_deg`` in its sensor profile: HYPSO-2
   -0.98, HYPSO-1 -0.58 (see `Boresight roll`_). ``BORESIGHT_OFFSET_DEG`` (0) is
   only the default of the functions themselves.
 - The boresight pitch then turns every sample about body y, towards body +x
-  (ahead, along track) for a positive angle (``boresight_pitch_deg``). It is 0
+  (along track; ahead or behind depending on the orientation) for a positive
+  angle (``boresight_pitch_deg``). It is 0
   for both satellites for now (see `Boresight pitch`_); ``BORESIGHT_PITCH_DEG``
   (0) is the functions' default. ``direct_georeference``, ``pixel_view_directions`` and
   ``limb_geometry`` take ``fov``, ``boresight_offset_deg``,
@@ -81,6 +83,62 @@ Frames and conventions
    orbit and the line of sight. (b) Body axes and the slit at the satellite in
    local east-north-up: the five samples ``direct_georeference`` computes per
    frame, every 60th line of sight, the boresight ground track.
+
+Orientation
+-----------
+
+The pushbroom works with the satellite turned either way about its boresight:
+body x, the axis the slit moves along, can point along the direction of flight
+or against it. Turning the satellite round flips body y too, so the image comes
+out mirrored across track:
+
+- body x against the flight: on a north-to-south pass body y, and so sample 0,
+  is east;
+- body x along the flight: sample 0 is west.
+
+.. figure:: figures/geometry/orientation_axes.png
+   :width: 100%
+
+   The satellite's body axes over the ground on a north-to-south pass: z is the
+   boresight, x the axis the slit moves along, y = z × x along the slit, towards
+   sample 0. (a) Body x against the flight: y and sample 0 point east.
+   (b) Turned 180° about z, body x along the flight: y and sample 0 point west.
+   Schematic, not to scale (the box is not the spacecraft, the field of view is
+   widened); the lines of sight are from ``pixel_view_directions``. Made by
+   ``docs/scripts/orientation_figure.py``.
+
+All library captures are north-to-south (descending) passes. For HYPSO-2, 503 of
+667 captures fly with body x against the flight and 164 along it, and it follows
+the hemisphere: every capture south of 20°S flies with body x along the flight,
+157 of the 158 north of 45°N against it, and both occur in between. HYPSO-1 flies
+with body x against the flight in 132 of its 142 captures. Why the orientation
+depends on the hemisphere is set by how captures are planned and pointed, not by
+anything in this package.
+
+What it changes:
+
+- Georeferenced products are not affected: each pixel carries its own latitude
+  and longitude. Anything that uses sample order instead (sample 0 as "left", a
+  fixed east-west flip for display) is mirrored between the two kinds of capture.
+- Corrections fixed to the body keep their sign in body axes. The roll turns
+  the lines of sight towards +y, which is east in one orientation and west in
+  the other; the pitch towards +x, ahead or behind. A clock error instead moves
+  the ground along the flight in both. This is how a tilt and a clock offset
+  could be told apart, but here the orientation goes with the hemisphere
+  (`Tilt or clock: the flight direction`_).
+- The orientation of a capture can be read from the telemetry: body x points
+  along the flight when the boresight's ground point moves towards +x from
+  frame to frame (``docs/scripts/along_track_check.py``, ``speed_kms`` > 0).
+
+.. figure:: figures/geometry/orientation.png
+   :width: 100%
+
+   (a), (b) One exposure of a north-to-south pass seen from above, with body x
+   against and along the flight: the slit on the ground (light at sample 0,
+   dark at sample 1215), computed with ``pixel_view_directions`` and
+   ``ellipsoid_line_intersection`` for a satellite 572 km up looking straight
+   down. (c) Which way the library captures fly, by latitude (HYPSO-1 to the
+   left, HYPSO-2 to the right). Made by ``docs/scripts/orientation_figure.py``.
 
 Limb views
 ----------
@@ -541,6 +599,16 @@ Changes in 26.12 (branch attitude-frame-boresight)
   (TEME and roll 0, and the production settings). On 8 captures (6 HYPSO-2,
   2 HYPSO-1) all 16 comparisons agree to under 1 mm
   (the script writes the per-capture table).
+
+Changes in 26.12 (branch orientation-docs)
+------------------------------------------
+
+- `Orientation`_: body x points along or against the flight, which mirrors the
+  image across track; sample 0 is east on most north-to-south passes, not west
+  as these docs and the HYPSO-2 geometry file said before. Figure
+  ``orientation_axes.png`` and ``orientation.png``
+  (``docs/scripts/orientation_figure.py``). Wording of the
+  roll and pitch directions fixed to match. No code change.
 
 Changes in 26.12 (branch direct-target-check)
 ---------------------------------------------

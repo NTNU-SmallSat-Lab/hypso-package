@@ -62,7 +62,7 @@ class SensorProfile:
     #: "teme" (hypso.geometry.ATTITUDE_FRAME). From <sensor>_geometry.yaml.
     attitude_frame: str = "gcrs"
     #: Boresight pitch for direct georeferencing: every line of sight turned
-    #: about body y, degrees; positive tilts it ahead along track
+    #: about body y, degrees; positive tilts it towards body +x
     #: (hypso.geometry's ``boresight_pitch_deg``). From <sensor>_geometry.yaml.
     boresight_pitch_deg: float = 0.0
 
