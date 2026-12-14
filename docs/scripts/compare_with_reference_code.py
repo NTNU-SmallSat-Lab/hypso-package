@@ -11,9 +11,10 @@ patch applied verbatim):
   roll. Compared with this branch run with ``attitude_frame="teme"`` and roll 0: the two must
   agree to rounding (the refactor and the frame option change nothing).
 - ``patched``: :func:`legacy.direct_georeference_gcrs`, the GCRS patch (December
-  2026): body axes read as GCRS, body z tilted by the roll, -0.98 for HYPSO-2 and 0 for
-  HYPSO-1 (its per-satellite if/elif). Compared with this branch as ``georeference_l1b`` runs
-  it: GCRS and the sensor profile's ``boresight_roll_deg``.
+  2026): body axes read as GCRS, body z tilted by the roll. Compared with this branch as
+  ``georeference_l1b`` runs it: GCRS and the sensor profile's ``boresight_roll_deg``. Both get
+  the profile's roll, so the comparison tests the code, not the roll value (the patch's own
+  per-satellite rolls were -0.98 for HYPSO-2 and 0 for HYPSO-1; HYPSO-1 is -0.58 since 26.12.2).
 
 Both are run on the same frame pose (``processing.georeference._framepose``) on full
 captures. A capture directory is a library capture with an L1C (``*.L1C.nc``); captures with
@@ -35,8 +36,6 @@ import numpy as np
 import xarray as xr
 
 warnings.filterwarnings("ignore")
-#: the patch's per-satellite roll (its if/elif)
-PATCH_ROLL = {"HYPSO-1": 0.0, "HYPSO-2": -0.98}
 
 
 def distance_m(lat_a, lon_a, lat_b, lon_b):
@@ -67,7 +66,7 @@ def compare_capture(capture_dir):
          lambda: legacy.direct_georeference_teme(pose.copy(), **kw),
          lambda: hg.direct_georeference(pose.copy(), **kw, attitude_frame="teme", boresight_offset_deg=0.0)),
         ("patched vs branch(profile)",
-         lambda: legacy.direct_georeference_gcrs(pose.copy(), **kw, boresight_roll_deg=PATCH_ROLL[params.sat_id]),
+         lambda: legacy.direct_georeference_gcrs(pose.copy(), **kw, boresight_roll_deg=profile.boresight_roll_deg),
          lambda: hg.direct_georeference(pose.copy(), **kw, attitude_frame=profile.attitude_frame,
                                         boresight_offset_deg=profile.boresight_roll_deg)),
     ]
