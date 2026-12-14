@@ -60,14 +60,15 @@ def compare_capture(capture_dir):
     indirect = (tree["latitude"].values, tree["longitude"].values) if georef == "indirect" else None
     profile = params.sensor_profile
     kw = dict(image_height=params.image_height, aoi_offset=params.y_start)
+    kwb = dict(kw, ground_surface="ellipsoid")       # the legacy code intersects with the ellipsoid
 
     cases = [
         ("original vs branch(teme, roll 0)",
          lambda: legacy.direct_georeference_teme(pose.copy(), **kw),
-         lambda: hg.direct_georeference(pose.copy(), **kw, attitude_frame="teme", boresight_offset_deg=0.0)),
+         lambda: hg.direct_georeference(pose.copy(), **kwb, attitude_frame="teme", boresight_offset_deg=0.0)),
         ("patched vs branch(profile)",
          lambda: legacy.direct_georeference_gcrs(pose.copy(), **kw, boresight_roll_deg=profile.boresight_roll_deg),
-         lambda: hg.direct_georeference(pose.copy(), **kw, attitude_frame=profile.attitude_frame,
+         lambda: hg.direct_georeference(pose.copy(), **kwb, attitude_frame=profile.attitude_frame,
                                         boresight_offset_deg=profile.boresight_roll_deg)),
     ]
     rows = []

@@ -106,10 +106,10 @@ def figure_pipeline():
          "pixel_index_to_angle(aoi_offset + i·row_step): tangent law over the 8.135° slit, 1216 rows.\n"
          "Plus the boresight roll (HYPSO-2 −0.98°, HYPSO-1 −0.58°, from <sensor>_geometry.yaml).\n"
          "rotate_axis_angle(body z, body x, angle) → line of sight per frame and sample, ITRS.", C1, 0.105),
-        ("ellipsoid_line_intersection(camera, line of sight)",
-         "First point where the ray meets the WGS84 ellipsoid (height 0, no terrain), and t.\n"
-         "Done for 5 samples per frame: top, ¾, ½, ¼, bottom. Any t < 0: the ray misses the\n"
-         "Earth, and direct_georeference returns −1 (no direct coordinates for the capture).", C1, 0.105),
+        ("ellipsoid_line_intersection(camera, line of sight, height)",
+         "First point where the ray meets the WGS84 ellipsoid, and t; then twice more with the\n"
+         "ellipsoid raised by the EGM2008 geoid height N there (no terrain). 5 samples per frame:\n"
+         "top, ¾, ½, ¼, bottom. Any t < 0: the ray misses the Earth, and direct_georeference returns −1.", C1, 0.105),
         ("astropy ITRS → geodetic",
          "Latitude and longitude of the 5 ground points, and the path length |t|.", C1, 0.07),
         ("scipy griddata, cubic, over the sample index",
@@ -149,7 +149,7 @@ def figure_pipeline():
     ax.text(0.76, 0.30, "Changed in 26.12", fontsize=8.5, weight="bold", color=REF)
     ax.text(0.76, 0.285, "• attitude read as GCRS, not TEME\n  (frame_axes_itrs, attitude_frame)\n"
             "• boresight roll per satellite\n  (pixel_view_directions,\n  boresight_offset_deg,\n"
-            "  from <sensor>_geometry.yaml)\n• both recorded in\n  metadata/processing/georeference",
+            "  from <sensor>_geometry.yaml)\n• ground: EGM2008 geoid,\n  not the ellipsoid\n  (ground_surface)\n• all recorded in\n  metadata/processing/georeference",
             fontsize=7.5, color=REF, va="top", linespacing=1.4)
     ax.text(X, 0.0, "Boxes in blue: hypso.geometry functions that direct_georeference runs. Grey: inputs "
             "and the next processing step.", fontsize=7.5, color=MUTED)
@@ -397,7 +397,8 @@ def figure_utils(name, params, adcs, pose):
     mid = pose.shape[0] // 2
     sub = pose[mid:mid + 1].copy()
     lat5, lon5, _ = direct_georeference(sub, image_height=params.image_height, aoi_offset=params.y_start,
-                                        row_step=params.sample_div, boresight_offset_deg=roll)
+                                        row_step=params.sample_div, boresight_offset_deg=roll,
+                                        ground_surface="ellipsoid")   # same surface as the exact hits
     campos, bxx, bzz = frame_axes_itrs(sub)
     samples = np.arange(params.image_height)
     hits = ellipsoid_hit(campos, pixel_view_directions(bxx, bzz, samples, params.y_start, params.sample_div,

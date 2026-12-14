@@ -14,9 +14,9 @@ use :mod:`hypso.geometry`.
 
 Direct georeferencing uses the satellite's pointing geometry from its sensor
 profile (``hypso/sensors/<sensor>_geometry.yaml``): the boresight roll and the
-frame the ADCS quaternion is relative to. Both go into the product's
+frame the ADCS quaternion is relative to; the ground surface is the EGM2008 geoid. All go into the product's
 provenance (``metadata/processing/georeference``: ``boresight_roll_deg``,
-``attitude_frame``).
+``attitude_frame``, ``ground_surface`` and, for the geoid, ``geoid_model``).
 """
 import logging
 from pathlib import Path
@@ -24,7 +24,8 @@ from pathlib import Path
 import numpy as np
 import xarray as xr
 
-from hypso.geometry import compute_local_angles, direct_georeference, interpolate_at_frame_nc
+from hypso.geometry import compute_local_angles, direct_georeference, interpolate_at_frame_nc, \
+    GROUND_SURFACE, GeoidUnavailable, GEOID_MODEL
 from hypso.io.product import GEOMETRY_VARIABLES, SPATIAL_DIMS
 from hypso.io.provenance import add_step
 
@@ -134,10 +135,21 @@ def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct:
     direct_done = False
     if direct or latitudes is None:
         geometry = params.sensor_profile
-        lat, lon, _ = direct_georeference(framepose_data=framepose, image_height=params.image_height,
-                                          aoi_offset=params.y_start, row_step=params.sample_div, verbose=False,
-                                          boresight_offset_deg=geometry.boresight_roll_deg,
-                                          attitude_frame=geometry.attitude_frame)
+        direct_kw = dict(framepose_data=framepose, image_height=params.image_height,
+                         aoi_offset=params.y_start, row_step=params.sample_div, verbose=False,
+                         boresight_offset_deg=geometry.boresight_roll_deg,
+                         attitude_frame=geometry.attitude_frame)
+        # Ground surface: the EGM2008 geoid (mean sea level). Its grid comes from PROJ's CDN
+        # (cached) or a local install; without either, the ellipsoid is used, which moves the
+        # pixels by N * tan(view zenith), tens of metres. Logged and recorded in the provenance
+        # (ground_surface), never silent.
+        ground_surface = GROUND_SURFACE
+        try:
+            lat, lon, _ = direct_georeference(**direct_kw, ground_surface=ground_surface)
+        except GeoidUnavailable as e:
+            logger.warning("%s; direct georeferencing on the WGS84 ellipsoid instead of the geoid.", e)
+            ground_surface = "ellipsoid"
+            lat, lon, _ = direct_georeference(**direct_kw, ground_surface=ground_surface)
         # direct_georeference returns -1s when any line of sight misses the Earth
         if isinstance(lat, int) and isinstance(lon, int):
             logger.warning("ADCS telemetry points parts or all of the image off the Earth's horizon; "
@@ -165,6 +177,9 @@ def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct:
     if direct_done:
         parameters["boresight_roll_deg"] = params.sensor_profile.boresight_roll_deg
         parameters["attitude_frame"] = params.sensor_profile.attitude_frame
+        parameters["ground_surface"] = ground_surface
+        if ground_surface == "geoid":
+            parameters["geoid_model"] = GEOID_MODEL
     for name, value in sources.items():
         if value is not None and not isinstance(value, np.ndarray):
             parameters[f"{name}_file"] = Path(value).name
