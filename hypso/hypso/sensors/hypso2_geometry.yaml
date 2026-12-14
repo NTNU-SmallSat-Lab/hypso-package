@@ -1,0 +1,24 @@
+# HYPSO-2 pointing geometry for direct georeferencing (hypso.geometry).
+#
+# Read by hypso2.py into the sensor profile (SensorProfile.boresight_roll_deg,
+# SensorProfile.attitude_frame); hypso.processing.georeference.georeference_l1b
+# passes both to hypso.geometry.direct_georeference. Calling the geometry
+# functions directly uses their own defaults instead (roll 0, frame gcrs).
+# See docs/geometry.rst, "Attitude frame" and "Boresight roll".
+
+# Frame the ADCS quaternion rotates the body axes into: "gcrs" (inertial,
+# J2000) or "teme" (true equator, mean equinox of date; what the package
+# assumed before 26.12). The position telemetry is in TEME either way.
+attitude_frame: gcrs
+
+# Angle of the slit centre from body +z, about body x (the along-track axis),
+# in degrees. Negative turns the line of sight towards body +y, the sample 0
+# side of the slit (west on a daytime, north-to-south pass).
+# -0.98 is the lab's calibration (December 2026): the roll that minimises the
+# distance between direct and indirect (GCP) georeferencing, with attitude
+# frame gcrs. Checked on 660 library captures (docs/geometry.rst): median
+# -1.01, middle half -1.03 to -0.97; direct-to-indirect median distance
+# 12.3 km before 26.12, 4.9 km with this. The roll and the frame are
+# coupled: with attitude_frame teme the same captures give -0.76 (and -1.3
+# south of the equator), so this value is only right with gcrs.
+boresight_roll_deg: -0.98

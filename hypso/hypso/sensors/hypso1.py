@@ -8,7 +8,7 @@ import yaml
 
 from hypso.calibration.catalog import calibration_files as _catalog_files
 
-from . import SensorProfile, register_sensor
+from . import SensorProfile, load_geometry, register_sensor
 
 FWHM = np.array([9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6,
                   9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 9.6, 6.6, 6.6, 6.6, 6.6, 6.6,
@@ -54,6 +54,8 @@ HYPSO1_PROFILE = SensorProfile(
     calibration_files=_calibration_files,
     capture_type_thresholds=CAPTURE_TYPE_THRESHOLDS,
     capture_mode_crop_modes=CAPTURE_MODE_CROP_MODES,
+    # boresight roll and attitude frame for direct georeferencing: hypso1_geometry.yaml
+    **load_geometry(__package__, "hypso1"),
 )
 
 register_sensor(HYPSO1_PROFILE)

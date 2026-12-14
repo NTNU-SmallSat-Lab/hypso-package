@@ -1,0 +1,16 @@
+# HYPSO-1 pointing geometry for direct georeferencing (hypso.geometry).
+# Same schema as hypso2_geometry.yaml; read by hypso1.py into the sensor
+# profile. See docs/geometry.rst, "Attitude frame" and "Boresight roll".
+
+# Same ADCS as HYPSO-2: quaternion relative to GCRS (J2000), position in TEME.
+attitude_frame: gcrs
+
+# -0.58 from 139 library captures with indirect (GCP) georeferencing
+# (December 2026): the roll that matches indirect, with attitude_frame gcrs;
+# middle half -0.60 to -0.54, and -0.55 to -0.60 in every quarter from 2023
+# to 2026 (a fixed misalignment). Across-track error, median: +5.35 km with
+# roll 0, +0.03 km with this. (The patch that brought the GCRS change gave 0
+# for HYPSO-1; under TEME the matching roll was -0.36, which hid it.)
+# See docs/geometry.rst, "Boresight roll". HYPSO-1 re-entered on
+# 2026-11-02; this matters for reprocessing only.
+boresight_roll_deg: -0.58

@@ -1,3 +1,42 @@
+"""Where each HYPSO pixel looks: direct georeferencing and limb geometry from ADCS telemetry.
+
+The chain, for every frame (line) of a capture
+==============================================
+
+1. :func:`interpolate_at_frame_nc` / :func:`interpolate_at_frame`: the ADCS gives the
+   satellite position and attitude a few times a second (4 Hz around a capture). Both are
+   interpolated linearly to the time of each frame -> ``framepose`` (frames x 9).
+2. :func:`frame_axes_itrs`: the attitude quaternion becomes a rotation matrix
+   (:func:`utils.mat_from_quat`) whose columns are the body axes in an inertial frame. The
+   body x and z axes and the satellite position go to ITRS, the Earth-fixed frame of
+   latitude and longitude, with astropy at the frame's time.
+3. :func:`pixel_view_directions`: each sample (pixel along the slit) looks along body z
+   rotated about body x by its angle in the field of view (:func:`pixel_index_to_angle`)
+   plus the boresight roll (:func:`utils.rotate_axis_angle`).
+4. :func:`direct_georeference`: each line of sight is met with the WGS84 ellipsoid
+   (:func:`utils.ellipsoid_line_intersection`, height 0, no terrain) and turned into
+   geodetic latitude and longitude. Done for 5 samples per frame; the others are
+   interpolated (cubic) along the slit.
+   :func:`limb_geometry` instead finds the lowest point of each line of sight
+   (:func:`utils.ray_tangent_point`), for captures that look at the limb.
+5. :func:`compute_local_angles`: sun and satellite zenith and azimuth at those points.
+
+Frames
+======
+
+- TEME: true equator, mean equinox of the date. The ADCS position (and velocity) is in TEME.
+- GCRS: the inertial frame fixed at J2000 (equal to J2000/EME2000 within 0.02 arcsec). The
+  ADCS quaternion rotates body axes into GCRS (see :data:`ATTITUDE_FRAME`). Before 26.12 the
+  package read it as TEME, which turned every line of sight by the precession and nutation
+  since 2000 (0.37 degree in 2026).
+- ITRS: Earth-fixed, rotating with the Earth (WGS84 latitude, longitude and height are
+  defined on it). Every intersection with the ellipsoid is computed in ITRS.
+- Body: +z is the imager's line of sight (boresight), +x is about along track, +y = z x x
+  is along the slit. Sample 0 is on the +y side ("bottom of the frame"); on a daytime,
+  north-to-south pass that is west.
+
+See docs/geometry.rst for figures of all of this (docs/figures/geometry/).
+"""
 import logging
 
 import numpy as np
@@ -38,14 +77,29 @@ R_pl = 6356752.0
 
 # ----------------------------------------------------------------------
 
+#: Detector rows along the slit (the full spatial dimension of the sensor). A capture uses
+#: ``image_height`` of them, starting at row ``aoi_offset`` (``y_start``), every ``row_step``.
 hypso_height_sensor = 1216
 
 #: Full field of view along the slit, degrees (theoretical 8.008).
 HYPSO_FOV_DEG = 8.135
 
-#: Angle of the slit centre from the body +z axis, about the body x axis, degrees. Zero until a
-#: geometric (boresight) calibration gives a value.
+#: Angle of the slit centre from the body +z axis, about the body x axis (a roll), degrees.
+#: The functions' default only: each satellite's measured value is ``boresight_roll_deg`` in its
+#: sensor profile (``hypso/sensors/<sensor>_geometry.yaml``), which ``georeference_l1b`` passes in.
 BORESIGHT_OFFSET_DEG = 0.0
+
+#: Inertial frame the ADCS quaternion rotates the body axes into. ``"gcrs"``: the ADCS attitude
+#: is relative to an inertial frame fixed at J2000 (GCRS, which is J2000/EME2000 to within
+#: 0.02 arcsec), while the position telemetry is in TEME. ``"teme"``: the attitude is read as
+#: relative to TEME, as this package did before 26.12 (the true equator and mean equinox of the
+#: date). The two differ by precession and nutation since 2000, 0.37 degree in 2026 about the
+#: ecliptic pole, which moves a nadir pixel about 3 km, mostly across track. See
+#: docs/geometry.rst, "Attitude frame".
+ATTITUDE_FRAME = "gcrs"
+
+#: The values ``attitude_frame`` accepts.
+ATTITUDE_FRAMES = ("gcrs", "teme")
 
 
 def interpolate_at_frame_nc(adcs,
@@ -56,7 +110,12 @@ def interpolate_at_frame_nc(adcs,
                             verbose=False) -> np.ndarray:
     """:func:`interpolate_at_frame` for a product's ``metadata/adcs`` group:
     ``adcs`` is a dict of its variables (timestamps, position_x/y/z,
-    quaternion_s/x/y/z)."""
+    quaternion_s/x/y/z).
+
+    The position is in TEME (metres) and the quaternion is scalar first (s, x, y, z),
+    rotating body axes into GCRS. ``lines_timestamps`` is copied (``np.array``), so the
+    caller's array is left alone even though :func:`interpolate_at_frame` overwrites it.
+    """
 
     pos_x = adcs["position_x"]
     pos_y = adcs["position_y"]
@@ -71,7 +130,8 @@ def interpolate_at_frame_nc(adcs,
 
     adcs_timestamps = adcs["timestamps"]
 
-    # converting type "numpy.ma.MaskedArray" to "numpy.ndarray"
+    # converting type "numpy.ma.MaskedArray" to "numpy.ndarray" (np.array copies, which also
+    # protects the caller's lines_timestamps from the in-place rebuild below)
     pos = np.array(pos)
     quat = np.array(quat)
     adcs_timestamps = np.array(adcs_timestamps)
@@ -89,30 +149,48 @@ def interpolate_at_frame(adcs_timestamps: np.ndarray, position: np.ndarray,
                          exposure: float=25,
                          verbose=False) -> np.ndarray:
     """
-    Function to interpolate at the frame based on the quaternion, position and timestamps
+    Satellite position and attitude at the time of every frame.
+
+    The ADCS samples position and attitude a few times a second; the imager takes
+    ``frame_count`` frames at ``framerate``. Each of the seven numbers (position x, y, z and
+    the quaternion's four components) is interpolated linearly in time to each frame.
+
+    Frame times: with ``framerate > 0`` (the default, and what ``georeference_l1b`` uses)
+    only the first recorded timestamp is kept, and frame ``i`` is at
+    ``t_0 - exposure / 2 + i / framerate``: the middle of its exposure, on an exact frame
+    clock. ``framerate = 0`` keeps the recorded timestamps. On the HYPSO-2 library captures
+    the two agree to about 10 ms, and give the same along-track error.
+
+    The quaternion components are interpolated one by one (not slerp) and not
+    renormalised here; :func:`utils.mat_from_quat` normalises. Between ADCS samples 0.25 s
+    apart the difference from slerp is negligible.
 
     Parameters
     ----------
     adcs_timestamps
-        ADCS sample times (s).
+        ADCS sample times, unix seconds, increasing.
     position
-        Satellite positions at the ADCS times.
+        ``(n, 3)`` satellite positions at the ADCS times, TEME, metres.
     quaternion
-        Attitude quaternions at the ADCS times.
+        ``(n, 4)`` attitude quaternions at the ADCS times, scalar first, rotating body
+        axes into the inertial frame (GCRS, see :data:`ATTITUDE_FRAME`).
     lines_timestamps
-        lines_Timestamps
+        Frame timestamps, unix seconds. **Overwritten in place** when ``framerate > 0``
+        (pass a copy if you need it; :func:`interpolate_at_frame_nc` does).
     additional_time_offset
-        Tuning offset for timestamps
+        Seconds added to every frame time before interpolating (a tuning knob: moves the
+        whole capture along track). 0 in production.
     framerate
-        framerate in fps
+        Frames per second; 0 to use the recorded timestamps as they are.
     exposure
-        Exposure time in milliseconds
+        Exposure time in milliseconds (half of it is taken off the first timestamp).
 
     Returns
     -------
     numpy.ndarray or int
-        One row per frame: frame time, flash index, ECI position x, y, z (m) and
-        attitude quaternion q0-q3; -1 if the inputs are inconsistent.
+        ``framepose``, one row per frame: frame time (unix s), frame index, position x,
+        y, z (TEME, m), quaternion s, x, y, z. -1 if the inputs are inconsistent or the
+        ADCS samples do not cover every frame (no extrapolation).
     """
 
     if adcs_timestamps.shape[0] != position.shape[0]:
@@ -127,13 +205,16 @@ def interpolate_at_frame(adcs_timestamps: np.ndarray, position: np.ndarray,
     if verbose:
         logger.info("ADCS samples: %d", adcs_timestamps.shape[0])
 
-    # Workaround for making proper timestamps based on framerate and exposure time
+    # Rebuild the frame times on an exact frame clock from the first timestamp: the recorded
+    # ones carry jitter from the software that stamps them. Each frame's time is the middle
+    # of its exposure (start - exposure / 2 for frame 0, which is what the first stamp marks).
+    # This overwrites lines_timestamps in place.
     if framerate > 0.0:
         starttime = lines_timestamps[0]
         for i in range(lines_timestamps.shape[0]):
             lines_timestamps[i] = starttime - exposure / (2 * 1000.0) + i / framerate
 
-    # Add offset
+    # Optional global time shift (a new array from here on)
     lines_timestamps = lines_timestamps + additional_time_offset
 
     # ADCS data time boundary
@@ -148,7 +229,9 @@ def interpolate_at_frame(adcs_timestamps: np.ndarray, position: np.ndarray,
         logger.info("ADCS time range: %17.6f to %17.6f", adcs_ts_start, adcs_ts_end)
         logger.info("Frame time range: %17.6f to %17.6f", frame_ts_start, frame_ts_end)
 
-    # The ADCS time range needs to completely include the frames/lines time range
+    # The ADCS time range needs to completely include the frames/lines time range: griddata
+    # does not extrapolate (it would return NaN), so a capture that runs past the telemetry
+    # cannot be georeferenced directly
     if frame_ts_start < adcs_ts_start:
         logger.error("Frame timestamps begin earlier than ADCS data!")
         return -1
@@ -163,7 +246,10 @@ def interpolate_at_frame(adcs_timestamps: np.ndarray, position: np.ndarray,
         logger.info("%d sample(s) inside frame time range", np.sum(a & b))
         logger.info("Interpolating %d frames", frame_count)
 
-    interpolation_method = 'linear'  # 'cubic' causes errors sometimes: "ValueError: Expect x to not have duplicates"
+    # Linear in time, one component at a time. 'cubic' causes errors sometimes:
+    # "ValueError: Expect x to not have duplicates" (repeated ADCS timestamps). At 4 Hz the
+    # orbit is a straight line to well under a metre between samples.
+    interpolation_method = 'linear'
 
     posdata_eci_x_interp = si.griddata(adcs_timestamps, position[:,0], lines_timestamps, method=interpolation_method)
     posdata_eci_y_interp = si.griddata(adcs_timestamps, position[:,1], lines_timestamps, method=interpolation_method)
@@ -174,6 +260,7 @@ def interpolate_at_frame(adcs_timestamps: np.ndarray, position: np.ndarray,
     quatdata_q2_interp = si.griddata(adcs_timestamps, quaternion[:,2], lines_timestamps, method=interpolation_method)
     quatdata_q3_interp = si.griddata(adcs_timestamps, quaternion[:,3], lines_timestamps, method=interpolation_method)
 
+    # Column 1 of framepose: the frame index 0 .. frame_count - 1 ("flash" = one exposure)
     flashindices = np.linspace(0, frame_count - 1, frame_count).astype(np.int32)
 
     framepose_data = np.column_stack((lines_timestamps, flashindices, posdata_eci_x_interp, posdata_eci_y_interp, posdata_eci_z_interp, quatdata_q0_interp, quatdata_q1_interp, quatdata_q2_interp, quatdata_q3_interp))
@@ -202,8 +289,11 @@ def pixel_index_to_angle(index, aoi_offset, fov_full, pixels_full) -> float:
         offset angle to pixel from the fov center in radians
     """
 
+    # Row on the full detector (callers pass index * row_step for subsampled captures)
     full_index = index + aoi_offset
 
+    # Position of the row across the slit, -0.5 (row 0) to +0.5 (last row). The centre of
+    # the slit is between the two middle rows (607.5 for 1216 rows), not on a row.
     # the angles
     #   -fov/4, 0, and fov/4
     # do *not* correspond to pixel nuber (starting at 1)
@@ -214,22 +304,40 @@ def pixel_index_to_angle(index, aoi_offset, fov_full, pixels_full) -> float:
     # linear
     # angle = fov_full*(full_index/(pixels_full-1) - 0.5) * m.pi / 180.0
 
-    # trigonometric
+    # trigonometric: the slit is imaged through a lens, so equal steps on the detector are
+    # equal steps in tan(angle), not in angle (a pinhole camera). The edge rows are at
+    # +-fov/2 exactly; between them the difference from the linear form is tiny for an
+    # 8 degree field of view, but this is the right one.
     pixel_position_decimal = (full_index / (pixels_full - 1) - 0.5)
     tan_fov = m.tan((fov_full/2.0) * (m.pi/180.0))
     angle = m.atan(2.0 * tan_fov * pixel_position_decimal)
     return angle
 
 
-def frame_axes_itrs(framepose_data: np.ndarray, additional_time_offset: float = 0.0) -> tuple:
+def frame_axes_itrs(framepose_data: np.ndarray, additional_time_offset: float = 0.0,
+                    attitude_frame: str = ATTITUDE_FRAME) -> tuple:
     """Camera position and body x and z axes of every frame, in ITRS.
+
+    The position telemetry is in TEME. The quaternion rotates the body axes into an inertial
+    frame named by ``attitude_frame``: GCRS (J2000) by default, or TEME (the behaviour before
+    26.12). Both are taken to ITRS, the Earth-fixed frame of the ground coordinates, with
+    astropy at each frame's time.
+
+    The axes are unit vectors and the frames share their origin (the Earth's centre), so
+    astropy transforms them as positions of 1 m: a pure rotation, with no aberration or
+    parallax.
 
     Parameters
     ----------
     framepose_data
-        Per-frame position and attitude (from :func:`interpolate_at_frame`).
+        Per-frame pose (from :func:`interpolate_at_frame`): column 0 the unix time, 2-4 the
+        TEME position (m), 5-8 the quaternion (scalar first).
     additional_time_offset
-        Seconds added to the frame times for the TEME to ITRS transformation.
+        Seconds added to the frame times for the transformations to ITRS (rotates the
+        result about the Earth's axis: an east-west shift on the ground).
+    attitude_frame
+        ``"gcrs"`` or ``"teme"``: the frame the quaternion rotates the body axes into
+        (see :data:`ATTITUDE_FRAME`).
 
     Returns
     -------
@@ -237,30 +345,50 @@ def frame_axes_itrs(framepose_data: np.ndarray, additional_time_offset: float = 
         ``(frames, 3)`` each: position in metres, axes as unit vectors. Body z is the
         imager's pointing direction, body x is about along track for a nadir capture.
     """
+    if attitude_frame not in ATTITUDE_FRAMES:
+        raise ValueError(f"attitude_frame must be one of {ATTITUDE_FRAMES}, got {attitude_frame!r}")
+    attitude_frame_class = {"gcrs": astropy.coordinates.GCRS, "teme": astropy.coordinates.TEME}[attitude_frame]
+
     times = framepose_data[:, 0]
     pos_teme = framepose_data[:, 2:5]
-    quat_teme = framepose_data[:, 5:9]  # expresses rotation of body axes to TEME axes
+    quat = framepose_data[:, 5:9]  # rotates body axes into the attitude frame
     frame_count = times.shape[0]
 
     campos_itrs = np.zeros([frame_count, 3])
     body_x_itrs = np.zeros([frame_count, 3])
     body_z_itrs = np.zeros([frame_count, 3])
 
-    # Body z is the imager's pointing direction, x is usually the along track direction
+    # Body z is the imager's pointing direction, x is usually the along track direction.
+    # The boresight roll is not applied here but per sample in pixel_view_directions.
     body_x_body = np.array([1.0, 0.0, 0.0])
     body_z_body = np.array([0.0, 0.0, 1.0])
 
     for i in range(frame_count):
+        # Each frame at its own time: ITRS turns with the Earth (465 m/s at the equator) and
+        # TEME/GCRS drift slowly, so every transformation needs the frame's obstime
         time_astropy = astropy.time.Time(times[i] + additional_time_offset, format='unix')
-        mat = mat_from_quat(quat_teme[i, :])
-        body_x_teme = np.matmul(mat, body_x_body)
-        body_z_teme = np.matmul(mat, body_z_body)
+        itrs_frame = astropy.coordinates.ITRS(obstime=time_astropy)
+        # Rotation body -> attitude frame; its columns are the body axes in that frame
+        # (mat_from_quat normalises the interpolated quaternion first; note it does so in
+        # place, on this row of framepose_data)
+        mat = mat_from_quat(quat[i, :])
+        body_x_att = np.matmul(mat, body_x_body)
+        body_z_att = np.matmul(mat, body_z_body)
 
-        # TEME and ITRS share the origin, so the axes transform like positions
-        teme = astropy.coordinates.TEME(astropy.coordinates.CartesianRepresentation(
-            np.column_stack([body_x_teme, body_z_teme, pos_teme[i, :]]) * astropy.units.m), obstime=time_astropy)
-        itrs = teme.transform_to(astropy.coordinates.ITRS(obstime=time_astropy)).cartesian.xyz.to_value(astropy.units.m)
-        body_x_itrs[i, :], body_z_itrs[i, :], campos_itrs[i, :] = itrs[:, 0], itrs[:, 1], itrs[:, 2]
+        if attitude_frame == "teme":
+            # One transformation for axes and position, exactly as before 26.12
+            teme = astropy.coordinates.TEME(astropy.coordinates.CartesianRepresentation(
+                np.column_stack([body_x_att, body_z_att, pos_teme[i, :]]) * astropy.units.m), obstime=time_astropy)
+            itrs = teme.transform_to(itrs_frame).cartesian.xyz.to_value(astropy.units.m)
+            body_x_itrs[i, :], body_z_itrs[i, :], campos_itrs[i, :] = itrs[:, 0], itrs[:, 1], itrs[:, 2]
+        else:
+            axes = attitude_frame_class(astropy.coordinates.CartesianRepresentation(
+                np.column_stack([body_x_att, body_z_att]) * astropy.units.m), obstime=time_astropy)
+            axes_itrs = axes.transform_to(itrs_frame).cartesian.xyz.to_value(astropy.units.m)
+            pos = astropy.coordinates.TEME(astropy.coordinates.CartesianRepresentation(
+                pos_teme[i, :] * astropy.units.m), obstime=time_astropy)
+            body_x_itrs[i, :], body_z_itrs[i, :] = axes_itrs[:, 0], axes_itrs[:, 1]
+            campos_itrs[i, :] = pos.transform_to(itrs_frame).cartesian.xyz.to_value(astropy.units.m)
 
     return campos_itrs, body_x_itrs, body_z_itrs
 
@@ -289,22 +417,44 @@ def pixel_view_directions(body_x_itrs: np.ndarray, body_z_itrs: np.ndarray, samp
         ``(frames, samples, 3)`` directions.
     """
     sample_indices = np.atleast_1d(np.asarray(sample_indices, dtype=float))
+    # One angle per sample, the same for every frame: the sample's position in the field of
+    # view (tangent law over the slit) plus the boresight roll. Both are rotations about
+    # body x, so they simply add. A negative angle turns body z towards +y, the sample 0 side.
     angles = [pixel_index_to_angle(index * row_step, aoi_offset, fov, hypso_height_sensor)
               + m.radians(boresight_offset_deg) for index in sample_indices]
     directions = np.zeros([body_x_itrs.shape[0], len(angles), 3])
     for i in range(body_x_itrs.shape[0]):
         for j, angle in enumerate(angles):
+            # Rodrigues: body z rotated about body x (both in ITRS) -> unit line of sight
             directions[i, j, :] = rotate_axis_angle(body_z_itrs[i, :], body_x_itrs[i, :], angle)
     return directions
 
 
 def limb_geometry(framepose_data: np.ndarray, sample_indices, aoi_offset: int, row_step: int = 1,
                   fov: float = HYPSO_FOV_DEG, boresight_offset_deg: float = BORESIGHT_OFFSET_DEG,
-                  additional_time_offset: float = 0.0) -> dict:
+                  additional_time_offset: float = 0.0, attitude_frame: str = ATTITUDE_FRAME) -> dict:
     """Tangent points of slit samples' lines of sight, for captures that look at the limb.
 
     The tangent point is the lowest geodetic point of the ray. A ray that hits the Earth gets
     a negative altitude; :func:`direct_georeference` is the function for those.
+
+    Parameters
+    ----------
+    framepose_data
+        Per-frame position and attitude (from :func:`interpolate_at_frame`).
+    sample_indices
+        Sample indices within the capture.
+    aoi_offset, row_step
+        Sample ``i`` is detector row ``aoi_offset + i * row_step``.
+    fov
+        Full field of view along the slit, degrees.
+    boresight_offset_deg
+        Boresight roll: angle of the slit centre from body +z, about body x, degrees.
+    additional_time_offset
+        Seconds added to the frame times for the transformations to ITRS.
+    attitude_frame
+        Frame the quaternion rotates the body axes into, ``"gcrs"`` or ``"teme"``
+        (see :data:`ATTITUDE_FRAME`).
 
     Returns
     -------
@@ -312,7 +462,7 @@ def limb_geometry(framepose_data: np.ndarray, sample_indices, aoi_offset: int, r
         ``latitude``, ``longitude`` (degrees), ``altitude`` and ``range`` (metres), each
         ``(frames, samples)``; ``campos_itrs`` ``(frames, 3)``; ``sample_indices``.
     """
-    campos, body_x, body_z = frame_axes_itrs(framepose_data, additional_time_offset)
+    campos, body_x, body_z = frame_axes_itrs(framepose_data, additional_time_offset, attitude_frame)
     directions = pixel_view_directions(body_x, body_z, sample_indices, aoi_offset, row_step,
                                        fov, boresight_offset_deg)
     shape = directions.shape[:2]
@@ -326,7 +476,8 @@ def limb_geometry(framepose_data: np.ndarray, sample_indices, aoi_offset: int, r
 
 def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_offset: int=266,
                         verbose = False, row_step: int = 1, fov: float = HYPSO_FOV_DEG,
-                        boresight_offset_deg: float = BORESIGHT_OFFSET_DEG) -> tuple:
+                        boresight_offset_deg: float = BORESIGHT_OFFSET_DEG,
+                        attitude_frame: str = ATTITUDE_FRAME) -> tuple:
     """
     Compute pixel coordinates (lat lon) using the framepose data
 
@@ -344,7 +495,12 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     fov
         Full field of view along the slit, degrees.
     boresight_offset_deg
-        Angle of the slit centre from body +z, about body x, degrees.
+        Boresight roll: angle of the slit centre from body +z, about body x, degrees.
+        Negative turns the line of sight towards body +y, the sample 0 side of the slit.
+        ``georeference_l1b`` passes the satellite's ``boresight_roll_deg``.
+    attitude_frame
+        Frame the quaternion rotates the body axes into, ``"gcrs"`` (default) or
+        ``"teme"`` (before 26.12); see :data:`ATTITUDE_FRAME`.
 
     Returns
     -------
@@ -355,20 +511,21 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     All three are -1 if the line of sight misses the Earth.
     """
 
-    # This time parameter is an offset to the time used in determining the
-    # to the rotation of the earth, effectively shifting the lotations east-west
-    # The north south offset is in the "interpolate_at_frame()" function
+    # Tuning knob, 0 in production: seconds added to the frame times for the transformations
+    # to ITRS. That rotates everything about the Earth's axis, i.e. shifts the locations
+    # east-west. (The along-track counterpart is additional_time_offset in
+    # interpolate_at_frame, which moves the pose itself.)
     additional_time_offset = -650.0 * 0.0 + 0.0
 
     times = framepose_data[:, 0]
-    pos_teme = framepose_data[:, 2:5]
-    quat_teme = framepose_data[:, 5:9] # expresses rotation of body axes to TEME axes
-
     frame_count = times.shape[0]
 
     # Computing the coordinates for every single pixel in python takes a long time.
     # This method computes the latlons for only 5 pixels in every frame/line
-    # and uses linear/cubic interpolation to determine the coords for the rest of the pixels.
+    # and uses cubic interpolation to determine the coords for the rest of the pixels.
+    # Along one frame the ground points lie on a smooth curve (the slit is a fan of rays
+    # meeting a smooth ellipsoid), so this is good to about 0.15 m on a real capture
+    # (docs/figures/geometry/utils.png). With terrain it would not be: a DEM needs every pixel.
 
     latlon_top = np.zeros([frame_count, 2])
     latlon_mid_top = np.zeros([frame_count, 2])
@@ -385,10 +542,13 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     if verbose:
         logger.info("Computing pixel latitude and longitude coordinates ...")  # computing pixel lat,lon's
 
+    # Camera position and body axes of every frame, in ITRS (step 2 of the module docstring)
+    campos_itrs, body_x_itrs, body_z_itrs = frame_axes_itrs(framepose_data, additional_time_offset, attitude_frame)
     # Five samples per frame, top (highest index) to bottom; the rest are interpolated below.
     # Top == -y axis side of slit ; Bot == +y axis side of slit
-    campos_itrs, body_x_itrs, body_z_itrs = frame_axes_itrs(framepose_data, additional_time_offset)
+    # (0-based indices; the interpolation below uses the same points as 1-based positions)
     five_samples = [image_height - 1, 3 * image_height / 4 - 1, image_height / 2 - 1, image_height / 4 - 1, 0]
+    # Their lines of sight, (frames, 5, 3), including the boresight roll (step 3)
     view_dirs = pixel_view_directions(body_x_itrs, body_z_itrs, five_samples, aoi_offset, row_step,
                                       fov, boresight_offset_deg)
 
@@ -396,20 +556,23 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     pointing_off_earth_indicator = 0
     for i in range(frame_count):
 
-        # converting frame/line unix timestamp to an astropy time type
+        # converting frame/line unix timestamp to an astropy time type (needed to tell
+        # astropy which ITRS, i.e. which Earth rotation, the ground points belong to)
         time_astropy = astropy.time.Time(times[i] + additional_time_offset, format='unix')
 
         view_dir_top, view_dir_mid_top, view_dir_mid, view_dir_mid_bot, view_dir_bot = view_dirs[i]
 
         # Given direction and position, draw a ray and find the closest intersection of
-        # the ray with the earth ellipsoid.
-        # Obtain the the intersection position in ITRS frame
+        # the ray with the earth ellipsoid (WGS84, height 0: no terrain, no geoid).
+        # Obtain the the intersection position in ITRS frame, and t, the distance along
+        # the unit line of sight (t = -1 if the ray misses the Earth)
         pos_itrs_viewpoint_top, t1     = ellipsoid_line_intersection(campos_itrs[i, :], view_dir_top)
         pos_itrs_viewpoint_mid_top, t2 = ellipsoid_line_intersection(campos_itrs[i, :], view_dir_mid_top)
         pos_itrs_viewpoint_mid, t3     = ellipsoid_line_intersection(campos_itrs[i, :], view_dir_mid)
         pos_itrs_viewpoint_mid_bot, t4 = ellipsoid_line_intersection(campos_itrs[i, :], view_dir_mid_bot)
         pos_itrs_viewpoint_bot, t5     = ellipsoid_line_intersection(campos_itrs[i, :], view_dir_bot)
 
+        # Path length camera -> ground (m): |t * unit direction| = t
         pathlength_top[i]     = m.sqrt(((t1 * view_dir_top)**2).sum())
         pathlength_mid_top[i] = m.sqrt(((t2 * view_dir_mid_top)**2).sum())
         pathlength_mid[i]     = m.sqrt(((t3 * view_dir_mid)**2).sum())
@@ -429,19 +592,23 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
         pos_viewpoint_mid_bot_astropy_itrs = astropy.coordinates.ITRS(pos_itrs_viewpoint_mid_bot_astropy_certesian, obstime=time_astropy)
         pos_viewpoint_bot_astropy_itrs = astropy.coordinates.ITRS(pos_itrs_viewpoint_bot_astropy_certesian, obstime=time_astropy)
 
-        # Read lat,lon from the astropy ITRS position variable
+        # Read lat,lon from the astropy ITRS position variable: geodetic (WGS84) latitude
+        # and longitude in degrees, longitude in -180 .. 180
         latlon_top[i, :]     = np.array([pos_viewpoint_top_astropy_itrs.earth_location.geodetic.lat.value, pos_viewpoint_top_astropy_itrs.earth_location.geodetic.lon.value])
         latlon_mid_top[i, :] = np.array([pos_viewpoint_mid_top_astropy_itrs.earth_location.geodetic.lat.value, pos_viewpoint_mid_top_astropy_itrs.earth_location.geodetic.lon.value])
         latlon_mid[i, :]     = np.array([pos_viewpoint_mid_astropy_itrs.earth_location.geodetic.lat.value, pos_viewpoint_mid_astropy_itrs.earth_location.geodetic.lon.value])
         latlon_mid_bot[i, :] = np.array([pos_viewpoint_mid_bot_astropy_itrs.earth_location.geodetic.lat.value, pos_viewpoint_mid_bot_astropy_itrs.earth_location.geodetic.lon.value])
         latlon_bot[i, :]     = np.array([pos_viewpoint_bot_astropy_itrs.earth_location.geodetic.lat.value, pos_viewpoint_bot_astropy_itrs.earth_location.geodetic.lon.value])
 
-        # Check if hypso was pointing off the earth
+        # Check if hypso was pointing off the earth: a miss gives t = -1, so the five signs
+        # add up to 5 only if all five rays hit
         five = int(np.sign(t1)) + int(np.sign(t2)) + int(np.sign(t3)) + int(np.sign(t4)) + int(np.sign(t5))
         # has to equal 5. if not, this frame/line was pointing off the earth
         if five == 5:
             pointing_off_earth_indicator += 1
 
+    # One frame with a ray past the horizon (a limb capture, or a slew) and the whole capture
+    # gets no direct coordinates; georeference_l1b checks for the -1 and warns
     if pointing_off_earth_indicator != frame_count:
         logger.error("At least one pixel was pointing beyond the earth's horizon!")
         return -1, -1, -1
@@ -464,6 +631,10 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     pixels_lon = np.zeros([frame_count, image_height])
     pixels_pathlength = np.zeros([frame_count, image_height])
 
+    # The five computed samples as 1-based positions (sample i is position i + 1), and every
+    # sample of the frame. Cubic through five points along the slit.
+    # Known limitation: longitude is interpolated as a plain number, so a frame that crosses
+    # the antimeridian (+-180) would be interpolated through 0 instead.
     subsample_pixels_indices = np.array([image_height, 3 * image_height / 4, image_height / 2, image_height / 4, 1])
     all_pixels_indices = np.linspace(1, image_height, image_height)
 
