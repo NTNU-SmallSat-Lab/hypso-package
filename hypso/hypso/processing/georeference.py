@@ -11,6 +11,12 @@ Two sources of pixel coordinates:
 Without indirect coordinates the direct ones become ``latitude`` and
 ``longitude`` too. Frame interpolation, direct georeferencing and the angles
 use :mod:`hypso.geometry`.
+
+Direct georeferencing uses the satellite's pointing geometry from its sensor
+profile (``hypso/sensors/<sensor>_geometry.yaml``): the boresight roll and the
+frame the ADCS quaternion is relative to. Both go into the product's
+provenance (``metadata/processing/georeference``: ``boresight_roll_deg``,
+``attitude_frame``).
 """
 import logging
 from pathlib import Path
@@ -31,6 +37,9 @@ _ANGLES = ("sensor_zenith", "sensor_azimuth", "solar_zenith", "solar_azimuth", "
 
 def _framepose(tree: xr.DataTree, params: CaptureParams):
     # run_frame_interpolation: per-frame pose from ADCS telemetry and line timestamps.
+    # timestamps_srv is preferred when the product has it, else timestamps. Only the first one
+    # matters: interpolate_at_frame rebuilds the rest from the frame rate and exposure
+    # (capture_config). (No HYPSO-2 library capture checked so far stores timestamps_srv.)
     adcs = tree["metadata/adcs"].to_dataset(inherit=False)
     timing = tree["metadata/timing"].to_dataset(inherit=False)
     timestamps = timing["timestamps_srv"] if "timestamps_srv" in timing else timing["timestamps"]
@@ -42,7 +51,11 @@ def _framepose(tree: xr.DataTree, params: CaptureParams):
 
 
 def _angles(framepose, latitudes, longitudes, params: CaptureParams) -> dict:
-    # run_angles_geometry.
+    # run_angles_geometry: sun and sensor angles at the pixels. compute_local_angles works on
+    # five samples per frame (both ends, the quarters, the middle) and interpolates the rest,
+    # like direct_georeference. The sensor angles depend on the satellite position and the
+    # pixel coordinates only, so they follow whichever coordinates are passed (indirect or
+    # direct), not the attitude.
     samples = params.image_height
     indices = np.array([0, samples // 4 - 1, samples // 2 - 1, 3 * samples // 4 - 1, samples - 1], dtype="uint16")
     sun_azimuth, sun_zenith, sat_azimuth, sat_zenith = compute_local_angles(
@@ -84,6 +97,8 @@ def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct:
         Also compute direct georeferencing from the ADCS telemetry
         (``latitude_direct``, ``longitude_direct``, ``<angle>_direct``).
         Skipped with a warning if the telemetry points off the Earth.
+        Uses the sensor profile's ``boresight_roll_deg`` and
+        ``attitude_frame``.
 
     Returns
     -------
@@ -112,10 +127,18 @@ def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct:
         for name, values in _angles(framepose, latitudes, longitudes, params).items():
             out[name] = (SPATIAL_DIMS, values)
 
+    # Direct georeferencing from the ADCS telemetry alone, with this satellite's pointing
+    # geometry (sensor profile, from hypso/sensors/<sensor>_geometry.yaml): the boresight roll
+    # and the frame the attitude quaternion is relative to. Written as *_direct next to the
+    # indirect coordinates, or as the main coordinates when there are no indirect ones.
     direct_done = False
     if direct or latitudes is None:
+        geometry = params.sensor_profile
         lat, lon, _ = direct_georeference(framepose_data=framepose, image_height=params.image_height,
-                                          aoi_offset=params.y_start, row_step=params.sample_div, verbose=False)
+                                          aoi_offset=params.y_start, row_step=params.sample_div, verbose=False,
+                                          boresight_offset_deg=geometry.boresight_roll_deg,
+                                          attitude_frame=geometry.attitude_frame)
+        # direct_georeference returns -1s when any line of sight misses the Earth
         if isinstance(lat, int) and isinstance(lon, int):
             logger.warning("ADCS telemetry points parts or all of the image off the Earth's horizon; "
                            "no direct georeferencing for this capture.")
@@ -139,6 +162,9 @@ def georeference_l1b(tree: xr.DataTree, latitudes=None, longitudes=None, direct:
     source = tree.encoding.get("source")
     result.encoding.pop("source", None)
     parameters = {"georeferencing": "indirect" if latitudes is not None else "direct", "direct": direct_done}
+    if direct_done:
+        parameters["boresight_roll_deg"] = params.sensor_profile.boresight_roll_deg
+        parameters["attitude_frame"] = params.sensor_profile.attitude_frame
     for name, value in sources.items():
         if value is not None and not isinstance(value, np.ndarray):
             parameters[f"{name}_file"] = Path(value).name

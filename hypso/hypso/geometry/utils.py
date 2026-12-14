@@ -1,3 +1,6 @@
+"""Geometry helpers for :mod:`hypso.geometry.geometry`: quaternions and rotations, rays and
+the WGS84 ellipsoid, coordinate conversions. Figures of what each does:
+docs/figures/geometry/utils.png (docs/geometry.rst, "Helpers")."""
 import logging
 import math as m
 import numpy as np
@@ -82,19 +85,29 @@ def minimum_bounding_rectangle(points) -> np.ndarray:
 
 def mat_from_quat(quat) -> np.ndarray:
     """
-    Matrix from Quaternion
+    Rotation matrix of a unit quaternion.
+
+    ``R @ v`` turns a vector given in body axes into the same vector in the frame the
+    quaternion is relative to (GCRS for the HYPSO ADCS), so the columns of ``R`` are the
+    body x, y and z axes in that frame. This is the standard (Hamilton, active) form:
+    ``R v = q v q*``.
 
     Parameters
     ----------
     quat
-        must be a four element list of numbers or 4 element nump array
+        Four numbers, scalar first: ``(w, x, y, z)`` = ``(cos(a/2), sin(a/2) * axis)`` for
+        a rotation by ``a`` about ``axis``. Normalised to unit length **in place** first
+        (interpolated quaternions are slightly shorter than 1), so a numpy row passed in
+        is changed.
 
     Returns
     -------
     out
-        a 3x3 numpy array containing the rotation matrix
+        3x3 rotation matrix.
     """
 
+    # Normalise in place: a linearly interpolated quaternion is a little shorter than 1,
+    # and a non-unit quaternion would give a matrix that also scales
     mag = m.sqrt(quat[0]**2 + quat[1]**2 + quat[2]**2 + quat[3]**2)
     quat[0] /= mag
     quat[1] /= mag
@@ -113,6 +126,8 @@ def mat_from_quat(quat) -> np.ndarray:
     xz = quat[1]*quat[3]
     zy = quat[3]*quat[2]
 
+    # Standard unit-quaternion rotation matrix, written with the products above. Column k is
+    # body axis k in the inertial frame.
     mat = np.zeros([3, 3])
 
     mat[0, 0] = w2 + x2 - y2 - z2
@@ -130,23 +145,30 @@ def mat_from_quat(quat) -> np.ndarray:
 
 def rotate_axis_angle(vec, axis, angle) -> np.ndarray:
     """
-    Rotate vector ``vec`` around ``axis`` by ``angle``.
+    Rotate vector ``vec`` around ``axis`` by ``angle`` (Rodrigues' formula).
+
+    Right-handed: with the thumb along ``axis``, a positive angle turns ``vec`` the way the
+    fingers curl. For the HYPSO slit (``vec`` = body z, ``axis`` = body x) a positive angle
+    turns the line of sight towards -y, a negative one towards +y (the sample 0 side).
 
     Parameters
     ----------
     vec
-        column vector
+        Vector to rotate, shape (3,).
     axis
-        column vector of unit length
+        Rotation axis, shape (3,), of unit length (not checked).
     angle
-        angle in radians
+        Angle in radians.
 
     Returns
     -------
     out
-        vector vec rotated arous the given axis by the given angle
+        ``vec`` rotated about ``axis`` by ``angle``; same length as ``vec``.
     """
 
+    # Rodrigues: v cos(a) + (k x v) sin(a) + k (k . v)(1 - cos(a)), k the unit axis.
+    # The three terms: the part of v kept, the part turned a quarter round the axis, and the
+    # component along the axis, which does not rotate.
     dot = np.dot(vec, axis)
     cross = np.cross(axis, vec)
     vec_rot = vec*m.cos(angle) + axis*(dot)*(1.0 - m.cos(angle)) + cross*m.sin(angle)
@@ -185,33 +207,43 @@ R_pl = 6356752.0
 
 def ellipsoid_line_intersection(point, direction) -> Tuple[float, float]:
     """
-    Calculates the ellipsodie and line intersection
+    First point where a ray meets the WGS84 ellipsoid (height 0).
+
+    Solves ``|point + t * direction|`` on the ellipsoid ``x^2 + y^2 + (a/b)^2 z^2 = a^2``
+    for ``t``: a quadratic with two roots where the ray enters and leaves the Earth. The
+    smaller one, the entry point nearest the satellite, is returned.
 
     Parameters
     ----------
     point
-        Start point of the line, ECEF (m).
+        Start point of the ray (the camera), ECEF/ITRS, metres.
     direction
-        Direction of the line, ECEF.
+        Direction of the ray, ECEF/ITRS, **unit length** (the quadratic below uses
+        ``dx^2 + dy^2 = 1 - dz^2``; ``t`` is then a distance in metres).
 
     Returns
     -------
     out
-        The intersection point on the WGS84 ellipsoid (ECEF, m) and the line parameter ``t``.
+        The intersection point (ECEF, m) and ``t``, the distance along the ray. If the ray
+        misses the Earth: the start point and ``t = -1``. (A ray pointing away from an
+        Earth it would hit behind the camera also gives ``t < 0``.)
     """
-    # x^2 + y^2 +f_*z^2 = a^2
+    # x^2 + y^2 +f_*z^2 = a^2, the ellipsoid with f_ = (a/b)^2
 
     f_ = 1.0 / ((1.0 - f)**2)
-    # Projecting ray onto spheroid
+    # Projecting ray onto spheroid: substitute p + t d into the ellipsoid and divide by the
+    # t^2 coefficient h (= 1 + (f_ - 1) d_z^2 for a unit d). Then t^2 + 2 c1 t + c2 = 0,
+    # roots t = -c1 -+ sqrt(c1^2 - c2).
     h = 1 - (1 - f_)*direction[2]**2
     c1 = (direction[0]*point[0] + direction[1]*point[1] + f_*direction[2]*point[2]) / h
     c2 = (point[0]**2 + point[1]**2 + f_*point[2]**2 - R_eq*R_eq) / h
 
     discr = c1*c1 - c2
-    if discr < 0:  # no intersection case
+    if discr < 0:  # no intersection case: the ray passes the Earth
         t = -1.0
         surfacePoint = point
     else:
+        # The nearer root: where the ray enters the Earth (the far root is where it leaves)
         t = -c1 - m.sqrt(discr)
         surfacePoint = point + t*direction
         # print(point, direction, t, surfacePoint)
@@ -221,17 +253,23 @@ def ellipsoid_line_intersection(point, direction) -> Tuple[float, float]:
 
 def ecef_to_lat_lon_alt(pos) -> np.ndarray:
     """
-    Input pos has to be Nx3, and units in meters
+    Geodetic (WGS84) latitude, longitude and height of ECEF positions.
+
+    Geodetic latitude is the angle of the ellipsoid normal through the point, not of the
+    line to the Earth's centre (geocentric latitude; up to 0.19 degree different at 45).
+    Solved by fixed-point iteration on the latitude, starting from the geocentric one.
 
     Parameters
     ----------
     pos
-        (N, 3) ECEF positions in metres.
+        (N, 3) ECEF/ITRS positions in metres.
 
     Returns
     -------
     out
-        lat lon (with respect to ECI axes) and altitude in degrees and meters
+        (N, 3): latitude and longitude in **radians** and height above the ellipsoid in
+        metres (an empty list if ``pos`` has the wrong shape). Longitude is in the frame
+        of ``pos``: Earth-fixed for ECEF input.
     """
 
     if len(pos.shape) != 2:
@@ -246,6 +284,7 @@ def ecef_to_lat_lon_alt(pos) -> np.ndarray:
 
         norm = m.sqrt(pos[i, 0]**2 + pos[i, 1]**2 + pos[i, 2]**2)
         norm_xy = m.sqrt(pos[i, 0]**2 + pos[i, 1]**2)
+        # Start from the geocentric latitude
         lat_i = m.asin(pos[i, 2] / norm)
         lat_ip1 = 0
 
@@ -253,6 +292,8 @@ def ecef_to_lat_lon_alt(pos) -> np.ndarray:
         iterations = 0
         threshold = 1e-9
         error = 1
+        # tan(lat) = (z + N e^2 sin(lat)) / p, N the prime-vertical radius of curvature at
+        # lat; iterate until the latitude changes by less than 1e-9 rad (6 mm)
         while error > threshold:
             slat = m.sin(lat_i)
             N = R_eq / m.sqrt(1.0 - e_2*slat**2)
