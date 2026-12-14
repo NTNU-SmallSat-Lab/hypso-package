@@ -180,3 +180,23 @@ def test_keystone_needs_a_model():
     from types import SimpleNamespace
     with pytest.raises(ValueError, match="no keystone model"):
         _keystone_model(SimpleNamespace(sat_id="HYPSO-1"))
+
+
+def test_georeference_records_the_ground_surface_and_falls_back(l1b_raw, monkeypatch):
+    import hypso.geometry.geometry as hgg
+    from hypso.geometry import GeoidUnavailable
+    # a stub geoid (no network needed): constant 40 m
+    monkeypatch.setattr(hgg, "geoid_height", lambda lat, lon: np.full(np.shape(lat), 40.0))
+    geoid = georeference_l1b(l1b_raw.tree)
+    step = geoid["metadata/processing/georeference"].attrs
+    assert step["ground_surface"] == "geoid" and step["geoid_model"] == "EGM2008"
+
+    def broken(lat, lon):
+        raise GeoidUnavailable("no grid")
+    monkeypatch.setattr(hgg, "geoid_height", broken)
+    ellipsoid = georeference_l1b(l1b_raw.tree)
+    step = ellipsoid["metadata/processing/georeference"].attrs
+    assert step["ground_surface"] == "ellipsoid" and "geoid_model" not in step
+    # 40 m of geoid moves the pixels by metres, not kilometres
+    d_lat = np.abs(geoid.dataset["latitude"].values - ellipsoid.dataset["latitude"].values)
+    assert 0 < np.nanmax(d_lat) * 111.32e3 < 40

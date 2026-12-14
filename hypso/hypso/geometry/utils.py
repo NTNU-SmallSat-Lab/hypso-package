@@ -205,9 +205,10 @@ R_pl = 6356752.0
 
 # ---------------------------------------------------------
 
-def ellipsoid_line_intersection(point, direction) -> Tuple[float, float]:
+def ellipsoid_line_intersection(point, direction, height: float = 0.0) -> Tuple[float, float]:
     """
-    First point where a ray meets the WGS84 ellipsoid (height 0).
+    First point where a ray meets the WGS84 ellipsoid (height 0), or the surface ``height``
+    metres above it.
 
     Solves ``|point + t * direction|`` on the ellipsoid ``x^2 + y^2 + (a/b)^2 z^2 = a^2``
     for ``t``: a quadratic with two roots where the ray enters and leaves the Earth. The
@@ -220,6 +221,12 @@ def ellipsoid_line_intersection(point, direction) -> Tuple[float, float]:
     direction
         Direction of the ray, ECEF/ITRS, **unit length** (the quadratic below uses
         ``dx^2 + dy^2 = 1 - dz^2``; ``t`` is then a distance in metres).
+    height
+        Height of the surface above the ellipsoid, metres (for example the geoid undulation
+        ``N``). The surface is taken as the ellipsoid with both semi-axes ``height`` longer,
+        which is the surface of constant geodetic height to within ``e^2 h``-sized terms:
+        under 1 mm for ``|h| <= 110 m`` (0.15 mm worst in tests/test_geoid.py). ``0`` gives the exact WGS84
+        result of before, bit for bit.
 
     Returns
     -------
@@ -230,13 +237,19 @@ def ellipsoid_line_intersection(point, direction) -> Tuple[float, float]:
     """
     # x^2 + y^2 +f_*z^2 = a^2, the ellipsoid with f_ = (a/b)^2
 
-    f_ = 1.0 / ((1.0 - f)**2)
+    if height == 0.0:
+        f_ = 1.0 / ((1.0 - f)**2)
+        r_eq = R_eq
+    else:
+        # semi-axes a + h and b + h: f_ = ((a + h) / (b + h))^2
+        r_eq = R_eq + height
+        f_ = (r_eq / (R_eq * (1.0 - f) + height))**2
     # Projecting ray onto spheroid: substitute p + t d into the ellipsoid and divide by the
     # t^2 coefficient h (= 1 + (f_ - 1) d_z^2 for a unit d). Then t^2 + 2 c1 t + c2 = 0,
     # roots t = -c1 -+ sqrt(c1^2 - c2).
     h = 1 - (1 - f_)*direction[2]**2
     c1 = (direction[0]*point[0] + direction[1]*point[1] + f_*direction[2]*point[2]) / h
-    c2 = (point[0]**2 + point[1]**2 + f_*point[2]**2 - R_eq*R_eq) / h
+    c2 = (point[0]**2 + point[1]**2 + f_*point[2]**2 - r_eq*r_eq) / h
 
     discr = c1*c1 - c2
     if discr < 0:  # no intersection case: the ray passes the Earth
