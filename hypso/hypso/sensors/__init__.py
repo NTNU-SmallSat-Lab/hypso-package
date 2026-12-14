@@ -61,6 +61,10 @@ class SensorProfile:
     #: Frame the ADCS quaternion rotates the body axes into, "gcrs" or
     #: "teme" (hypso.geometry.ATTITUDE_FRAME). From <sensor>_geometry.yaml.
     attitude_frame: str = "gcrs"
+    #: Boresight pitch for direct georeferencing: every line of sight turned
+    #: about body y, degrees; positive tilts it ahead along track
+    #: (hypso.geometry's ``boresight_pitch_deg``). From <sensor>_geometry.yaml.
+    boresight_pitch_deg: float = 0.0
 
 
 _REGISTRY: dict[str, SensorProfile] = {}
@@ -68,18 +72,21 @@ _REGISTRY: dict[str, SensorProfile] = {}
 
 def load_geometry(package: str, key: str) -> dict:
     """Pointing geometry of a sensor from ``<key>_geometry.yaml`` next to its
-    profile module: ``boresight_roll_deg`` (float) and ``attitude_frame``
+    profile module: ``boresight_roll_deg`` and ``boresight_pitch_deg`` (floats; pitch optional,
+    default 0) and ``attitude_frame``
     ("gcrs" or "teme"), checked, as SensorProfile keyword arguments."""
     from importlib.resources import files
     import yaml
 
     cfg = yaml.safe_load(files(package).joinpath(f"{key}_geometry.yaml").read_text())
-    unknown = set(cfg) - {"boresight_roll_deg", "attitude_frame"}
+    unknown = set(cfg) - {"boresight_roll_deg", "boresight_pitch_deg", "attitude_frame"}
     if unknown:
         raise ValueError(f"{key}_geometry.yaml: unknown keys {sorted(unknown)}")
     if cfg["attitude_frame"] not in ("gcrs", "teme"):
         raise ValueError(f"{key}_geometry.yaml: attitude_frame must be gcrs or teme, got {cfg['attitude_frame']!r}")
-    return {"boresight_roll_deg": float(cfg["boresight_roll_deg"]), "attitude_frame": cfg["attitude_frame"]}
+    return {"boresight_roll_deg": float(cfg["boresight_roll_deg"]),
+            "boresight_pitch_deg": float(cfg.get("boresight_pitch_deg", 0.0)),
+            "attitude_frame": cfg["attitude_frame"]}
 
 
 def register_sensor(profile: SensorProfile) -> None:

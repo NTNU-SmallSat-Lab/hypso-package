@@ -1,6 +1,6 @@
 # HYPSO-1 pointing geometry for direct georeferencing (hypso.geometry).
 # Same schema as hypso2_geometry.yaml; read by hypso1.py into the sensor
-# profile. See docs/geometry.rst, "Attitude frame" and "Boresight roll".
+# profile. See docs/geometry.rst, "Attitude frame", "Boresight roll" and "Boresight pitch".
 
 # Same ADCS as HYPSO-2: quaternion relative to GCRS (J2000), position in TEME.
 attitude_frame: gcrs
@@ -14,3 +14,10 @@ attitude_frame: gcrs
 # See docs/geometry.rst, "Boresight roll". HYPSO-1 re-entered on
 # 2026-11-02; this matters for reprocessing only.
 boresight_roll_deg: -0.58
+
+# Pitch about body y (see hypso2_geometry.yaml). 0: no fixed pitch fits HYPSO-1. The best pitch per capture moves with the
+# date (median -0.15 in 2023 and 2024, -1.2 in 2025, -0.95 in 2026), like the
+# along-track time offset, so it is a clock drift and not a mount angle. One
+# pitch for all (-0.25) would bring the median distance from 7.1 to 6.0 km on
+# 139 captures, fitting the mix of years rather than the camera.
+boresight_pitch_deg: 0.0
