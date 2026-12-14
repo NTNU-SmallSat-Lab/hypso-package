@@ -15,7 +15,9 @@ attitude_frame: gcrs
 
 # Angle of the slit centre from body +z, about body x (the along-track axis),
 # in degrees. Negative turns the line of sight towards body +y, the sample 0
-# side of the slit (west on a daytime, north-to-south pass).
+# side of the slit. On a north-to-south pass that is east when body x points
+# against the flight (most captures) and west when it points along it
+# (docs/geometry.rst, "Orientation").
 # -0.98 is the lab's calibration (December 2026): the roll that minimises the
 # distance between direct and indirect (GCP) georeferencing, with attitude
 # frame gcrs. Checked on 660 library captures (docs/geometry.rst): median
@@ -25,7 +27,7 @@ attitude_frame: gcrs
 # south of the equator), so this value is only right with gcrs.
 boresight_roll_deg: -0.98
 
-# Angle of the line of sight from body +z towards body +x (ahead, along track),
+# Angle of the line of sight from body +z towards body +x (along track),
 # about body y, in degrees, applied after the roll. 0 on purpose (December
 # 2026). On 666 library captures with indirect (GCP) georeferencing the
 # median along-track error is matched by +0.25 deg (direct-to-indirect median

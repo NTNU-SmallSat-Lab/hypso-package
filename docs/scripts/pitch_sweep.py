@@ -2,7 +2,7 @@
 
 For each library capture with indirect coordinates (its L1C), the lines of
 sight are built with the profile's roll and GCRS attitude, then rotated about
-body y by each pitch in PITCHES (positive tilts them ahead, towards body +x),
+body y by each pitch in PITCHES (positive tilts them towards body +x),
 and met with the ellipsoid. Per capture and pitch it keeps the median distance
 to the indirect coordinates and the median along-track part (km).
 

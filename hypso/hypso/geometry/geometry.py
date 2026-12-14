@@ -33,8 +33,10 @@ Frames
 - ITRS: Earth-fixed, rotating with the Earth (WGS84 latitude, longitude and height are
   defined on it). Every intersection with the ellipsoid is computed in ITRS.
 - Body: +z is the imager's line of sight (boresight), +x is about along track, +y = z x x
-  is along the slit. Sample 0 is on the +y side ("bottom of the frame"); on a daytime,
-  north-to-south pass that is west.
+  is along the slit. Sample 0 is on the +y side ("bottom of the frame"). Which side of the
+  ground that is depends on how the satellite is turned: on a north-to-south pass, east when
+  body x points against the flight (most captures), west when it points along it (see
+  docs/geometry.rst, "Orientation").
 
 See docs/geometry.rst for figures of all of this (docs/figures/geometry/).
 """
@@ -92,8 +94,8 @@ HYPSO_FOV_DEG = 8.135
 BORESIGHT_OFFSET_DEG = 0.0
 
 #: Default boresight pitch: angle of the line of sight from the body y-z plane, about body y,
-#: degrees. Positive tilts every line of sight towards body +x (ahead along track on a normal
-#: capture). ``georeference_l1b`` passes the satellite's ``boresight_pitch_deg``.
+#: degrees. Positive tilts every line of sight towards body +x, which is ahead along track or
+#: behind it depending on the orientation (docs/geometry.rst, "Orientation"). ``georeference_l1b`` passes the satellite's ``boresight_pitch_deg``.
 BORESIGHT_PITCH_DEG = 0.0
 
 #: Inertial frame the ADCS quaternion rotates the body axes into. ``"gcrs"``: the ADCS attitude
@@ -550,7 +552,7 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
         ``"teme"`` (before 26.12); see :data:`ATTITUDE_FRAME`.
     boresight_pitch_deg
         Boresight pitch: every line of sight turned about body y, degrees; positive tilts it
-        towards body +x (ahead along track). ``georeference_l1b`` passes the satellite's
+        towards body +x (ahead or behind along track, depending on the orientation). ``georeference_l1b`` passes the satellite's
         ``boresight_pitch_deg``. See :func:`pixel_view_directions`.
     ground_surface
         Surface the lines of sight are intersected with: ``"geoid"`` (default, EGM2008, mean
