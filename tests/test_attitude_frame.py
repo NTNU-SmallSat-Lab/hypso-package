@@ -116,7 +116,8 @@ def _pose_for_georef(n=4):
 def test_current_code_reproduces_the_legacy_code(legacy_name, kwargs, branch_kwargs):
     from hypso.geometry import direct_georeference, legacy
     lat_l, lon_l, geo_l = getattr(legacy, legacy_name)(_pose_for_georef(), image_height=684, aoi_offset=266, **kwargs)
-    lat_b, lon_b, geo_b = direct_georeference(_pose_for_georef(), image_height=684, aoi_offset=266, **branch_kwargs)
+    lat_b, lon_b, geo_b = direct_georeference(_pose_for_georef(), image_height=684, aoi_offset=266,
+                                              ground_surface="ellipsoid", **branch_kwargs)   # the legacy code had no geoid
     # both must have georeferenced (an off-Earth pose returns -1 from both, which would compare equal)
     assert np.shape(lat_l) == np.shape(lat_b) == (4, 684)
     # and the ground points lie below the satellite (its sub-point, in ITRS)

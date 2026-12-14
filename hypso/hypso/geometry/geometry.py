@@ -13,9 +13,10 @@ The chain, for every frame (line) of a capture
 3. :func:`pixel_view_directions`: each sample (pixel along the slit) looks along body z
    rotated about body x by its angle in the field of view (:func:`pixel_index_to_angle`)
    plus the boresight roll (:func:`utils.rotate_axis_angle`).
-4. :func:`direct_georeference`: each line of sight is met with the WGS84 ellipsoid
-   (:func:`utils.ellipsoid_line_intersection`, height 0, no terrain) and turned into
-   geodetic latitude and longitude. Done for 5 samples per frame; the others are
+4. :func:`direct_georeference`: each line of sight is met with the ground surface, the
+   EGM2008 geoid by default (:mod:`geoid`; the WGS84 ellipsoid raised by the geoid height,
+   :func:`utils.ellipsoid_line_intersection`) or the ellipsoid at height 0 (before 26.12),
+   no terrain either way, and turned into geodetic latitude and longitude. Done for 5 samples per frame; the others are
    interpolated (cubic) along the slit.
    :func:`limb_geometry` instead finds the lowest point of each line of sight
    (:func:`utils.ray_tangent_point`), for captures that look at the limb.
@@ -60,6 +61,7 @@ from .utils import mat_from_quat, \
 
 from .time import get_julian_day_number, \
                   get_greenwich_mean_sidereal_time_seconds
+from .geoid import geoid_height
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +102,28 @@ ATTITUDE_FRAME = "gcrs"
 
 #: The values ``attitude_frame`` accepts.
 ATTITUDE_FRAMES = ("gcrs", "teme")
+
+#: Surface direct georeferencing intersects the lines of sight with. ``"geoid"``: the EGM2008
+#: geoid (mean sea level, :mod:`hypso.geometry.geoid`), the ground for water targets; it lies
+#: -107 to +86 m from the ellipsoid, which moves a pixel N * tan(view zenith) along the ground
+#: (median about 20 m, up to 100 m at large view angles). ``"ellipsoid"``: WGS84, height 0,
+#: as before 26.12. There is no terrain (DEM) yet. See docs/geometry.rst, "Ground surface".
+GROUND_SURFACE = "geoid"
+
+#: The values ``ground_surface`` accepts.
+GROUND_SURFACES = ("geoid", "ellipsoid")
+
+#: Re-intersections with the raised ellipsoid after the first hit (see direct_georeference).
+GEOID_ITERATIONS = 2
+
+
+def _ecef_to_geodetic_deg(xyz: np.ndarray) -> tuple:
+    """Geodetic (WGS84) latitude and longitude, degrees, of ECEF points (..., 3), metres.
+    Vectorized, for the geoid lookup; the coordinates written out come from astropy."""
+    import pyproj
+    lon, lat, _ = pyproj.Transformer.from_crs("EPSG:4978", "EPSG:4979", always_xy=True).transform(
+        xyz[..., 0], xyz[..., 1], xyz[..., 2])
+    return np.asarray(lat), np.asarray(lon)
 
 
 def interpolate_at_frame_nc(adcs,
@@ -477,7 +501,8 @@ def limb_geometry(framepose_data: np.ndarray, sample_indices, aoi_offset: int, r
 def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_offset: int=266,
                         verbose = False, row_step: int = 1, fov: float = HYPSO_FOV_DEG,
                         boresight_offset_deg: float = BORESIGHT_OFFSET_DEG,
-                        attitude_frame: str = ATTITUDE_FRAME) -> tuple:
+                        attitude_frame: str = ATTITUDE_FRAME,
+                        ground_surface: str = GROUND_SURFACE) -> tuple:
     """
     Compute pixel coordinates (lat lon) using the framepose data
 
@@ -501,6 +526,11 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     attitude_frame
         Frame the quaternion rotates the body axes into, ``"gcrs"`` (default) or
         ``"teme"`` (before 26.12); see :data:`ATTITUDE_FRAME`.
+    ground_surface
+        Surface the lines of sight are intersected with: ``"geoid"`` (default, EGM2008, mean
+        sea level) or ``"ellipsoid"`` (WGS84 height 0, before 26.12); see
+        :data:`GROUND_SURFACE`. ``"geoid"`` raises :class:`~hypso.geometry.geoid.GeoidUnavailable`
+        if the EGM2008 grid cannot be read.
 
     Returns
     -------
@@ -516,6 +546,9 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     # east-west. (The along-track counterpart is additional_time_offset in
     # interpolate_at_frame, which moves the pose itself.)
     additional_time_offset = -650.0 * 0.0 + 0.0
+
+    if ground_surface not in GROUND_SURFACES:
+        raise ValueError(f"ground_surface must be one of {GROUND_SURFACES}, got {ground_surface!r}")
 
     times = framepose_data[:, 0]
     frame_count = times.shape[0]
@@ -552,7 +585,31 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
     view_dirs = pixel_view_directions(body_x_itrs, body_z_itrs, five_samples, aoi_offset, row_step,
                                       fov, boresight_offset_deg)
 
-    # computing lat,lons using astropy
+    # Step 4a: where the five rays of every frame meet the ground surface (ITRS, m), and t,
+    # the distance along the unit line of sight (t = -1 if the ray misses the Earth).
+    # First the WGS84 ellipsoid (height 0) ...
+    hits = np.zeros((frame_count, 5, 3))
+    ts = np.zeros((frame_count, 5))
+    for i in range(frame_count):
+        for k in range(5):
+            hits[i, k], ts[i, k] = ellipsoid_line_intersection(campos_itrs[i, :], view_dirs[i, k])
+    # ... then, for ground_surface="geoid", the geoid: N (EGM2008) is looked up at the
+    # ellipsoid hit and the ray intersected again with the ellipsoid raised by N. N changes
+    # slowly (tens of metres over hundreds of km) and the hit moves only N * tan(view zenith)
+    # along the ground, so two more rounds settle it to well under a millimetre of height.
+    if ground_surface == "geoid":
+        hit_ok = ts > 0
+        for _ in range(GEOID_ITERATIONS):
+            lat_h, lon_h = _ecef_to_geodetic_deg(hits)
+            n = np.where(hit_ok, geoid_height(np.where(hit_ok, lat_h, np.nan),
+                                              np.where(hit_ok, lon_h, np.nan)), 0.0)
+            for i in range(frame_count):
+                for k in range(5):
+                    if hit_ok[i, k]:
+                        hits[i, k], ts[i, k] = ellipsoid_line_intersection(campos_itrs[i, :], view_dirs[i, k],
+                                                                           float(n[i, k]))
+
+    # Step 4b: geodetic latitude and longitude of the hits, with astropy
     pointing_off_earth_indicator = 0
     for i in range(frame_count):
 
@@ -561,16 +618,9 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
         time_astropy = astropy.time.Time(times[i] + additional_time_offset, format='unix')
 
         view_dir_top, view_dir_mid_top, view_dir_mid, view_dir_mid_bot, view_dir_bot = view_dirs[i]
-
-        # Given direction and position, draw a ray and find the closest intersection of
-        # the ray with the earth ellipsoid (WGS84, height 0: no terrain, no geoid).
-        # Obtain the the intersection position in ITRS frame, and t, the distance along
-        # the unit line of sight (t = -1 if the ray misses the Earth)
-        pos_itrs_viewpoint_top, t1     = ellipsoid_line_intersection(campos_itrs[i, :], view_dir_top)
-        pos_itrs_viewpoint_mid_top, t2 = ellipsoid_line_intersection(campos_itrs[i, :], view_dir_mid_top)
-        pos_itrs_viewpoint_mid, t3     = ellipsoid_line_intersection(campos_itrs[i, :], view_dir_mid)
-        pos_itrs_viewpoint_mid_bot, t4 = ellipsoid_line_intersection(campos_itrs[i, :], view_dir_mid_bot)
-        pos_itrs_viewpoint_bot, t5     = ellipsoid_line_intersection(campos_itrs[i, :], view_dir_bot)
+        pos_itrs_viewpoint_top, pos_itrs_viewpoint_mid_top, pos_itrs_viewpoint_mid, \
+            pos_itrs_viewpoint_mid_bot, pos_itrs_viewpoint_bot = hits[i]
+        t1, t2, t3, t4, t5 = ts[i]
 
         # Path length camera -> ground (m): |t * unit direction| = t
         pathlength_top[i]     = m.sqrt(((t1 * view_dir_top)**2).sum())
@@ -593,7 +643,8 @@ def direct_georeference(framepose_data: np.ndarray, image_height: int=684, aoi_o
         pos_viewpoint_bot_astropy_itrs = astropy.coordinates.ITRS(pos_itrs_viewpoint_bot_astropy_certesian, obstime=time_astropy)
 
         # Read lat,lon from the astropy ITRS position variable: geodetic (WGS84) latitude
-        # and longitude in degrees, longitude in -180 .. 180
+        # and longitude in degrees, longitude in -180 .. 180 (for a geoid hit, the latitude and
+        # longitude of the point N metres above the ellipsoid; its height is dropped)
         latlon_top[i, :]     = np.array([pos_viewpoint_top_astropy_itrs.earth_location.geodetic.lat.value, pos_viewpoint_top_astropy_itrs.earth_location.geodetic.lon.value])
         latlon_mid_top[i, :] = np.array([pos_viewpoint_mid_top_astropy_itrs.earth_location.geodetic.lat.value, pos_viewpoint_mid_top_astropy_itrs.earth_location.geodetic.lon.value])
         latlon_mid[i, :]     = np.array([pos_viewpoint_mid_astropy_itrs.earth_location.geodetic.lat.value, pos_viewpoint_mid_astropy_itrs.earth_location.geodetic.lon.value])
