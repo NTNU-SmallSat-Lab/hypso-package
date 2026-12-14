@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.georeference &#8212; hypso 26.12.1-11-g1826eb60</title>
+    <title>hypso.processing.georeference &#8212; hypso 26.12.1-13-gc210ce8b</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=8e68d076"></script>
+    <script src="../../../_static/documentation_options.js?v=3f9b9614"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/georeference';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.1-11-g1826eb60</p>
+    <p class="title logo__title">hypso 26.12.1-13-gc210ce8b</p>
   
 </a></div>
     
@@ -534,6 +534,12 @@
 <span class="sd">Without indirect coordinates the direct ones become ``latitude`` and</span>
 <span class="sd">``longitude`` too. Frame interpolation, direct georeferencing and the angles</span>
 <span class="sd">use :mod:`hypso.geometry`.</span>
+
+<span class="sd">Direct georeferencing uses the satellite's pointing geometry from its sensor</span>
+<span class="sd">profile (``hypso/sensors/&lt;sensor&gt;_geometry.yaml``): the boresight roll and the</span>
+<span class="sd">frame the ADCS quaternion is relative to. Both go into the product's</span>
+<span class="sd">provenance (``metadata/processing/georeference``: ``boresight_roll_deg``,</span>
+<span class="sd">``attitude_frame``).</span>
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -554,6 +560,9 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_framepose</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n">CaptureParams</span><span class="p">):</span>
     <span class="c1"># run_frame_interpolation: per-frame pose from ADCS telemetry and line timestamps.</span>
+    <span class="c1"># timestamps_srv is preferred when the product has it, else timestamps. Only the first one</span>
+    <span class="c1"># matters: interpolate_at_frame rebuilds the rest from the frame rate and exposure</span>
+    <span class="c1"># (capture_config). (No HYPSO-2 library capture checked so far stores timestamps_srv.)</span>
     <span class="n">adcs</span> <span class="o">=</span> <span class="n">tree</span><span class="p">[</span><span class="s2">"metadata/adcs"</span><span class="p">]</span><span class="o">.</span><span class="n">to_dataset</span><span class="p">(</span><span class="n">inherit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">timing</span> <span class="o">=</span> <span class="n">tree</span><span class="p">[</span><span class="s2">"metadata/timing"</span><span class="p">]</span><span class="o">.</span><span class="n">to_dataset</span><span class="p">(</span><span class="n">inherit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">timestamps</span> <span class="o">=</span> <span class="n">timing</span><span class="p">[</span><span class="s2">"timestamps_srv"</span><span class="p">]</span> <span class="k">if</span> <span class="s2">"timestamps_srv"</span> <span class="ow">in</span> <span class="n">timing</span> <span class="k">else</span> <span class="n">timing</span><span class="p">[</span><span class="s2">"timestamps"</span><span class="p">]</span>
@@ -565,7 +574,11 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_angles</span><span class="p">(</span><span class="n">framepose</span><span class="p">,</span> <span class="n">latitudes</span><span class="p">,</span> <span class="n">longitudes</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n">CaptureParams</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="c1"># run_angles_geometry.</span>
+    <span class="c1"># run_angles_geometry: sun and sensor angles at the pixels. compute_local_angles works on</span>
+    <span class="c1"># five samples per frame (both ends, the quarters, the middle) and interpolates the rest,</span>
+    <span class="c1"># like direct_georeference. The sensor angles depend on the satellite position and the</span>
+    <span class="c1"># pixel coordinates only, so they follow whichever coordinates are passed (indirect or</span>
+    <span class="c1"># direct), not the attitude.</span>
     <span class="n">samples</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">image_height</span>
     <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="n">samples</span> <span class="o">//</span> <span class="mi">4</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">samples</span> <span class="o">//</span> <span class="mi">2</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">samples</span> <span class="o">//</span> <span class="mi">4</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">samples</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"uint16"</span><span class="p">)</span>
     <span class="n">sun_azimuth</span><span class="p">,</span> <span class="n">sun_zenith</span><span class="p">,</span> <span class="n">sat_azimuth</span><span class="p">,</span> <span class="n">sat_zenith</span> <span class="o">=</span> <span class="n">compute_local_angles</span><span class="p">(</span>
@@ -609,6 +622,8 @@
 <span class="sd">        Also compute direct georeferencing from the ADCS telemetry</span>
 <span class="sd">        (``latitude_direct``, ``longitude_direct``, ``&lt;angle&gt;_direct``).</span>
 <span class="sd">        Skipped with a warning if the telemetry points off the Earth.</span>
+<span class="sd">        Uses the sensor profile's ``boresight_roll_deg`` and</span>
+<span class="sd">        ``attitude_frame``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -637,10 +652,18 @@
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">_angles</span><span class="p">(</span><span class="n">framepose</span><span class="p">,</span> <span class="n">latitudes</span><span class="p">,</span> <span class="n">longitudes</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">SPATIAL_DIMS</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
 
+    <span class="c1"># Direct georeferencing from the ADCS telemetry alone, with this satellite's pointing</span>
+    <span class="c1"># geometry (sensor profile, from hypso/sensors/&lt;sensor&gt;_geometry.yaml): the boresight roll</span>
+    <span class="c1"># and the frame the attitude quaternion is relative to. Written as *_direct next to the</span>
+    <span class="c1"># indirect coordinates, or as the main coordinates when there are no indirect ones.</span>
     <span class="n">direct_done</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="k">if</span> <span class="n">direct</span> <span class="ow">or</span> <span class="n">latitudes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">geometry</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">sensor_profile</span>
         <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">direct_georeference</span><span class="p">(</span><span class="n">framepose_data</span><span class="o">=</span><span class="n">framepose</span><span class="p">,</span> <span class="n">image_height</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">image_height</span><span class="p">,</span>
-                                          <span class="n">aoi_offset</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">y_start</span><span class="p">,</span> <span class="n">row_step</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">sample_div</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                                          <span class="n">aoi_offset</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">y_start</span><span class="p">,</span> <span class="n">row_step</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">sample_div</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                                          <span class="n">boresight_offset_deg</span><span class="o">=</span><span class="n">geometry</span><span class="o">.</span><span class="n">boresight_roll_deg</span><span class="p">,</span>
+                                          <span class="n">attitude_frame</span><span class="o">=</span><span class="n">geometry</span><span class="o">.</span><span class="n">attitude_frame</span><span class="p">)</span>
+        <span class="c1"># direct_georeference returns -1s when any line of sight misses the Earth</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lat</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lon</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"ADCS telemetry points parts or all of the image off the Earth's horizon; "</span>
                            <span class="s2">"no direct georeferencing for this capture."</span><span class="p">)</span>
@@ -664,6 +687,9 @@
     <span class="n">source</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">encoding</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span>
     <span class="n">result</span><span class="o">.</span><span class="n">encoding</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">parameters</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"georeferencing"</span><span class="p">:</span> <span class="s2">"indirect"</span> <span class="k">if</span> <span class="n">latitudes</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"direct"</span><span class="p">,</span> <span class="s2">"direct"</span><span class="p">:</span> <span class="n">direct_done</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">direct_done</span><span class="p">:</span>
+        <span class="n">parameters</span><span class="p">[</span><span class="s2">"boresight_roll_deg"</span><span class="p">]</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">sensor_profile</span><span class="o">.</span><span class="n">boresight_roll_deg</span>
+        <span class="n">parameters</span><span class="p">[</span><span class="s2">"attitude_frame"</span><span class="p">]</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">sensor_profile</span><span class="o">.</span><span class="n">attitude_frame</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">sources</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
             <span class="n">parameters</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_file"</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>

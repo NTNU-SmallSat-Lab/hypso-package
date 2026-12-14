@@ -19,6 +19,12 @@ hypso.processing.georeference
    ``longitude`` too. Frame interpolation, direct georeferencing and the angles
    use :mod:`hypso.geometry`.
 
+   Direct georeferencing uses the satellite's pointing geometry from its sensor
+   profile (``hypso/sensors/<sensor>_geometry.yaml``): the boresight roll and the
+   frame the ADCS quaternion is relative to. Both go into the product's
+   provenance (``metadata/processing/georeference``: ``boresight_roll_deg``,
+   ``attitude_frame``).
+
 
 
 Functions
@@ -51,6 +57,8 @@ Module Contents
    :param direct: Also compute direct georeferencing from the ADCS telemetry
                   (``latitude_direct``, ``longitude_direct``, ``<angle>_direct``).
                   Skipped with a warning if the telemetry points off the Earth.
+                  Uses the sensor profile's ``boresight_roll_deg`` and
+                  ``attitude_frame``.
    :type direct: bool, default True
 
    :returns: L1B tree with geometry.

@@ -37,6 +37,7 @@ Functions
 .. autoapisummary::
 
    hypso.sensors.get_sensor_profile
+   hypso.sensors.load_geometry
    hypso.sensors.register_sensor
    hypso.sensors.registered_sensors
 
@@ -69,6 +70,13 @@ Package Contents
    sat_id isn't registered - this is the error a future sensor's
    capture file would hit before its profile module is written and
    imported.
+
+
+.. py:function:: load_geometry(package, key)
+
+   Pointing geometry of a sensor from ``<key>_geometry.yaml`` next to its
+   profile module: ``boresight_roll_deg`` (float) and ``attitude_frame``
+   ("gcrs" or "teme"), checked, as SensorProfile keyword arguments.
 
 
 .. py:function:: register_sensor(profile)

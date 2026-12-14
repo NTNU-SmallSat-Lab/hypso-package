@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.sensors.hypso1 &#8212; hypso 26.12.1-11-g1826eb60</title>
+    <title>hypso.sensors.hypso1 &#8212; hypso 26.12.1-13-gc210ce8b</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=8e68d076"></script>
+    <script src="../../../_static/documentation_options.js?v=3f9b9614"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/sensors/hypso1';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.1-11-g1826eb60</p>
+    <p class="title logo__title">hypso 26.12.1-13-gc210ce8b</p>
   
 </a></div>
     
@@ -534,7 +534,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.calibration.catalog</span><span class="w"> </span><span class="kn">import</span> <span class="n">calibration_files</span> <span class="k">as</span> <span class="n">_catalog_files</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">SensorProfile</span><span class="p">,</span> <span class="n">register_sensor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">SensorProfile</span><span class="p">,</span> <span class="n">load_geometry</span><span class="p">,</span> <span class="n">register_sensor</span>
 
 <span class="n">FWHM</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span>
                   <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">9.6</span><span class="p">,</span> <span class="mf">6.6</span><span class="p">,</span> <span class="mf">6.6</span><span class="p">,</span> <span class="mf">6.6</span><span class="p">,</span> <span class="mf">6.6</span><span class="p">,</span> <span class="mf">6.6</span><span class="p">,</span>
@@ -580,6 +580,8 @@
     <span class="n">calibration_files</span><span class="o">=</span><span class="n">_calibration_files</span><span class="p">,</span>
     <span class="n">capture_type_thresholds</span><span class="o">=</span><span class="n">CAPTURE_TYPE_THRESHOLDS</span><span class="p">,</span>
     <span class="n">capture_mode_crop_modes</span><span class="o">=</span><span class="n">CAPTURE_MODE_CROP_MODES</span><span class="p">,</span>
+    <span class="c1"># boresight roll and attitude frame for direct georeferencing: hypso1_geometry.yaml</span>
+    <span class="o">**</span><span class="n">load_geometry</span><span class="p">(</span><span class="n">__package__</span><span class="p">,</span> <span class="s2">"hypso1"</span><span class="p">),</span>
 <span class="p">)</span>
 
 <span class="n">register_sensor</span><span class="p">(</span><span class="n">HYPSO1_PROFILE</span><span class="p">)</span>

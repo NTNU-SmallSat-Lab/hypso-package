@@ -132,6 +132,8 @@ Package Contents
    :param direct: Also compute direct georeferencing from the ADCS telemetry
                   (``latitude_direct``, ``longitude_direct``, ``<angle>_direct``).
                   Skipped with a warning if the telemetry points off the Earth.
+                  Uses the sensor profile's ``boresight_roll_deg`` and
+                  ``attitude_frame``.
    :type direct: bool, default True
 
    :returns: L1B tree with geometry.

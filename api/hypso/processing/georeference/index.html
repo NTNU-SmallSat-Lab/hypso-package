@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing.georeference &#8212; hypso 26.12.1-11-g1826eb60</title>
+    <title>hypso.processing.georeference &#8212; hypso 26.12.1-13-gc210ce8b</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=8e68d076"></script>
+    <script src="../../../../_static/documentation_options.js?v=3f9b9614"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/georeference/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.1-11-g1826eb60</p>
+    <p class="title logo__title">hypso 26.12.1-13-gc210ce8b</p>
   
 </a></div>
     
@@ -610,6 +610,11 @@ written as <code class="docutils literal notranslate"><span class="pre">latitude
 <p>Without indirect coordinates the direct ones become <code class="docutils literal notranslate"><span class="pre">latitude</span></code> and
 <code class="docutils literal notranslate"><span class="pre">longitude</span></code> too. Frame interpolation, direct georeferencing and the angles
 use <code class="xref py py-mod docutils literal notranslate"><span class="pre">hypso.geometry</span></code>.</p>
+<p>Direct georeferencing uses the satellite’s pointing geometry from its sensor
+profile (<code class="docutils literal notranslate"><span class="pre">hypso/sensors/&lt;sensor&gt;_geometry.yaml</span></code>): the boresight roll and the
+frame the ADCS quaternion is relative to. Both go into the product’s
+provenance (<code class="docutils literal notranslate"><span class="pre">metadata/processing/georeference</span></code>: <code class="docutils literal notranslate"><span class="pre">boresight_roll_deg</span></code>,
+<code class="docutils literal notranslate"><span class="pre">attitude_frame</span></code>).</p>
 <section id="functions">
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table autosummary">
@@ -640,7 +645,9 @@ raw float32 files. Omit both to use direct georeferencing as the
 main geometry.</p></li>
 <li><p><strong>direct</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default True</em>) – Also compute direct georeferencing from the ADCS telemetry
 (<code class="docutils literal notranslate"><span class="pre">latitude_direct</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude_direct</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;angle&gt;_direct</span></code>).
-Skipped with a warning if the telemetry points off the Earth.</p></li>
+Skipped with a warning if the telemetry points off the Earth.
+Uses the sensor profile’s <code class="docutils literal notranslate"><span class="pre">boresight_roll_deg</span></code> and
+<code class="docutils literal notranslate"><span class="pre">attitude_frame</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

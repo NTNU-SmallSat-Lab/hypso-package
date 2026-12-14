@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Geometry &#8212; hypso 26.12.1-11-g1826eb60</title>
+    <title>Geometry &#8212; hypso 26.12.1-13-gc210ce8b</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=8e68d076"></script>
+    <script src="_static/documentation_options.js?v=3f9b9614"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'geometry';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.1-11-g1826eb60</p>
+    <p class="title logo__title">hypso 26.12.1-13-gc210ce8b</p>
   
 </a></div>
     
@@ -540,12 +540,14 @@ tangent points for captures that look at the limb. Indirect georeferencing
 does not use it.</p>
 <section id="from-telemetry-to-lines-of-sight">
 <h2>From telemetry to lines of sight<a class="headerlink" href="#from-telemetry-to-lines-of-sight" title="Link to this heading">#</a></h2>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>metadata/adcs (TEME)         metadata/timing
-position, quaternion         frame timestamps
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>metadata/adcs                metadata/timing
+position (TEME),             frame timestamps
+quaternion (GCRS)
        \                        /
         interpolate_at_frame_nc               one pose per frame (position, quaternion)
                  |
         frame_axes_itrs                       camera position, body x and z, in ITRS
+          (attitude_frame)
                  |
         pixel_view_directions                 one unit vector per frame and sample
           (fov, boresight_offset_deg)
@@ -559,15 +561,26 @@ ray meets the ellipsoid       lowest geodetic point of the ray
         compute_local_angles                  solar and sensor angles at those points
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">Product.georeference()</span></code> runs the left branch (<code class="docutils literal notranslate"><span class="pre">processing/georeference.py</span></code>).
-The right branch has no <code class="docutils literal notranslate"><span class="pre">Product</span></code> method yet; call it on a frame pose, as in
-the example below.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Product.georeference()</span></code> runs the left branch (<code class="docutils literal notranslate"><span class="pre">processing/georeference.py</span></code>)
+with the satellite’s boresight roll and attitude frame from its sensor profile
+(<code class="docutils literal notranslate"><span class="pre">hypso/sensors/&lt;sensor&gt;_geometry.yaml</span></code>). The right branch has no <code class="docutils literal notranslate"><span class="pre">Product</span></code>
+method yet; call it on a frame pose, as in the example below.</p>
+<figure class="align-default" id="id1">
+<a class="reference internal image-reference" href="_images/pipeline.png"><img alt="_images/pipeline.png" src="_images/pipeline.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Direct georeferencing, one box per function, with the frame each quantity
+is in. Made by <code class="docutils literal notranslate"><span class="pre">docs/scripts/geometry_explainer_figures.py</span></code>.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
 </section>
 <section id="frames-and-conventions">
 <h2>Frames and conventions<a class="headerlink" href="#frames-and-conventions" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p>The quaternion rotates body axes to TEME. Position and velocity in the
-telemetry are in TEME.</p></li>
+<li><p>The quaternion rotates body axes into GCRS, the inertial frame fixed at
+J2000 (<code class="docutils literal notranslate"><span class="pre">ATTITUDE_FRAME</span> <span class="pre">=</span> <span class="pre">&quot;gcrs&quot;</span></code>; before 26.12 the package read it as
+TEME, see <a class="reference internal" href="#attitude-frame">Attitude frame</a>). Position and velocity in the telemetry are in
+TEME.</p></li>
 <li><p>Body +z is the imager’s line of sight (boresight); body x is about along
 track in a nadir capture.</p></li>
 <li><p>A sample’s line of sight is body +z rotated about body x by
@@ -576,13 +589,27 @@ for low rows, which turns the line of sight towards body +y: sample 0 is the
 +y side of the slit (“bottom of the frame”).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">HYPSO_FOV_DEG</span></code> (8.135, theoretical 8.008) is the full field of view along
 the slit; the angle follows a tangent law across it.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">BORESIGHT_OFFSET_DEG</span></code> is an extra rotation about body x of every sample,
-for a camera that is not aligned with body +z. It is 0: no geometric
-calibration has set it (see below). <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code>,
-<code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code> and <code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code> take <code class="docutils literal notranslate"><span class="pre">fov</span></code> and
-<code class="docutils literal notranslate"><span class="pre">boresight_offset_deg</span></code> as keyword arguments, so a value can be tried
-without changing the default.</p></li>
+<li><p>The boresight roll is an extra rotation about body x of every sample, for a
+camera that is not aligned with body +z (<code class="docutils literal notranslate"><span class="pre">boresight_offset_deg</span></code>; negative
+turns the line of sight towards +y, west on a daytime pass). Each
+satellite’s value is <code class="docutils literal notranslate"><span class="pre">boresight_roll_deg</span></code> in its sensor profile: HYPSO-2
+-0.98, HYPSO-1 -0.58 (see <a class="reference internal" href="#boresight-roll">Boresight roll</a>). <code class="docutils literal notranslate"><span class="pre">BORESIGHT_OFFSET_DEG</span></code> (0) is
+only the default of the functions themselves. <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code>,
+<code class="docutils literal notranslate"><span class="pre">pixel_view_directions</span></code> and <code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code> take <code class="docutils literal notranslate"><span class="pre">fov</span></code>,
+<code class="docutils literal notranslate"><span class="pre">boresight_offset_deg</span></code> and <code class="docutils literal notranslate"><span class="pre">attitude_frame</span></code> as keyword arguments, so a
+value can be tried without changing the default.</p></li>
 </ul>
+<figure class="align-default" id="id2">
+<a class="reference internal image-reference" href="_images/frames_3d.png"><img alt="_images/frames_3d.png" src="_images/frames_3d.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">(a) ITRS, GCRS and TEME around the Earth at the time of a real HYPSO-2
+capture (the 0.38 degree between GCRS and TEME drawn 40 times larger), the
+orbit and the line of sight. (b) Body axes and the slit at the satellite in
+local east-north-up: the five samples <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code> computes per
+frame, every 60th line of sight, the boresight ground track.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
 </section>
 <section id="limb-views">
 <h2>Limb views<a class="headerlink" href="#limb-views" title="Link to this heading">#</a></h2>
@@ -610,28 +637,193 @@ space where the ellipsoid is a sphere, then refined on the geodetic altitude
 0.117 mrad, about 0.24 km in tangent altitude; an error of 0.1 degree in
 pointing is about 3.6 km.</p>
 </section>
-<section id="boresight-offset-measured-not-applied">
-<h2>Boresight offset (measured, not applied)<a class="headerlink" href="#boresight-offset-measured-not-applied" title="Link to this heading">#</a></h2>
-<p>The ADCS line of sight of each pixel can be compared with the line of sight to
-its indirectly georeferenced ground position. In 15 HYPSO-2 nadir captures of
-November and December 2026 (library, <code class="docutils literal notranslate"><span class="pre">hypso:georeferencing</span> <span class="pre">=</span> <span class="pre">indirect</span></code>), the
-true line of sight is rotated about body x by</p>
+<section id="attitude-frame">
+<h2>Attitude frame<a class="headerlink" href="#attitude-frame" title="Link to this heading">#</a></h2>
+<p>The ADCS gives the satellite position in TEME and the attitude quaternion
+relative to an inertial frame. Until 26.12 the package read the quaternion as
+relative to TEME too. It is relative to GCRS, which is J2000 (EME2000) to
+within 0.02 arcsec: the change came with a colleague’s boresight
+calibration (December 2026), and the library captures support it (below).</p>
+<p>TEME uses the true equator and the mean equinox of the date, so it turns away
+from J2000 with precession (about 50 arcsec a year, about the ecliptic pole)
+plus nutation: 0.37 degree in 2026. Reading GCRS numbers as TEME turns every
+line of sight by that much. On the ground, from 550 km at nadir, that is 0.6
+to 3.6 km depending on place and time of day (the rotation axis turns with the
+Earth), mostly across track, so it looks like a boresight roll that changes
+from capture to capture.</p>
+<p><code class="docutils literal notranslate"><span class="pre">frame_axes_itrs(...,</span> <span class="pre">attitude_frame=&quot;gcrs&quot;)</span></code> takes the body axes from GCRS
+to ITRS and the position from TEME to ITRS, both with astropy at each frame’s
+time. <code class="docutils literal notranslate"><span class="pre">attitude_frame=&quot;teme&quot;</span></code> gives the old result exactly (a test checks it
+against the old code).</p>
+<figure class="align-default" id="id3">
+<a class="reference internal image-reference" href="_images/geometry.png"><img alt="_images/geometry.png" src="_images/geometry.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">(a) The boresight roll seen along track. (b) Which frame each telemetry
+quantity is read in, before and after 26.12. (c) The nadir ground error from
+reading GCRS attitude as TEME, since 2000. Made by
+<code class="docutils literal notranslate"><span class="pre">docs/scripts/attitude_frame_figures.py</span></code>.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+</section>
+<section id="boresight-roll">
+<h2>Boresight roll<a class="headerlink" href="#boresight-roll" title="Link to this heading">#</a></h2>
+<p>The roll is measured by comparing direct with indirect (GCP) georeferencing:
+the angle about body x from each direct line of sight to the line of sight to
+the indirect ground point of the same pixel. The lab’s calibration chose -0.98 degree for
+HYPSO-2 by minimising that difference, with the attitude in GCRS.</p>
+<p><code class="docutils literal notranslate"><span class="pre">docs/scripts/attitude_frame_check.py</span></code> repeats the comparison on every
+library capture with indirect georeferencing and an L1C (December 2026; 669
+HYPSO-2 and 152 HYPSO-1 captures; those whose old direct is more than 30 km off
+are left out of the statistics, 9 and 13: broken attitude telemetry). Medians
+per satellite (the script writes one row per capture; the table is in this page only):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>roll, TEME (deg)</p></th>
+<th class="head"><p>roll, GCRS (deg)</p></th>
+<th class="head"><p>direct to indirect, before (km)</p></th>
+<th class="head"><p>GCRS, roll 0 (km)</p></th>
+<th class="head"><p>26.12 (km)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>HYPSO-2 (660)</p></td>
+<td><p>-0.76 (-0.88 to -0.70)</p></td>
+<td><p>-1.01 (-1.03 to -0.97)</p></td>
+<td><p>12.3</p></td>
+<td><p>13.9</p></td>
+<td><p>4.9 (roll -0.98)</p></td>
+</tr>
+<tr class="row-odd"><td><p>HYPSO-1 (139)</p></td>
+<td><p>-0.36 (-0.44 to -0.26)</p></td>
+<td><p>-0.58 (-0.60 to -0.54)</p></td>
+<td><p>11.2</p></td>
+<td><p>12.6</p></td>
+<td><p>7.1 (roll -0.58)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>(In brackets: the middle half of the captures.)</p>
 <ul class="simple">
-<li><p>median -0.76 degree (middle half -0.84 to -0.73; all 15 negative, range -0.60
-to -1.36), constant within a capture to 0.007 degree;</p></li>
-<li><p>about body y by -0.03 degree median, but -1.37 to +1.01 from capture to
-capture (along track, where timing errors also land);</p></li>
-<li><p>with a trend of only +0.02 degree over the whole slit: the field of view is
-right.</p></li>
+<li><p>GCRS is the right frame: with it the roll is three times more consistent
+from capture to capture, for both satellites. With TEME the HYPSO-2 roll is
+about -1.3 degree south of the equator and -0.75 north of it; with GCRS it is
+-1.0 everywhere.</p></li>
+<li><p>HYPSO-2’s -0.98 is confirmed. The rest of the error (median 4.9 km, 0.3 km
+across track and 3.0 km along track) is mostly along track, where timing
+errors also land.</p></li>
+<li><p>HYPSO-1 needs -0.58, not the 0 the patch gave it: with 0 the across-track
+error is +5.35 km (median, always on one side); with -0.58 it is +0.03 km.
+The roll is -0.55 to -0.60 in every quarter from 2023 to 2026, a fixed
+misalignment. Under TEME it was -0.36, which hid it.</p></li>
+<li><p>The earlier estimate in this page (-0.76 from 15 captures, airglow limb
+views 40 km too high) was made with the attitude read as TEME. It matches the
+TEME column; the limb results need redoing with GCRS.</p></li>
 </ul>
-<p>A rotation about body x moves a nadir swath across track (0.76 degree is about
-8 km from 572 km) and a limb view up or down (about 28 km at 2090 km). HYPSO-2
-limb captures of the O2 A-band and the O(1S) line, both seen about 40 km above
-their usual heights with the offset at 0, agree in sign and size. So part of
-the offset is a fixed camera-to-body misalignment and part varies from capture
-to capture. <code class="docutils literal notranslate"><span class="pre">BORESIGHT_OFFSET_DEG</span></code> stays 0 until the offset is measured on
-more captures; the method is in the hypso-airglow repository
-(<code class="docutils literal notranslate"><span class="pre">scripts/boresight_from_georef.py</span></code>).</p>
+<figure class="align-default" id="id4">
+<a class="reference internal image-reference" href="_images/all_captures.png"><img alt="_images/all_captures.png" src="_images/all_captures.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Per satellite: the roll that makes direct match indirect, in each frame;
+that roll against latitude; the ground distance from direct to indirect
+before 26.12, with GCRS alone and in 26.12.</span><a class="headerlink" href="#id4" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<figure class="align-default" id="id5">
+<a class="reference internal image-reference" href="_images/example_capture.png"><img alt="_images/example_capture.png" src="_images/example_capture.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">One HYPSO-2 capture placed with indirect coordinates, with direct ones
+before 26.12 (17 km off) and in 26.12 (2.2 km off), over the Natural Earth
+coastline.</span><a class="headerlink" href="#id5" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+</section>
+<section id="along-track-error-open">
+<h2>Along-track error (open)<a class="headerlink" href="#along-track-error-open" title="Link to this heading">#</a></h2>
+<p>With the attitude in GCRS and the roll applied, direct georeferencing is right
+across track (median 0.3 km) but not along track: per capture the median
+along-track distance to indirect is -10 to +10 km (10th to 90th percentile),
+half of the captures more than 5 km. <code class="docutils literal notranslate"><span class="pre">docs/scripts/along_track_check.py</span></code>
+looks for the cause on 667 HYPSO-2 library captures (it writes one row per
+capture; that table is not in the repository):</p>
+<ul class="simple">
+<li><p>It is a constant per capture: the error at the end of a capture differs from
+the start by less than 0.1 km. Not a time scale, frame rate or attitude-rate
+error.</p></li>
+<li><p>Not the frame timestamps: the recorded ones and the ones
+<code class="docutils literal notranslate"><span class="pre">interpolate_at_frame</span></code> rebuilds from the frame rate agree to 10 to 20 ms,
+and using the recorded ones changes the error by 0.1 km. The recorded frame
+intervals have no jitter.</p></li>
+<li><p>Not a slew or the ADCS sampling: the off-nadir angle is constant during a
+capture (pitch rate 0) and ADCS samples come every 0.25 s with no gaps.</p></li>
+<li><p>Not related to the pitch, the off-nadir angle (4 to 35 degrees, mostly a
+cross-track roll), exposure or frame rate (correlations near 0). Weakly
+related to latitude (r = -0.32) and to the date: the quarterly median moves
+between -0.8 and +0.7 s.</p></li>
+<li><p>As a time offset (error divided by the footprint speed, about 7 km/s) it is
+-1.1 to +1.7 s (10th to 90th percentile), and its histogram has peaks about one second apart (near
+-0.6, +0.4, +1.5, +2.5 s). That suggests a common offset plus a whole number
+of seconds that changes from capture to capture: a clock synchronised or
+stamped to whole seconds somewhere between the ADCS and the payload. The
+one-second structure is well above what a smooth distribution gives, but not
+proof; the check is to compare the payload and ADCS clocks of a capture
+directly.</p></li>
+</ul>
+<p>HYPSO-1 (139 captures, roll -0.58) shows the same kind of error, larger: a
+constant per capture (start to end within 0.07 km), along track -15 to +3 km
+(10th to 90th percentile), as a time offset -0.45 to +2.2 s. It changes slowly
+over the mission: the quarterly median is 0 to 0.7 s in 2023 and 2024, 1.4 to
+2.0 s through 2025 and about 0.9 s in 2026, which points at a drifting offset
+between the ADCS and payload clocks. There is no one-second structure. HYPSO-1
+captures hold a pitch of about -10 degrees, and with a fixed attitude a time
+offset and a pitch bias move the ground the same way, so this data cannot tell
+them apart; the drift over months and the steady 4 Hz attitude favour the clock.</p>
+<p>Until then, use indirect (GCP) coordinates for anything at pixel level.</p>
+</section>
+<section id="helpers">
+<h2>Helpers<a class="headerlink" href="#helpers" title="Link to this heading">#</a></h2>
+<figure class="align-default" id="id6">
+<a class="reference internal image-reference" href="_images/utils.png"><img alt="_images/utils.png" src="_images/utils.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">What each helper does. <code class="docutils literal notranslate"><span class="pre">interpolate_at_frame</span></code>: ADCS samples (4 Hz) to one
+pose per frame, linear in time, including the quaternion components.
+<code class="docutils literal notranslate"><span class="pre">mat_from_quat</span></code>: the columns of R are the body axes in the inertial frame.
+<code class="docutils literal notranslate"><span class="pre">rotate_axis_angle</span></code>: right-handed (Rodrigues). <code class="docutils literal notranslate"><span class="pre">pixel_index_to_angle</span></code>:
+tangent law over the slit, plus the roll. <code class="docutils literal notranslate"><span class="pre">ellipsoid_line_intersection</span></code>:
+the nearer root; a miss returns <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">-1</span></code>. <code class="docutils literal notranslate"><span class="pre">ray_tangent_point</span></code>: lowest
+geodetic point of a ray. Cubic interpolation from five samples per frame is
+good to 0.15 m. <code class="docutils literal notranslate"><span class="pre">ecef_to_lat_lon_alt</span></code>: geodetic latitude along the
+ellipsoid normal.</span><a class="headerlink" href="#id6" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+</section>
+<section id="changes-in-26-12-branch-attitude-frame-boresight">
+<h2>Changes in 26.12 (branch attitude-frame-boresight)<a class="headerlink" href="#changes-in-26-12-branch-attitude-frame-boresight" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">frame_axes_itrs</span></code>, <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code> and <code class="docutils literal notranslate"><span class="pre">limb_geometry</span></code> take
+<code class="docutils literal notranslate"><span class="pre">attitude_frame</span></code> (<code class="docutils literal notranslate"><span class="pre">ATTITUDE_FRAME</span> <span class="pre">=</span> <span class="pre">&quot;gcrs&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">ATTITUDE_FRAMES</span></code>); the
+quaternion is read as GCRS by default. <code class="docutils literal notranslate"><span class="pre">&quot;teme&quot;</span></code> gives the old result.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SensorProfile.boresight_roll_deg</span></code> and <code class="docutils literal notranslate"><span class="pre">SensorProfile.attitude_frame</span></code>,
+from <code class="docutils literal notranslate"><span class="pre">hypso/sensors/&lt;sensor&gt;_geometry.yaml</span></code> (HYPSO-2 -0.98, HYPSO-1 -0.58, both
+GCRS). <code class="docutils literal notranslate"><span class="pre">georeference_l1b</span></code> passes them to <code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code> and writes
+both into <code class="docutils literal notranslate"><span class="pre">metadata/processing/georeference</span></code>.</p></li>
+<li><p>Every <code class="docutils literal notranslate"><span class="pre">latitude_direct</span></code> and <code class="docutils literal notranslate"><span class="pre">longitude_direct</span></code> changes (HYPSO-2 by about
+10 km). Indirect coordinates do not change.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">hypso.geometry.legacy</span></code>: the code it replaces, frozen verbatim for comparison
+and for reproducing old results. <code class="docutils literal notranslate"><span class="pre">direct_georeference_teme</span></code> is
+<code class="docutils literal notranslate"><span class="pre">direct_georeference</span></code> as it was before 26.12 (<code class="docutils literal notranslate"><span class="pre">geometry.py</span></code> at <code class="docutils literal notranslate"><span class="pre">03b604be^</span></code>),
+<code class="docutils literal notranslate"><span class="pre">direct_georeference_gcrs</span></code> the same with the GCRS patch applied
+verbatim (GCRS, <code class="docutils literal notranslate"><span class="pre">boresight_roll_deg</span></code>). No <code class="docutils literal notranslate"><span class="pre">row_step</span></code>; <code class="docutils literal notranslate"><span class="pre">verbose</span></code> prints.</p></li>
+<li><p>Checked against them: <code class="docutils literal notranslate"><span class="pre">tests/test_attitude_frame.py</span></code> on a synthetic pose (to
+1e-11 degree), and <code class="docutils literal notranslate"><span class="pre">docs/scripts/compare_with_reference_code.py</span></code> on full captures
+(TEME and roll 0, and the production settings). On 8 captures (6 HYPSO-2,
+2 HYPSO-1) all 16 comparisons agree to under 1 mm
+(the script writes the per-capture table).</p></li>
+</ul>
 </section>
 <section id="changes-in-26-12-branch-limb-geometry">
 <h2>Changes in 26.12 (branch limb-geometry)<a class="headerlink" href="#changes-in-26-12-branch-limb-geometry" title="Link to this heading">#</a></h2>
@@ -697,7 +889,11 @@ more captures; the method is in the hypso-airglow repository
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-telemetry-to-lines-of-sight">From telemetry to lines of sight</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#frames-and-conventions">Frames and conventions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limb-views">Limb views</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boresight-offset-measured-not-applied">Boresight offset (measured, not applied)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attitude-frame">Attitude frame</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boresight-roll">Boresight roll</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#along-track-error-open">Along-track error (open)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#helpers">Helpers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-attitude-frame-boresight">Changes in 26.12 (branch attitude-frame-boresight)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changes-in-26-12-branch-limb-geometry">Changes in 26.12 (branch limb-geometry)</a></li>
 </ul>
   </nav></div>

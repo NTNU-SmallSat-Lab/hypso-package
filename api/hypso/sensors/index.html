@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.sensors &#8212; hypso 26.12.1-11-g1826eb60</title>
+    <title>hypso.sensors &#8212; hypso 26.12.1-13-gc210ce8b</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=8e68d076"></script>
+    <script src="../../../_static/documentation_options.js?v=3f9b9614"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/sensors/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.1-11-g1826eb60</p>
+    <p class="title logo__title">hypso 26.12.1-13-gc210ce8b</p>
   
 </a></div>
     
@@ -626,10 +626,13 @@ and hypso2.py) and registering it here.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#hypso.sensors.get_sensor_profile" title="hypso.sensors.get_sensor_profile"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_sensor_profile</span></code></a>(sat_id)</p></td>
 <td><p>Look up a registered SensorProfile by sat_id (as read from a</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hypso.sensors.register_sensor" title="hypso.sensors.register_sensor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_sensor</span></code></a>(profile)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.sensors.load_geometry" title="hypso.sensors.load_geometry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_geometry</span></code></a>(package, key)</p></td>
+<td><p>Pointing geometry of a sensor from <code class="docutils literal notranslate"><span class="pre">&lt;key&gt;_geometry.yaml</span></code> next to its</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.sensors.register_sensor" title="hypso.sensors.register_sensor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_sensor</span></code></a>(profile)</p></td>
 <td><p>Register a SensorProfile under both its sat_id (e.g. &quot;HYPSO-2&quot;, the</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.sensors.registered_sensors" title="hypso.sensors.registered_sensors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registered_sensors</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.sensors.registered_sensors" title="hypso.sensors.registered_sensors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registered_sensors</span></code></a>()</p></td>
 <td><p>Every distinct registered profile (deduplicated - each is registered</p></td>
 </tr>
 </tbody>
@@ -670,6 +673,25 @@ imported.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="#hypso.sensors.SensorProfile" title="hypso.sensors.SensorProfile">SensorProfile</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hypso.sensors.load_geometry">
+<span class="sig-prename descclassname"><span class="pre">hypso.sensors.</span></span><span class="sig-name descname"><span class="pre">load_geometry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">package</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/hypso/sensors.html#load_geometry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.sensors.load_geometry" title="Link to this definition">#</a></dt>
+<dd><p>Pointing geometry of a sensor from <code class="docutils literal notranslate"><span class="pre">&lt;key&gt;_geometry.yaml</span></code> next to its
+profile module: <code class="docutils literal notranslate"><span class="pre">boresight_roll_deg</span></code> (float) and <code class="docutils literal notranslate"><span class="pre">attitude_frame</span></code>
+(“gcrs” or “teme”), checked, as SensorProfile keyword arguments.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>package</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -758,6 +780,7 @@ under two keys, see register_sensor).</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#package-contents">Package Contents</a><ul class="visible nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.sensors.SensorProfile"><code class="docutils literal notranslate"><span class="pre">SensorProfile</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.sensors.get_sensor_profile"><code class="docutils literal notranslate"><span class="pre">get_sensor_profile()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.sensors.load_geometry"><code class="docutils literal notranslate"><span class="pre">load_geometry()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.sensors.register_sensor"><code class="docutils literal notranslate"><span class="pre">register_sensor()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.sensors.registered_sensors"><code class="docutils literal notranslate"><span class="pre">registered_sensors()</span></code></a></li>
 </ul>
