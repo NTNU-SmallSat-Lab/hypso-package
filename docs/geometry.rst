@@ -81,12 +81,36 @@ Frames and conventions
 Limb views
 ----------
 
+HYPSO is a pushbroom imager. Each exposure images one strip of ground through
+the slit. On the detector, that strip's pixels lie along one axis and the
+spectrum along the other. A **sample** is one pixel along the slit, one
+detector row: sample ``0 … image_height - 1`` of a line. A **band** is one
+wavelength. A **line** (frame) is one exposure, and as the satellite moves
+each new exposure is the next line. Pointing down, the samples spread out
+across track (about 81 km for the full slit from 572 km, about 67 m per
+sample).
+
 A line of sight that misses the Earth has a tangent point: its lowest point
-above the ellipsoid. Most of a limb pixel's signal comes from near that height,
-so along a vertical slit the samples become an altitude profile.
+above the ellipsoid. Most of a limb pixel's signal comes from near that height.
+For limb views the satellite is turned so the slit is vertical, and each
+sample's line of sight then grazes the atmosphere at its own height. So along
+the slit the samples become an altitude profile.
 ``utils.ray_tangent_point`` finds it: the closest approach to the centre in a
 space where the ellipsoid is a sphere, then refined on the geodetic altitude
 (WGS84). A negative altitude means the ray hits the Earth.
+
+.. figure:: figures/geometry/samples.png
+   :width: 100%
+
+   (a) Pushbroom: one exposure sees a strip across track. Its pixels are the
+   samples, and on the detector each sample is spread into bands. (b) Looking
+   down, the samples spread across track. (c) At the limb, with the slit
+   vertical, each sample's line of sight dips to its own lowest height (its
+   tangent point) and climbs again. (d) So the samples are an altitude profile,
+   about 0.28 km per sample at a 100 km centre for the full slit. Computed with
+   ``pixel_view_directions``, ``ellipsoid_line_intersection`` and
+   ``ray_tangent_point`` for made-up attitudes. Made by
+   ``docs/scripts/samples_figure.py``.
 
 .. code-block:: python
 
