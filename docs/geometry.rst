@@ -96,6 +96,17 @@ out mirrored across track:
   is east;
 - body x along the flight: sample 0 is west.
 
+.. figure:: figures/geometry/orientation_axes.png
+   :width: 100%
+
+   The satellite's body axes over the ground on a north-to-south pass: z is the
+   boresight, x the axis the slit moves along, y = z × x along the slit, towards
+   sample 0. (a) Body x against the flight: y and sample 0 point east.
+   (b) Turned 180° about z, body x along the flight: y and sample 0 point west.
+   Schematic, not to scale (the box is not the spacecraft, the field of view is
+   widened); the lines of sight are from ``pixel_view_directions``. Made by
+   ``docs/scripts/orientation_figure.py``.
+
 All library captures are north-to-south (descending) passes. For HYPSO-2, 503 of
 667 captures fly with body x against the flight and 164 along it, and it follows
 the hemisphere: every capture south of 20°S flies with body x along the flight,
@@ -595,7 +606,8 @@ Changes in 26.12 (branch orientation-docs)
 - `Orientation`_: body x points along or against the flight, which mirrors the
   image across track; sample 0 is east on most north-to-south passes, not west
   as these docs and the HYPSO-2 geometry file said before. Figure
-  ``orientation.png`` (``docs/scripts/orientation_figure.py``). Wording of the
+  ``orientation_axes.png`` and ``orientation.png``
+  (``docs/scripts/orientation_figure.py``). Wording of the
   roll and pitch directions fixed to match. No code change.
 
 Changes in 26.12 (branch direct-target-check)

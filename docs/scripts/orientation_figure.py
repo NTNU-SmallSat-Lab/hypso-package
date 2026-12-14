@@ -1,6 +1,14 @@
-"""How the satellite is turned relative to its flight: docs/figures/geometry/orientation.png.
+"""How the satellite is turned relative to its flight: docs/figures/geometry/orientation_axes.png
+and docs/figures/geometry/orientation.png.
 
     PYTHONPATH=hypso python docs/scripts/orientation_figure.py [HYPSO2_CSV [HYPSO1_CSV]]
+
+orientation_axes.png: the satellite and its body axes in 3D over the ground, in both
+orientations, with the slit's lines of sight (from pixel_view_directions) and where sample 0
+lands. A schematic: the box is not the real spacecraft, and height and field of view are not to
+scale (the fan is widened so it can be seen).
+
+orientation.png:
 
 (a), (b): one exposure of a north-to-south (descending) pass seen from above, with body x
 against and along the flight direction. The ground points of the slit are computed with the
@@ -25,6 +33,7 @@ from hypso.geometry import pixel_view_directions
 from hypso.geometry.utils import R_eq, ellipsoid_line_intersection
 
 OUT = Path(__file__).resolve().parents[1] / "figures" / "geometry" / "orientation.png"
+OUT_AXES = OUT.with_name("orientation_axes.png")
 DATA = Path.home() / "HYPSO" / "analyses" / "georef_attitude_frame"
 REF, MUTED = "#191919", "#666666"
 AGAINST, ALONG = "#257de0", "#f47230"     # fixed order: the common case first
@@ -123,7 +132,91 @@ def panel_latitude(ax, tables):
     ax.set_title("(c) Library captures, all north to south", loc="left")
 
 
+def _box(ax, centre, axes, half, colour):
+    """A box with edges along the body axes; the +z face (towards the Earth) darker, with the slit."""
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+    bx, by, bz = axes
+    corner = lambda i, j, k: centre + i * half[0] * bx + j * half[1] * by + k * half[2] * bz
+    faces, colours = [], []
+    for sign in (-1, 1):
+        faces.append([corner(sign, j, k) for j, k in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); colours.append("#e4e4e4")
+        faces.append([corner(i, sign, k) for i, k in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); colours.append("#d4d4d4")
+        faces.append([corner(i, j, sign) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        colours.append("#9a9a9a" if sign == 1 else "#f0f0f0")
+    ax.add_collection3d(Poly3DCollection(faces, facecolors=colours, edgecolors="#555555", linewidths=0.6, alpha=0.95))
+    # the slit on the +z face: long along body y
+    slit = [centre + half[2] * 1.01 * bz + i * 0.12 * half[0] * bx + j * 0.8 * half[1] * by
+            for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    ax.add_collection3d(Poly3DCollection([slit], facecolors=REF, edgecolors=REF))
+
+
+def panel_axes(ax, body_x, title, colour, h=60.0, widen=5.0):
+    """Local east-north-up, not to scale: satellite at height h over (0, 0), pass north to south."""
+    down = np.array([0.0, 0.0, -1.0])
+    body_y = np.cross(down, body_x)
+    sat = np.array([0.0, 0.0, h])
+    # lines of sight from the package (frame-free: body axes in, unit vectors out), met with z = 0
+    samples = np.arange(N_SAMPLES)
+    dirs = pixel_view_directions(body_x[None, :], down[None, :], samples, 0)[0]
+    t = h / -dirs[:, 2]
+    ground = sat + t[:, None] * dirs
+    ground[:, :2] *= widen                                   # widen the fan so it can be seen
+    # ground: the strip already imaged (north of the slit), the slit, the ground track
+    w = np.abs(ground[:, 0]).max()
+    ax.plot_surface(np.array([[-w, w], [-w, w]]), np.array([[0, 0], [45, 45]]), np.zeros((2, 2)),
+                    color="#e9e9e9", alpha=0.6, lw=0, shade=False)
+    ax.text(-w, 46, 0, "already imaged", color=MUTED, fontsize=7.5)
+    for i in range(0, N_SAMPLES - 16, 16):
+        ax.plot(ground[i:i + 17, 0], ground[i:i + 17, 1], 0, color=CMAP(norm(i)), lw=4)
+    ax.plot([0, 0], [55, -55], [0, 0], color=MUTED, lw=1, ls=":")
+    ax.quiver(-w - 12, 25, 0, 0, -45, 0, color=MUTED, lw=2.2, arrow_length_ratio=0.18)
+    ax.text(-w - 12, 30, 0, "flight", color=MUTED, fontsize=8, ha="center")
+    # the fan: edges and centre
+    for i, ls in ((0, "--"), (N_SAMPLES // 2, "-"), (N_SAMPLES - 1, "--")):
+        ax.plot([sat[0], ground[i, 0]], [sat[1], ground[i, 1]], [sat[2], 0], color=MUTED, lw=0.9, ls=ls)
+    ax.scatter(*ground[0], s=40, facecolor="white", edgecolor=REF, depthshade=False, zorder=10)
+    ax.text(ground[0, 0], ground[0, 1] - 12, 0, "sample 0", fontsize=9, ha="center", color=REF,
+            fontweight="bold")
+    # the satellite and its axes
+    _box(ax, sat, (body_x, body_y, down), (5.0, 8.0, 4.0), colour)
+    L = 24
+    for vec, name, off in ((body_x, "x", (0, 0, 4)), (body_y, "y", (0, 0, 4)), (down, "z (boresight)", (2, 0, 0))):
+        ax.quiver(*sat, *(vec * L), color=colour, lw=2.2, arrow_length_ratio=0.18)
+        ax.text(*(sat + vec * L * 1.15 + np.array(off)), f"body {name}", color=colour, fontsize=9,
+                fontweight="bold", ha="left" if name.startswith("z") else "center")
+    # compass
+    c = np.array([-40.0, -48.0, 0.0])
+    ax.quiver(*c, 0, 12, 0, color=REF, lw=1, arrow_length_ratio=0.3)
+    ax.quiver(*c, 12, 0, 0, color=REF, lw=1, arrow_length_ratio=0.3)
+    ax.text(c[0], c[1] + 16, 0, "N", fontsize=8, ha="center")
+    ax.text(c[0] + 16, c[1], 0, "E", fontsize=8, va="center")
+    ax.set_xlim(-55, 55); ax.set_ylim(-55, 55); ax.set_zlim(0, 85)
+    ax.set_box_aspect((1, 1, 0.8), zoom=1.35)
+    ax.view_init(elev=18, azim=-28)
+    ax.set_axis_off()
+    ax.set_title(title, loc="left", fontsize=9.5, y=0.9)
+    return ground[0, 0]
+
+
+def figure_axes():
+    fig = plt.figure(figsize=(12, 6.2))
+    a = fig.add_subplot(1, 2, 1, projection="3d")
+    b = fig.add_subplot(1, 2, 2, projection="3d")
+    e_a = panel_axes(a, np.array([0.0, 1.0, 0.0]), "(a) Body x against the flight (most captures)\n"
+                     "body y = z × x points east: sample 0 is east", AGAINST)
+    e_b = panel_axes(b, np.array([0.0, -1.0, 0.0]), "(b) Body x along the flight (southern captures)\n"
+                     "turned 180° about z: body y and sample 0 are west", ALONG)
+    assert e_a > 0 > e_b
+    fig.text(0.5, 0.02, "Schematic, not to scale: the box is not the spacecraft; height and field of view "
+             "are not to scale. Lines of sight from pixel_view_directions.", ha="center", fontsize=8, color=MUTED)
+    fig.subplots_adjust(left=0.0, right=1.0, top=1.02, bottom=0.04, wspace=0.0)
+    fig.savefig(OUT_AXES, bbox_inches="tight", pad_inches=0.15)
+    plt.close(fig)
+    print(OUT_AXES)
+
+
 def main():
+    figure_axes()
     h2 = Path(sys.argv[1]) if len(sys.argv) > 1 else DATA / "along_track.csv"
     h1 = Path(sys.argv[2]) if len(sys.argv) > 2 else DATA / "along_track_hypso1.csv"
     fig = plt.figure(figsize=(12.5, 5.2))
