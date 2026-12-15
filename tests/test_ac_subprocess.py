@@ -28,6 +28,7 @@ Three tiers per tool, cheapest/most-general first:
    "ok") - different tools, different missing-file handling, but both prove
    the same thing: real imports succeeded and real tool code ran."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -400,6 +401,7 @@ def test_acolite_driver_success_path_with_stubbed_acolite(tmp_path, monkeypatch)
 
     def fake_acolite_run(settings):
         captured["settings"] = dict(settings)
+        captured["env"] = (os.environ.get("EARTHDATA_u"), os.environ.get("EARTHDATA_p"))
         return None
 
     fake_acolite_acolite = types.ModuleType("acolite.acolite")
@@ -414,6 +416,8 @@ def test_acolite_driver_success_path_with_stubbed_acolite(tmp_path, monkeypatch)
     monkeypatch.setitem(sys.modules, "acolite.acolite.settings", fake_settings_module)
     monkeypatch.setenv("HYPSO_ACOLITE_EARTHDATA_USERNAME", "someuser")
     monkeypatch.setenv("HYPSO_ACOLITE_EARTHDATA_PASSWORD", "somepass")
+    monkeypatch.setenv("EARTHDATA_u", "")   # restored after the test: the driver sets them
+    monkeypatch.setenv("EARTHDATA_p", "")
 
     config = {
         "acolite_path": "/unused",
@@ -435,10 +439,9 @@ def test_acolite_driver_success_path_with_stubbed_acolite(tmp_path, monkeypatch)
     assert "_read_from" not in settings  # no settings_file given
     assert settings["inputfile"] == "input.nc"
     assert settings["l2w_parameters"] == ["Rrs_*"]
-    # EARTHDATA credentials picked up from env, not from config.json
-    assert settings["EARTHDATA_u"] == "someuser"
-    assert settings["EARTHDATA_p"] == "somepass"
-    assert settings["ancillary_data"] is True
+    # the Earthdata login reaches ACOLITE by environment, never by its settings (ACOLITE writes those to disk)
+    assert captured["env"] == ("someuser", "somepass")
+    assert "EARTHDATA_u" not in settings and "EARTHDATA_p" not in settings
     # effective settings reported back for provenance, without credentials
     reported = result["settings"]
     assert reported["inputfile"] == "input.nc" and reported["_loaded_from"] == "HYPSO2"
@@ -481,6 +484,35 @@ def test_acolite_driver_layers_settings_file_over_sensor_defaults(tmp_path, monk
     assert settings["_loaded_from"] == "HYPSO2"
     assert settings["dsf_aot_estimate"] == "tiled"
     assert settings["dsf_wave_range"] == "450,800"
+
+
+def test_acolite_earthdata_login_sources(tmp_path, monkeypatch):
+    monkeypatch.delenv("HYPSO_ACOLITE_EARTHDATA_USERNAME", raising=False)
+    monkeypatch.delenv("HYPSO_ACOLITE_EARTHDATA_PASSWORD", raising=False)
+    path = tmp_path / "netrc"
+    monkeypatch.setenv("NETRC", str(path))
+    assert _acolite_driver.earthdata_login() is None                 # no file
+    path.write_text("machine example.org login a password b\n")
+    path.chmod(0o600)
+    assert _acolite_driver.earthdata_login() is None                 # no such machine
+    path.write_text("machine urs.earthdata.nasa.gov login user1 password pass1\n")
+    assert _acolite_driver.earthdata_login() == ("user1", "pass1")
+    monkeypatch.setenv("HYPSO_ACOLITE_EARTHDATA_USERNAME", "user2")
+    monkeypatch.setenv("HYPSO_ACOLITE_EARTHDATA_PASSWORD", "pass2")
+    assert _acolite_driver.earthdata_login() == ("user2", "pass2")   # the environment first
+
+
+def test_acolite_missing_ancillary_is_an_error():
+    import types
+    good = {"uoz": 0.35, "uwv": 2.0, "pressure": 1015.0, "wind": 3.0}
+    module = types.SimpleNamespace(get=lambda date, lon, lat, verbosity=0: good)
+    _acolite_driver.require_ancillary(module, has_login=True)
+    assert module.get("2025-04-24", 1.0, 2.0, verbosity=5) is good
+    for found in ({}, {"date": "2025-04-24", "type": "ncep"}, {"uoz": 0.3, "uwv": 1.0}):
+        module = types.SimpleNamespace(get=lambda *a, found=found, **k: found)
+        _acolite_driver.require_ancillary(module, has_login=False)
+        with pytest.raises(_acolite_driver.AncillaryDataError, match="netrc"):
+            module.get("2025-04-24", 1.0, 2.0)
 
 
 def test_acolite_driver_earthdata_env_not_in_config_file(tmp_path):
