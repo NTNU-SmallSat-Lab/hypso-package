@@ -189,9 +189,13 @@ Any key can be overridden for one call, for example
 ``correct_atmosphere("polymer", settings={"band_cloudmask": 790})``;
 ``settings`` dictionaries are merged key by key.
 
-ACOLITE's EARTHDATA credentials (for ancillary data) are never read from the
-configuration file. Set ``HYPSO_ACOLITE_EARTHDATA_USERNAME`` and
-``HYPSO_ACOLITE_EARTHDATA_PASSWORD`` in the environment instead.
+ACOLITE downloads its ancillary data (ozone, water vapour, pressure, wind) from
+NASA, which needs an Earthdata login: machine ``urs.earthdata.nasa.gov`` in
+``~/.netrc``, or ``HYPSO_ACOLITE_EARTHDATA_USERNAME`` and
+``HYPSO_ACOLITE_EARTHDATA_PASSWORD`` in the environment. It is never read from
+the configuration file. When the data cannot be had, the correction fails;
+it does not go on with ACOLITE's defaults. To use the defaults on purpose, set
+``ancillary_data: False`` in ``settings``.
 
 Working files
 -------------
