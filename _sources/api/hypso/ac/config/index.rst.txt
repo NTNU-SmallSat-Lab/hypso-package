@@ -59,7 +59,7 @@ Module Contents
 
    One tool's section of the AC tool configuration.
 
-   :param tool: ``"polymer"``, ``"acolite"`` or ``"ocsmart"``.
+   :param tool: ``"polymer"``, ``"acolite"``, ``"ocsmart"`` or ``"toybox"``.
    :type tool: str
    :param config: As in :func:`load_ac_config`.
    :type config: str, path or dict, optional

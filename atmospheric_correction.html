@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.5-5-g7e866dff</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.5-7-g3ed11b52</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=06dfda11"></script>
+    <script src="_static/documentation_options.js?v=bf6b2da1"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.5-5-g7e866dff</p>
+    <p class="title logo__title">hypso 26.12.5-7-g3ed11b52</p>
   
 </a></div>
     
@@ -580,6 +580,11 @@ default) or <code class="docutils literal notranslate"><span class="pre">rhos</s
 <td><p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code></p></td>
 <td><p>OC-SMART (<code class="docutils literal notranslate"><span class="pre">OCSMART.py</span></code>)</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">toybox</span></code></p></td>
+<td><p>L1C</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code></p></td>
+<td><p>toybox, in a subprocess</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -601,12 +606,14 @@ from it, so <code class="docutils literal notranslate"><span class="pre">ncdump<
 <div class="pst-scrollable-table-container"><table class="table">
 <tbody>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ac_tool</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">machi</span></code>, <code class="docutils literal notranslate"><span class="pre">dps</span></code>, <code class="docutils literal notranslate"><span class="pre">polymer</span></code>, <code class="docutils literal notranslate"><span class="pre">acolite_l2w</span></code>, <code class="docutils literal notranslate"><span class="pre">ocsmart</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">machi</span></code>, <code class="docutils literal notranslate"><span class="pre">dps</span></code>, <code class="docutils literal notranslate"><span class="pre">polymer</span></code>, <code class="docutils literal notranslate"><span class="pre">acolite_l2w</span></code>, <code class="docutils literal notranslate"><span class="pre">ocsmart</span></code>,
+<code class="docutils literal notranslate"><span class="pre">toybox</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ac_version</span></code></p></td>
 <td><p>the tool’s version (OC-SMART <code class="docutils literal notranslate"><span class="pre">v2.6.3</span></code> or <code class="docutils literal notranslate"><span class="pre">git:&lt;branch&gt;</span></code>,
 ACOLITE’s <code class="docutils literal notranslate"><span class="pre">config.txt</span></code> version, POLYMER’s configured
-version; MACHI and DPS: <code class="docutils literal notranslate"><span class="pre">hypso</span> <span class="pre">&lt;version&gt;</span></code>)</p></td>
+version; toybox’s model bundle; MACHI and DPS:
+<code class="docutils literal notranslate"><span class="pre">hypso</span> <span class="pre">&lt;version&gt;</span></code>)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ac_git_commit</span></code></p></td>
 <td><p>commit of the tool’s git checkout, empty for a release
@@ -667,6 +674,10 @@ L2R: none</p></td>
 <td><p>L2B BGC: <code class="docutils literal notranslate"><span class="pre">chlor_a_oci</span></code>, <code class="docutils literal notranslate"><span class="pre">chlor_a_yoc</span></code>, <code class="docutils literal notranslate"><span class="pre">tsm_yoc</span></code>; L2B IOP:
 <code class="docutils literal notranslate"><span class="pre">aph_</span></code>, <code class="docutils literal notranslate"><span class="pre">adg_</span></code>, <code class="docutils literal notranslate"><span class="pre">apg_</span></code>, <code class="docutils literal notranslate"><span class="pre">bbp_</span></code>, <code class="docutils literal notranslate"><span class="pre">bp_&lt;nm&gt;</span></code>; L2A:
 <code class="docutils literal notranslate"><span class="pre">aod_&lt;nm&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ocsmart_l2_flags</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">toybox</span></code></p></td>
+<td><p>L2A: <code class="docutils literal notranslate"><span class="pre">aot550</span></code> and the uncertainties of its log10, <code class="docutils literal notranslate"><span class="pre">toybox_flags</span></code>;
+L2A.AUX: <code class="docutils literal notranslate"><span class="pre">Rrs_sigma_aleatoric_&lt;nm&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">Rrs_sigma_epistemic_&lt;nm&gt;</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -732,6 +743,27 @@ it needs the expected minimum reflectance. Its output is surface reflectance
 <code class="docutils literal notranslate"><span class="pre">rhos</span></code>, not water-leaving <code class="docutils literal notranslate"><span class="pre">Rrs</span></code>. On the reference capture (598 x 1092 pixels,
 120 bands) it takes about 30 s and 4 GB of memory.</p>
 </section>
+<section id="toybox">
+<h2>toybox<a class="headerlink" href="#toybox" title="Link to this heading">#</a></h2>
+<p>toybox is NTNU’s neural atmospheric correction, trained on simulated HYPSO-2
+spectra. It is experimental: its validation against AERONET-OC is still in
+progress. It returns <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> with an aleatoric and an epistemic uncertainty per
+pixel and band, and the aerosol optical thickness at 550 nm.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"toybox"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s2">"ac_tools.yaml"</span><span class="p">)</span>
+<span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"toybox"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s2">"ac_tools.yaml"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"onboard"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A model belongs to one satellite, calibration release and set of SRFs; the
+default bundle is for HYPSO-2 with release <code class="docutils literal notranslate"><span class="pre">V3.1</span></code>. Anything else is an error.</p>
+<p><code class="docutils literal notranslate"><span class="pre">mode=&quot;ancillary&quot;</span></code> (default) uses ozone, water vapour, pressure and wind from
+NASA’s GMAO files, which toybox downloads itself (machine
+<code class="docutils literal notranslate"><span class="pre">urs.earthdata.nasa.gov</span></code> in <code class="docutils literal notranslate"><span class="pre">~/.netrc</span></code>); without them the correction fails.
+<code class="docutils literal notranslate"><span class="pre">mode=&quot;onboard&quot;</span></code> uses fixed values and no external data.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code> is kept where <code class="docutils literal notranslate"><span class="pre">toybox_flags</span></code> is set, but is then less reliable:
+<code class="docutils literal notranslate"><span class="pre">rho_rc_residual</span></code>, <code class="docutils literal notranslate"><span class="pre">mahalanobis</span></code> and <code class="docutils literal notranslate"><span class="pre">geometry</span></code> (unlike the training data),
+<code class="docutils literal notranslate"><span class="pre">glint_risk</span></code>, <code class="docutils literal notranslate"><span class="pre">land</span></code>, <code class="docutils literal notranslate"><span class="pre">cloud</span></code>, <code class="docutils literal notranslate"><span class="pre">aot_out_of_range</span></code> (aerosol outside the
+training range), <code class="docutils literal notranslate"><span class="pre">not_processed</span></code> (no value).</p>
+</section>
 <section id="masked-input">
 <h2>Masked input<a class="headerlink" href="#masked-input" title="Link to this heading">#</a></h2>
 <p>Products are written unmasked. To give a method masked input, pass
@@ -769,6 +801,10 @@ use are needed:</p>
 <span class="w">  </span><span class="nt">dir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/OCSMART_Linux_v2.6.3</span>
 <span class="w">  </span><span class="nt">python</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/envs/ocsmart/bin/python</span>
 <span class="w">  </span><span class="nt">solz_limit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">70.0</span>
+
+<span class="nt">toybox</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/toybox-ac</span>
+<span class="w">  </span><span class="nt">data_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/HYPSO/toybox</span><span class="w">              </span><span class="c1"># optional: model bundles and ancillary files</span>
 </pre></div>
 </div>
 <p>Any key can be overridden for one call, for example
@@ -852,6 +888,7 @@ in these paths, the working directory’s path must not contain a dot.</p></li>
   <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#machi">MACHI</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#toybox">toybox</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#masked-input">Masked input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tool-configuration">Tool configuration</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#working-files">Working files</a></li>

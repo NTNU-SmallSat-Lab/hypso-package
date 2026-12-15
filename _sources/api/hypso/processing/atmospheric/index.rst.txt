@@ -35,6 +35,10 @@ hypso.processing.atmospheric
      hypso-processing-pipeline uses (.OCSMART_Input.lock), so concurrent runs
      on one installation wait for each other.
 
+   - "toybox": toybox, NTNU's neural correction trained on simulated HYPSO-2
+     spectra, in a subprocess (hypso.ac.adapters._toybox_driver), from L1C; Rrs
+     with its uncertainty per pixel and band. Experimental.
+
    The product variable is ``Rrs`` or ``rhos`` and gives the quantity field of
    the file name (hypso.io.naming: ``L2A.RRS.<method>`` or ``L2A.RHOS.<method>``).
 
@@ -63,7 +67,7 @@ Module Contents
    :type tree: xarray.DataTree
    :param method: See the module description. polymer and acolite are not ported to the
                   current levels yet and raise NotImplementedError.
-   :type method: {"machi", "dps", "polymer", "acolite", "ocsmart"}, default "machi"
+   :type method: {"machi", "dps", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
    :param masked: Give the method NaN where ``pixel_flags`` are set (all flags, or only
                   ``mask_flags``). The input product itself stays unmasked.
    :type masked: bool, default False
@@ -80,7 +84,8 @@ Module Contents
                        (default 1), ``fit_exclude_flags`` (pixel_flags names left out of the
                        fit; default none, all finite pixels), ``fit_subsample`` (fit on every
                        Nth pixel plus each band's darkest; default 1, all). dps: ``statistic`` (``"min"`` or
-                       ``"percentile"``), ``percentile``. polymer, acolite, ocsmart: any key
+                       ``"percentile"``), ``percentile``. toybox: ``mode`` (``"ancillary"``
+                       or ``"onboard"``), ``bundle``. polymer, acolite, ocsmart, toybox: any key
                        of the tool's configuration section (e.g. ``settings={...}``),
                        overriding it; acolite also ``output`` (``"l2w"`` or ``"l2r"``) and
                        ``reuse_output``.
