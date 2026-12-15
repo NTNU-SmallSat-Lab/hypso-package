@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.5-3-gbb1abcc1</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.5-5-g7e866dff</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=a2bb6b94"></script>
+    <script src="_static/documentation_options.js?v=06dfda11"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.5-3-gbb1abcc1</p>
+    <p class="title logo__title">hypso 26.12.5-5-g7e866dff</p>
   
 </a></div>
     
@@ -774,9 +774,13 @@ use are needed:</p>
 <p>Any key can be overridden for one call, for example
 <code class="docutils literal notranslate"><span class="pre">correct_atmosphere(&quot;polymer&quot;,</span> <span class="pre">settings={&quot;band_cloudmask&quot;:</span> <span class="pre">790})</span></code>;
 <code class="docutils literal notranslate"><span class="pre">settings</span></code> dictionaries are merged key by key.</p>
-<p>ACOLITE’s EARTHDATA credentials (for ancillary data) are never read from the
-configuration file. Set <code class="docutils literal notranslate"><span class="pre">HYPSO_ACOLITE_EARTHDATA_USERNAME</span></code> and
-<code class="docutils literal notranslate"><span class="pre">HYPSO_ACOLITE_EARTHDATA_PASSWORD</span></code> in the environment instead.</p>
+<p>ACOLITE downloads its ancillary data (ozone, water vapour, pressure, wind) from
+NASA, which needs an Earthdata login: machine <code class="docutils literal notranslate"><span class="pre">urs.earthdata.nasa.gov</span></code> in
+<code class="docutils literal notranslate"><span class="pre">~/.netrc</span></code>, or <code class="docutils literal notranslate"><span class="pre">HYPSO_ACOLITE_EARTHDATA_USERNAME</span></code> and
+<code class="docutils literal notranslate"><span class="pre">HYPSO_ACOLITE_EARTHDATA_PASSWORD</span></code> in the environment. It is never read from
+the configuration file. When the data cannot be had, the correction fails;
+it does not go on with ACOLITE’s defaults. To use the defaults on purpose, set
+<code class="docutils literal notranslate"><span class="pre">ancillary_data:</span> <span class="pre">False</span></code> in <code class="docutils literal notranslate"><span class="pre">settings</span></code>.</p>
 </section>
 <section id="working-files">
 <h2>Working files<a class="headerlink" href="#working-files" title="Link to this heading">#</a></h2>
