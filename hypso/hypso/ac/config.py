@@ -60,7 +60,7 @@ def tool_config(tool: str, config=None, overrides: dict = None) -> dict:
     Parameters
     ----------
     tool : str
-        ``"polymer"``, ``"acolite"`` or ``"ocsmart"``.
+        ``"polymer"``, ``"acolite"``, ``"ocsmart"`` or ``"toybox"``.
     config : str, path or dict, optional
         As in :func:`load_ac_config`.
     overrides : dict, optional

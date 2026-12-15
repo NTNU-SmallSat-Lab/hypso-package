@@ -24,6 +24,7 @@ Method          Input        Product                         Runs
                              default) or ``rhos``
                              (``output="l2r"``)
 ``ocsmart``     L1C          ``Rrs``                         OC-SMART (``OCSMART.py``)
+``toybox``      L1C          ``Rrs``                         toybox, in a subprocess
 ==============  ===========  ==============================  ============================
 
 .. [#f1] Not ported yet: POLYMER's and ACOLITE's HYPSO readers know the
@@ -38,10 +39,12 @@ also global attributes of the L2A file and of the L2B and L2A.AUX files made
 from it, so ``ncdump -h``, Panoply or SNAP show them:
 
 =====================  ==========================================================
-``ac_tool``            ``machi``, ``dps``, ``polymer``, ``acolite_l2w``, ``ocsmart``
+``ac_tool``            ``machi``, ``dps``, ``polymer``, ``acolite_l2w``, ``ocsmart``,
+                       ``toybox``
 ``ac_version``         the tool's version (OC-SMART ``v2.6.3`` or ``git:<branch>``,
                        ACOLITE's ``config.txt`` version, POLYMER's configured
-                       version; MACHI and DPS: ``hypso <version>``)
+                       version; toybox's model bundle; MACHI and DPS:
+                       ``hypso <version>``)
 ``ac_git_commit``      commit of the tool's git checkout, empty for a release
                        install; MACHI and DPS: the hypso package's commit
 ``ac_git_dirty``       ``true`` when the checkout had uncommitted changes to
@@ -85,6 +88,8 @@ Method          Variables
 ``ocsmart``     L2B BGC: ``chlor_a_oci``, ``chlor_a_yoc``, ``tsm_yoc``; L2B IOP:
                 ``aph_``, ``adg_``, ``apg_``, ``bbp_``, ``bp_<nm>``; L2A:
                 ``aod_<nm>``, ``ocsmart_l2_flags``
+``toybox``      L2A: ``aot550`` and the uncertainties of its log10, ``toybox_flags``;
+                L2A.AUX: ``Rrs_sigma_aleatoric_<nm>``, ``Rrs_sigma_epistemic_<nm>``
 ==============  ==================================================================
 
 Tool standard names that are not CF names are kept as ``source_standard_name``;
@@ -141,6 +146,32 @@ it needs the expected minimum reflectance. Its output is surface reflectance
 ``rhos``, not water-leaving ``Rrs``. On the reference capture (598 x 1092 pixels,
 120 bands) it takes about 30 s and 4 GB of memory.
 
+toybox
+------
+
+toybox is NTNU's neural atmospheric correction, trained on simulated HYPSO-2
+spectra. It is experimental: its validation against AERONET-OC is still in
+progress. It returns ``Rrs`` with an aleatoric and an epistemic uncertainty per
+pixel and band, and the aerosol optical thickness at 550 nm.
+
+.. code-block:: python
+
+   l2a = l1c.correct_atmosphere("toybox", config="ac_tools.yaml")
+   l2a = l1c.correct_atmosphere("toybox", config="ac_tools.yaml", mode="onboard")
+
+A model belongs to one satellite, calibration release and set of SRFs; the
+default bundle is for HYPSO-2 with release ``V3.1``. Anything else is an error.
+
+``mode="ancillary"`` (default) uses ozone, water vapour, pressure and wind from
+NASA's GMAO files, which toybox downloads itself (machine
+``urs.earthdata.nasa.gov`` in ``~/.netrc``); without them the correction fails.
+``mode="onboard"`` uses fixed values and no external data.
+
+``Rrs`` is kept where ``toybox_flags`` is set, but is then less reliable:
+``rho_rc_residual``, ``mahalanobis`` and ``geometry`` (unlike the training data),
+``glint_risk``, ``land``, ``cloud``, ``aot_out_of_range`` (aerosol outside the
+training range), ``not_processed`` (no value).
+
 Masked input
 ------------
 
@@ -184,6 +215,10 @@ use are needed:
      dir: /path/to/OCSMART_Linux_v2.6.3
      python: /path/to/envs/ocsmart/bin/python
      solz_limit: 70.0
+
+   toybox:
+     path: /path/to/toybox-ac
+     data_path: ~/HYPSO/toybox              # optional: model bundles and ancillary files
 
 Any key can be overridden for one call, for example
 ``correct_atmosphere("polymer", settings={"band_cloudmask": 790})``;

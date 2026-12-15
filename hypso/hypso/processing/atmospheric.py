@@ -28,6 +28,10 @@ Methods:
   hypso-processing-pipeline uses (.OCSMART_Input.lock), so concurrent runs
   on one installation wait for each other.
 
+- "toybox": toybox, NTNU's neural correction trained on simulated HYPSO-2
+  spectra, in a subprocess (hypso.ac.adapters._toybox_driver), from L1C; Rrs
+  with its uncertainty per pixel and band. Experimental.
+
 The product variable is ``Rrs`` or ``rhos`` and gives the quantity field of
 the file name (hypso.io.naming: ``L2A.RRS.<method>`` or ``L2A.RHOS.<method>``).
 
@@ -58,7 +62,7 @@ from hypso.masks.flags import FLAGS_NAME, apply_flags, decode_flags, encode_flag
 
 logger = logging.getLogger(__name__)
 
-_INPUT_LEVELS = {"machi": ("L1C",), "dps": ("L1C",), "ocsmart": ("L1C",),
+_INPUT_LEVELS = {"machi": ("L1C",), "dps": ("L1C",), "ocsmart": ("L1C",), "toybox": ("L1C",),
                  "polymer": ("L1B",), "acolite": ("L1B",)}
 #: Tools whose HYPSO readers do not know the levels of format 3.0 (none since the
 #: readers of POLYMER's eoread and of ACOLITE read format 3.0 only: their hypso-format-3 branches).
@@ -719,8 +723,82 @@ def _capture_id(tree: xr.DataTree) -> str:
     return make_name(tree.attrs.get("sat_id"), time, tree.attrs.get("location_description"), "L1C").capture_id
 
 
-_METHODS = {"machi": _machi, "dps": _dps, "polymer": _polymer, "acolite": _acolite, "ocsmart": _ocsmart}
-_EXTERNAL = {"polymer", "acolite", "ocsmart"}
+#: toybox's model bundle unless the configuration or the call names another. Its reader checks the satellite,
+#: calibration release and SRFs against the bundle, so _REQUIRED_RELEASES has no entry.
+TOYBOX_BUNDLE = "toybox-hypso2-v31-202611-ssa-aw"
+#: toybox_flags bits: toybox's ood_flag, with its fill value 255 turned into a bit of its own.
+TOYBOX_FLAGS = {"rho_rc_residual": 1, "mahalanobis": 2, "geometry": 4, "glint_risk": 8, "land": 16, "cloud": 32,
+                "aot_out_of_range": 64, "not_processed": 128}
+
+
+def _toybox_output(path, shape) -> tuple:
+    """(Rrs cube, wavelengths, 2D variables, per-band sigmas) of a toybox L2 file."""
+    import netCDF4
+    table = {"aot550": ("aot550", "Aerosol optical thickness at 550 nm (toybox)"),
+             "aot550_log10_sigma_aleatoric": ("aot550_log10_sigma_aleatoric",
+                                              "1-sigma aleatoric uncertainty of log10(aot550) (toybox)"),
+             "aot550_log10_sigma_epistemic": ("aot550_log10_sigma_epistemic",
+                                              "1-sigma epistemic uncertainty of log10(aot550) (toybox)")}
+    with netCDF4.Dataset(path) as f:
+        values = lambda n: np.ma.filled(np.ma.asarray(f[n][:], dtype=np.float32), np.nan)
+        rrs, wavelengths = values("Rrs"), np.asarray(f["wavelength"][:], dtype=float)
+        if rrs.shape[:2] != tuple(shape):
+            raise ValueError(f"toybox returned {rrs.shape[:2]} pixels, the product has {tuple(shape)}")
+        variables = {new: (values(n), {"units": "1", "long_name": text, "source_variable": n})
+                     for n, (new, text) in table.items()}
+        raw = np.ma.getdata(f["ood_flag"][:]).astype(np.uint8)
+        variables["toybox_flags"] = (
+            np.where(raw == 255, np.uint8(TOYBOX_FLAGS["not_processed"]), raw).astype(np.uint8),
+            {"long_name": "toybox flags", "flag_masks": np.array(list(TOYBOX_FLAGS.values()), dtype=np.uint8),
+             "flag_meanings": " ".join(TOYBOX_FLAGS), "source_variable": "ood_flag",
+             "comment": "Rrs is kept where a flag is set; its uncertainties are not reliable there"})
+        sigmas = {}
+        for kind in ("aleatoric", "epistemic"):
+            cube = values(f"Rrs_sigma_{kind}")
+            for j, nm in enumerate(wavelengths):
+                sigmas[f"Rrs_sigma_{kind}_{nm:.0f}"] = (
+                    cube[:, :, j], {"units": "sr-1", "long_name": f"1-sigma {kind} uncertainty of Rrs ({nm:.0f} nm, "
+                                                                  f"toybox)", "wavelength": float(nm),
+                                    "wavelength_units": "nanometers", "source_variable": f"Rrs_sigma_{kind}"})
+    return rrs, wavelengths, variables, sigmas
+
+
+def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
+    cfg = tool_config("toybox", config, options)
+    unknown = sorted(set(cfg) - {"path", "python", "data_path", "bundle", "mode", "offline"})
+    if unknown:
+        raise ValueError(f"unknown toybox options {unknown}")
+    mode = cfg.get("mode", "ancillary")
+    if mode not in ("ancillary", "onboard"):
+        raise ValueError(f"toybox mode must be 'ancillary' or 'onboard', got {mode!r}")
+    input_file = _stage_input(tree, masked, mask_flags, work_dir)
+    output_file = work_dir.absolute() / "toybox" / f"{input_file.stem}.toybox.nc"
+    result = run_subprocess_driver(
+        python_path=cfg.get("python") or sys.executable, driver_module="hypso.ac.adapters._toybox_driver",
+        config={"toybox_path": cfg.get("path"), "data_path": cfg.get("data_path"),
+                "bundle": cfg.get("bundle", TOYBOX_BUNDLE), "input_file": str(input_file.absolute()),
+                "output_file": str(output_file), "mode": mode, "offline": bool(cfg.get("offline", False))},
+        tool_name="toybox")
+    shape = tree.dataset[product_name(tree)].shape[:2]
+    tool_cube, tool_wavelengths, variables, sigmas = _toybox_output(output_file, shape)
+    cube, n_bands = _onto_bands(tree, tool_cube, tool_wavelengths)
+    if n_bands != len(tool_wavelengths):
+        raise ValueError(f"{len(tool_wavelengths) - n_bands} toybox bands have no band of their own in the product")
+
+    parameters = {"masked": masked, "mask_flags": list(mask_flags) if mask_flags else "all" if masked else "",
+                  "input_level": "L1C", "bands_returned": n_bands, "output_file": output_file.name}
+    commit, dirty = _git_identity(cfg.get("path"))
+    ac = ac_attrs("toybox", version=result["bundle_id"], git_commit=commit, git_dirty=dirty,
+                  install_path=cfg.get("path"),
+                  settings_effective={"mode": mode, "bundle": result["bundle_id"], "model_sha256": result["model_sha256"],
+                                      "ancillary": result["ancillary"]},
+                  settings_user=options)
+    return _l2a_tree(tree, "toybox", "Rrs", cube, parameters, ac, variables, intermediates=sigmas)
+
+
+_METHODS = {"machi": _machi, "dps": _dps, "polymer": _polymer, "acolite": _acolite, "ocsmart": _ocsmart,
+            "toybox": _toybox}
+_EXTERNAL = {"polymer", "acolite", "ocsmart", "toybox"}
 
 
 def correct_atmosphere(tree: xr.DataTree, method: str = "machi", masked: bool = False, mask_flags=None,
@@ -731,7 +809,7 @@ def correct_atmosphere(tree: xr.DataTree, method: str = "machi", masked: bool = 
     ----------
     tree : xarray.DataTree
         L1C product tree in sensor geometry (not regridded).
-    method : {"machi", "dps", "polymer", "acolite", "ocsmart"}, default "machi"
+    method : {"machi", "dps", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
         See the module description. polymer and acolite are not ported to the
         current levels yet and raise NotImplementedError.
     masked : bool, default False
@@ -751,7 +829,8 @@ def correct_atmosphere(tree: xr.DataTree, method: str = "machi", masked: bool = 
         (default 1), ``fit_exclude_flags`` (pixel_flags names left out of the
         fit; default none, all finite pixels), ``fit_subsample`` (fit on every
         Nth pixel plus each band's darkest; default 1, all). dps: ``statistic`` (``"min"`` or
-        ``"percentile"``), ``percentile``. polymer, acolite, ocsmart: any key
+        ``"percentile"``), ``percentile``. toybox: ``mode`` (``"ancillary"``
+        or ``"onboard"``), ``bundle``. polymer, acolite, ocsmart, toybox: any key
         of the tool's configuration section (e.g. ``settings={...}``),
         overriding it; acolite also ``output`` (``"l2w"`` or ``"l2r"``) and
         ``reuse_output``.
