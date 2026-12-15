@@ -26,3 +26,9 @@ acolite:
   python: /path/to/envs/acolite/bin/python
   path: /path/to/acolite
   # settings_file: /path/to/settings.txt
+
+toybox:
+  path: /path/to/toybox-ac                  # runs in this interpreter unless python: is given
+  # data_path: ~/HYPSO/toybox               # model bundles and downloaded ancillary files (the default)
+  # bundle: toybox-hypso2-v31-202611-ssa-aw # the default
+  # mode: ancillary                         # ancillary | onboard (no external data)

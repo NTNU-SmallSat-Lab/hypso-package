@@ -1,0 +1,64 @@
+"""Runs toybox (neural atmospheric correction, NTNU; repository toybox-ac) in its own process.
+
+Invoked as `<python_path> -m hypso.ac.adapters._toybox_driver <config.json> <result.json>` by base.py's
+run_subprocess_driver(), which hypso.processing.atmospheric calls.
+
+toybox needs numpy and netCDF4 only, so it normally runs under this package's own interpreter. Its reader checks the
+input against the model bundle: satellite, level, calibration release and SRFs. In mode "ancillary" toybox downloads its
+own ozone, water vapour, pressure and wind (NASA GMAO files; Earthdata login in ~/.netrc) and fails when it cannot get
+them; mode "onboard" uses the bundle's defaults and no external data.
+
+config.json keys:
+    toybox_path: the toybox-ac checkout (sys.path entry).
+    data_path: toybox's data root (TOYBOX_DATA), or null for its default.
+    bundle: a bundle id in <data root>/bundles, or the path of a bundle.
+    input_file: L1C NetCDF file. output_file: where to write the toybox L2.
+    mode: "ancillary" or "onboard". offline: use only ancillary files already downloaded.
+
+result.json: {"status": "ok", "output_file": ..., "bundle_id": ..., "model_sha256": ..., "ancillary": {...}} or
+{"status": "error", "error_type": ..., "message": ..., "traceback": ...}.
+"""
+import json
+import os
+import sys
+import traceback
+from pathlib import Path
+
+
+def main(config_path: str, result_path: str) -> int:
+    config = json.loads(Path(config_path).read_text())
+    try:
+        if config.get("data_path"):
+            os.environ["TOYBOX_DATA"] = str(Path(config["data_path"]).expanduser())
+        if config.get("toybox_path"):
+            sys.path.insert(0, str(Path(config["toybox_path"]).expanduser()))
+        from toybox import data_root
+        from toybox.bundle import Bundle
+        from toybox.readers import ancillary_for, read_hypso_l1c
+        from toybox.run import correct_scene, write_l2
+
+        path = Path(config["bundle"]).expanduser()
+        if not path.is_dir():
+            path = Path(data_root(), "bundles", config["bundle"])
+        if not path.is_dir():
+            raise FileNotFoundError(f"no toybox bundle {config['bundle']!r} (looked in {path.parent})")
+        bundle = Bundle(str(path))
+        scene = read_hypso_l1c(config["input_file"], bundle)
+        mode = config["mode"]
+        ancillary = ancillary_for(scene, offline=bool(config.get("offline"))) if mode == "ancillary" else None
+        out = correct_scene(scene, bundle, mode=mode, ancillary=ancillary)
+        if "Rrs" not in out:
+            raise ValueError("no pixel to correct: every pixel is masked, flagged invalid or lacks a band")
+        write_l2(config["output_file"], scene, bundle, out)
+        result = {"status": "ok", "output_file": config["output_file"], "bundle_id": bundle.id,
+                  "model_sha256": bundle.manifest["files"]["model.npz"], "ancillary": out["ancillary"]}
+        Path(result_path).write_text(json.dumps(result, default=str))
+        return 0
+    except Exception as error:
+        Path(result_path).write_text(json.dumps({"status": "error", "error_type": type(error).__name__,
+                                                 "message": str(error), "traceback": traceback.format_exc()}))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1], sys.argv[2]))

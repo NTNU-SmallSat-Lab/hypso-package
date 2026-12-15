@@ -609,7 +609,7 @@ class Product:
 
         Parameters
         ----------
-        method : {"machi", "dps", "polymer", "acolite", "ocsmart"}, default "machi"
+        method : {"machi", "dps", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
             MACHI or dark pixel subtraction (in this process), or an
             external tool.
             ``"ocsmart"`` needs an L1C of calibration release ``"V3.1v2spec"``
