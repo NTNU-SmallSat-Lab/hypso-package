@@ -806,7 +806,7 @@ class Product:
         algorithm : str, optional
             BGC: ``"oci"`` (default; NASA's chlor_a, CI and OC4 blend),
             ``"oc4"``, ``"ci"``, ``"ndci"`` (turbid/eutrophic waters),
-            ``"nechad2010"`` (suspended matter); IOP: ``"qaa"`` (default).
+            ``"nechad2010"``, ``"nechad_switching"`` (suspended matter); IOP: ``"qaa"`` (default).
             See :mod:`hypso.processing.l2b_algorithms`.
 
         Returns

@@ -1,10 +1,15 @@
 """correct_atmosphere("toybox"): the adapter with a stand-in toybox package (no model, no network)."""
+import sys
 import textwrap
+from pathlib import Path
 
+import netCDF4
 import numpy as np
 import pytest
 
+import hypso
 from hypso.ac.adapters.base import ACRunError
+from hypso.io.product import band_label
 from hypso.processing import atmospheric
 
 STUB = {
@@ -70,6 +75,47 @@ def test_toybox_product(stub, l1c, tmp_path):
     l2a.write(out_dir=tmp_path / "out")
     names = sorted(p.name for p in (tmp_path / "out").iterdir())
     assert any(".L2A.RRS.toybox" in n for n in names) and any(".L2A.AUX.toybox" in n for n in names)
+
+
+def test_toybox_products():
+    """The package's formulas on toybox's Rrs, the muddy-water mask, and formulas left out when bands are missing."""
+    wavelengths = np.array([410.0, 443, 490, 510, 555, 560, 620, 665, 670, 705, 740])
+    rrs = np.full((1, 2, len(wavelengths)), 0.004)
+    rrs[0, 1, 7:] = 0.03
+    products, muddy = atmospheric._toybox_products(rrs, wavelengths)
+    assert {"chlor_a", "ndci", "spm_nechad2010_665", "spm_nechad_665_740", "a_443", "bbp_560", "Kd_490"} <= set(products)
+    assert muddy.tolist() == [[False, True]] and all(v.dtype == np.float32 for v, _ in products.values())
+    products, muddy = atmospheric._toybox_products(rrs[..., :2], wavelengths[:2])
+    assert products == {} and not muddy.any()
+
+
+def test_toybox_uncertainty(stub, l1c, tmp_path):
+    """unc_Rrs_<band> next to Rrs_<band>, under the band's own name; not a spectral band for SNAP or for hypso.open."""
+    l1c.correct_atmosphere("toybox", config=stub).write(out_dir=tmp_path)
+    labels = [band_label(l1c.tree.dataset["wavelength"].values[i]) for i in (40, 60)]
+    with netCDF4.Dataset(next(tmp_path.glob("*.L2A.RRS.toybox*"))) as f:
+        assert [n for n in f.variables if n.startswith("unc_")] == [f"unc_Rrs_{w}" for w in labels]
+        for w in labels:
+            var, band = f[f"unc_Rrs_{w}"], f[f"Rrs_{w}"]
+            np.testing.assert_allclose(var[:], np.hypot(0.001, 0.002), rtol=2 ** -7)
+            assert band.ancillary_variables == var.name and var.units == band.units == "sr-1"
+            assert var.standard_name == f"{band.standard_name} standard_error"
+            assert not {"band", "radiation_wavelength"} & set(var.ncattrs())
+        assert sum(hasattr(v, "ancillary_variables") for v in f.variables.values()) == 2
+    with netCDF4.Dataset(next(tmp_path.glob("*.L2A.AUX.toybox*"))) as f:
+        assert {n for n in f.variables if "sigma" in n} == {f"Rrs_sigma_{k}_{w}" for k in ("aleatoric", "epistemic")
+                                                            for w in labels}
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "demo"))
+    from hypso_l2_reader import open_l2
+    ds = open_l2(tmp_path, "toybox")                # the standalone reader: on the wavelengths of Rrs
+    assert ds["unc_Rrs"].dims == ds["Rrs"].dims == ("lines", "samples", "wavelength")
+    assert np.flatnonzero(np.isfinite(ds["unc_Rrs"].values).any((0, 1))).tolist() == [40, 60]
+    path = next(tmp_path.glob("*.L2A.RRS.toybox*"))
+    again = hypso.open(path)
+    assert again.cube.sizes["bands"] == l1c.cube.sizes["bands"] and f"unc_Rrs_{labels[1]}" in again.variables
+    centre = float(l1c.tree.dataset["radiation_wavelength"].values[60])
+    for picked in (hypso.open(path, wavelengths=[centre]), again.select_bands(wavelengths=[centre])):
+        assert [n for n in picked.variables if "Rrs" in n] == [f"unc_Rrs_{labels[1]}"]
 
 
 def test_toybox_errors(stub, l1c):

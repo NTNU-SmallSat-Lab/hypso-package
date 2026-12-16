@@ -202,3 +202,16 @@ def test_derive_qaa_iop_and_kd(l2a_rrs):
     a490, bbp490 = (iop.variables[f"{p}_490"].values[0, 0] for p in ("a", "bbp"))
     np.testing.assert_allclose(kd.variables["Kd_490"].values[0, 0],
                                m[0] * a490 + m[1] * (1 - m[2] * np.exp(-m[3] * a490)) * bbp490, rtol=1e-5)
+
+
+def test_nechad_switching():
+    """The red below the switching limits, 740 nm above them, a mix in between, no value when both saturate."""
+    from hypso.processing.l2b_algorithms import NECHAD_740, _nechad2010, _nechad_switching
+    wl = np.array([560.0, 660.0, 670.0, 738.0, 742.0])
+    rhow = np.array([[0.03, 0.002], [0.06, 0.012], [0.12, 0.03], [0.12, 0.15]])          # red, near-infrared
+    rrs = np.column_stack([rhow[:, :1], rhow[:, :1], rhow[:, :1], rhow[:, 1:], rhow[:, 1:]])[None] / np.pi
+    spm = _nechad_switching(rrs, wl)["spm_nechad_665_740"][0][0]
+    red = _nechad2010(rrs, wl)["spm_nechad2010_665"][0][0]
+    nir = NECHAD_740["A"] * rhow[:, 1] / (1 - rhow[:, 1] / NECHAD_740["C"])
+    np.testing.assert_allclose(spm[:3], [red[0], (red[1] + nir[1]) / 2, nir[2]], rtol=1e-6)
+    assert np.isnan(red[2]) and np.isnan(spm[3])

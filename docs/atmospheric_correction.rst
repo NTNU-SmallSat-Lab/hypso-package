@@ -88,8 +88,13 @@ Method          Variables
 ``ocsmart``     L2B BGC: ``chlor_a_oci``, ``chlor_a_yoc``, ``tsm_yoc``; L2B IOP:
                 ``aph_``, ``adg_``, ``apg_``, ``bbp_``, ``bp_<nm>``; L2A:
                 ``aod_<nm>``, ``ocsmart_l2_flags``
-``toybox``      L2A: ``aot550`` and the uncertainties of its log10, ``toybox_flags``;
-                L2A.AUX: ``Rrs_sigma_aleatoric_<nm>``, ``Rrs_sigma_epistemic_<nm>``
+``toybox``      L2A: ``unc_Rrs_<nm>`` (1 sigma, next to each ``Rrs_<nm>``),
+                ``aot550`` and the uncertainties of its log10, ``toybox_flags``;
+                L2A.AUX: the two parts of ``unc_Rrs``,
+                ``Rrs_sigma_aleatoric_<nm>`` and ``Rrs_sigma_epistemic_<nm>``,
+                and toybox's input ``rhorc_<nm>``; L2B BGC: ``chlor_a``,
+                ``chl_*``, ``ndci``, ``spm_*``; L2B IOP: ``a_``, ``bbp_``,
+                ``Kd_<nm>``
 ==============  ==================================================================
 
 Tool standard names that are not CF names are kept as ``source_standard_name``;
@@ -151,8 +156,12 @@ toybox
 
 toybox is NTNU's neural atmospheric correction, trained on simulated HYPSO-2
 spectra. It is experimental: its validation against AERONET-OC is still in
-progress. It returns ``Rrs`` with an aleatoric and an epistemic uncertainty per
-pixel and band, and the aerosol optical thickness at 550 nm.
+progress. It returns ``Rrs`` with its uncertainty per pixel and band, and the
+aerosol optical thickness at 550 nm. The uncertainty ``unc_Rrs_<nm>`` (1 sigma)
+is the square root of the summed squares of an aleatoric part (noise and
+ambiguity) and an epistemic part (spread of the networks). It comes from simulated
+spectra: errors of the sensor's calibration are not included, so it is a lower
+limit.
 
 .. code-block:: python
 
@@ -170,7 +179,19 @@ NASA's GMAO files, which toybox downloads itself (machine
 ``Rrs`` is kept where ``toybox_flags`` is set, but is then less reliable:
 ``rho_rc_residual``, ``mahalanobis`` and ``geometry`` (unlike the training data),
 ``glint_risk``, ``land``, ``cloud``, ``aot_out_of_range`` (aerosol outside the
-training range), ``not_processed`` (no value).
+training range), ``not_processed`` (no value), ``muddy_chlorophyll_unreliable``
+(red water reflectance above 0.05, where blue-green chlorophyll formulas respond
+to sediment too; the values are kept).
+
+The L2B files come from this package's own formulas applied to toybox's ``Rrs``
+(:doc:`products`: ``oci``, ``ndci``, ``nechad2010``, ``nechad_switching``,
+``qaa``), not from a network. They are not validated with water samples.
+
+Two options change the reflectance before the network, both off by default:
+``input_correction=True`` applies toybox's empirical correction for HYPSO-2 with
+release ``V3.1`` (cross-track pattern and a step above 719 nm), which the bundles
+of 2026-12 were tested with; ``adjust="file.csv"`` applies a gain and an offset
+per wavelength.
 
 Masked input
 ------------

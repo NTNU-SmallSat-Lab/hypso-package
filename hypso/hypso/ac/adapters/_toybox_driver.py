@@ -13,6 +13,8 @@ config.json keys:
     data_path: toybox's data root (TOYBOX_DATA), or null for its default.
     bundle: a bundle id in <data root>/bundles, or the path of a bundle.
     input_file: L1C NetCDF file. output_file: where to write the toybox L2.
+    input_correction: true applies toybox.hypso2_input (HYPSO-2, V3.1: cross-track pattern and far-red step).
+    adjust: a sensor adjustment file (toybox.adjust), or null.
     mode: "ancillary" or "onboard". offline: use only ancillary files already downloaded.
 
 result.json: {"status": "ok", "output_file": ..., "bundle_id": ..., "model_sha256": ..., "ancillary": {...}} or
@@ -44,12 +46,28 @@ def main(config_path: str, result_path: str) -> int:
             raise FileNotFoundError(f"no toybox bundle {config['bundle']!r} (looked in {path.parent})")
         bundle = Bundle(str(path))
         scene = read_hypso_l1c(config["input_file"], bundle)
+        if config.get("input_correction"):
+            import dataclasses
+            import numpy as np
+            from toybox.hypso2_input import correct_input
+            rho = correct_input(scene.rho_t, np.arange(scene.rho_t.shape[1]), bundle.band_centers)
+            scene = dataclasses.replace(scene, rho_t=rho.astype(scene.rho_t.dtype))
+        if config.get("adjust"):
+            from toybox.adjust import adjust_scene
+            scene = adjust_scene(scene, bundle.band_centers, str(Path(config["adjust"]).expanduser()))
         mode = config["mode"]
         ancillary = ancillary_for(scene, offline=bool(config.get("offline"))) if mode == "ancillary" else None
         out = correct_scene(scene, bundle, mode=mode, ancillary=ancillary)
         if "Rrs" not in out:
             raise ValueError("no pixel to correct: every pixel is masked, flagged invalid or lacks a band")
         write_l2(config["output_file"], scene, bundle, out)
+        if "rho_rc" in out:                       # toybox's input, for the L2A.AUX; its own L2 file does not have it
+            import netCDF4
+            used = bundle.model.in_mask
+            with netCDF4.Dataset(config["output_file"], "a") as f:
+                f.createDimension("input_band", int(used.sum()))
+                f.createVariable("rho_rc_wavelength", "f8", ("input_band",))[:] = bundle.band_centers[used]
+                f.createVariable("rho_rc", "f4", ("y", "x", "input_band"), fill_value=float("nan"))[:] = out["rho_rc"][..., used]
         result = {"status": "ok", "output_file": config["output_file"], "bundle_id": bundle.id,
                   "model_sha256": bundle.manifest["files"]["model.npz"], "ancillary": out["ancillary"]}
         Path(result_path).write_text(json.dumps(result, default=str))
