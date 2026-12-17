@@ -778,6 +778,16 @@ def _toybox_output(path, tree) -> tuple:
                 aux[f"Rrs_sigma_{kind}_{label}"] = (
                     cube[:, :, j], {**common, "long_name": f"1-sigma {kind} uncertainty of Rrs_{label} (toybox)",
                                     "source_variable": f"Rrs_sigma_{kind}"})
+        if "Rrs_nadir" in f.variables:
+            cube = values("Rrs_nadir")
+            for j, (nm, label) in enumerate(zip(wavelengths, labels)):
+                aux[f"Rrs_nadir_{label}"] = (cube[:, :, j], {
+                    "units": "sr-1", "wavelength": float(nm), "wavelength_units": "nanometers", "source_variable": "Rrs_nadir",
+                    "long_name": f"Rrs_{label} for a view from above and the sun overhead (toybox)",
+                    "comment": "Rrs with Morel's f/Q (2002) and the pixel's own OC4 chlorophyll; compare this one with "
+                               "PACE, AERONET-OC, OC-SMART and POLYMER. Less certain in turbid water"})
+            aux["nadir_chl"] = (values("nadir_chl"), {"units": "mg m-3", "source_variable": "nadir_chl",
+                "long_name": "OC4 chlorophyll used for Rrs_nadir, not a product (toybox)"})
         if "rho_rc" in f.variables:
             cube, centers = values("rho_rc"), np.asarray(f["rho_rc_wavelength"][:], dtype=float)
             for j, nm in enumerate(centers):
@@ -840,7 +850,7 @@ def _toybox_products(rrs, wavelengths) -> tuple:
 def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     cfg = tool_config("toybox", config, options)
     unknown = sorted(set(cfg) - {"path", "python", "data_path", "bundle", "mode", "offline", "input_correction", "adjust",
-                                 "masks"})
+                                 "masks", "nadir"})
     if unknown:
         raise ValueError(f"unknown toybox options {unknown}")
     mode = cfg.get("mode", "ancillary")
@@ -856,7 +866,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
                 "bundle": cfg.get("bundle", TOYBOX_BUNDLE), "input_file": str(input_file.absolute()),
                 "output_file": str(output_file), "mode": mode, "offline": bool(cfg.get("offline", False)),
                 "input_correction": bool(cfg.get("input_correction", False)), "adjust": cfg.get("adjust"),
-                "masks": masks},
+                "masks": masks, "nadir": bool(cfg.get("nadir", True))},
         tool_name="toybox")
     tool_cube, tool_wavelengths, variables, aux = _toybox_output(output_file, tree)
     cube, n_bands = _onto_bands(tree, tool_cube, tool_wavelengths)
@@ -875,6 +885,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
                                       "input_correction": bool(cfg.get("input_correction", False)),
                                       "adjust": str(cfg.get("adjust") or ""),
                                       "masks": result.get("masks") or {},
+                                      "rrs_geometry": "observed", "nadir": bool(cfg.get("nadir", True)),
                                       "ancillary": result["ancillary"]},
                   settings_user=options)
     return _l2a_tree(tree, "toybox", "Rrs", cube, parameters, ac, variables, intermediates=aux)

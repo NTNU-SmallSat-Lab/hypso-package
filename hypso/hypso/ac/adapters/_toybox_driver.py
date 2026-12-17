@@ -16,6 +16,7 @@ config.json keys:
     input_correction: true applies toybox.hypso2_input (HYPSO-2, V3.1: cross-track pattern and far-red step).
     adjust: a sensor adjustment file (toybox.adjust), or null.
     masks: mask network bundles (toybox.masks), ids or paths; their flags go into the output file. Empty: none.
+    nadir: true adds Rrs for a view from above with the sun overhead (toybox.nadir).
     mode: "ancillary" or "onboard". offline: use only ancillary files already downloaded.
 
 result.json: {"status": "ok", "output_file": ..., "bundle_id": ..., "model_sha256": ..., "ancillary": {...}} or
@@ -72,6 +73,9 @@ def main(config_path: str, result_path: str) -> int:
         out = correct_scene(scene, bundle, mode=mode, ancillary=ancillary)
         if "Rrs" not in out:
             raise ValueError("no pixel to correct: every pixel is masked, flagged invalid or lacks a band")
+        if config.get("nadir"):
+            from toybox.run import add_nadir
+            add_nadir(scene, bundle, out)
         write_l2(config["output_file"], scene, bundle, out, **({"masks": masks} if masks else {}))
         if "rho_rc" in out:                       # toybox's input, for the L2A.AUX; its own L2 file does not have it
             import netCDF4
