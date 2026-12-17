@@ -12,7 +12,7 @@ bands and selecting afterwards.
 import numpy as np
 import xarray as xr
 
-from hypso.io.product import BAND_INDEX, band_indices, product_name
+from hypso.io.product import BAND_INDEX, UNCERTAINTY_PREFIX, band_indices, band_label, product_name
 from hypso.io.provenance import add_step
 
 # metadata/srf per-band tables (each its own dimension); "esun" names in files
@@ -89,6 +89,8 @@ def select_bands(tree: xr.DataTree, wavelength_range=None, wavelengths=None, ind
         root = root.assign_coords({BAND_INDEX: ("bands", current)})
     if positions.size != current.size:          # all kept (e.g. read with a selection): no copy
         root = root.isel(bands=positions)
+        gone = np.delete(cube["wavelength"].values, positions)
+        root = root.drop_vars([f"{UNCERTAINTY_PREFIX}{cube.name}_{band_label(w)}" for w in gone], errors="ignore")
 
     result = tree.copy()
     # Other metadata on the full band set (metadata/corrections: the calibrated

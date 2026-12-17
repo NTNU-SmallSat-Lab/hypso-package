@@ -55,7 +55,8 @@ import xarray as xr
 from hypso.ac.adapters.base import ACRunError, run_subprocess_driver
 from hypso.ac.config import tool_config
 
-from hypso.io.product import PRODUCT_DIMS, SPATIAL_DIMS, product_name, write_product
+from hypso.io.cf import RRS_STANDARD_NAME
+from hypso.io.product import PRODUCT_DIMS, SPATIAL_DIMS, UNCERTAINTY_PREFIX, band_label, product_name, write_product
 from hypso.io.naming import quantity_token
 from hypso.io.provenance import ac_attrs, add_step
 from hypso.masks.flags import FLAGS_NAME, apply_flags, decode_flags, encode_flags
@@ -728,44 +729,92 @@ def _capture_id(tree: xr.DataTree) -> str:
 TOYBOX_BUNDLE = "toybox-hypso2-v31-202611-ssa-aw"
 #: toybox_flags bits: toybox's ood_flag, with its fill value 255 turned into a bit of its own.
 TOYBOX_FLAGS = {"rho_rc_residual": 1, "mahalanobis": 2, "geometry": 4, "glint_risk": 8, "land": 16, "cloud": 32,
-                "aot_out_of_range": 64, "not_processed": 128}
+                "aot_out_of_range": 64, "not_processed": 128, "muddy_chlorophyll_unreliable": 256}
+#: The package's algorithms applied to toybox's Rrs; their variables go into L2B.BGC.toybox and L2B.IOP.toybox.
+TOYBOX_PRODUCTS = (("BGC", "oci"), ("BGC", "ndci"), ("BGC", "nechad2010"), ("BGC", "nechad_switching"), ("IOP", "qaa"))
 
 
-def _toybox_output(path, shape) -> tuple:
-    """(Rrs cube, wavelengths, 2D variables, per-band sigmas) of a toybox L2 file."""
+def _toybox_output(path, tree) -> tuple:
+    """(Rrs cube, wavelengths, L2A variables, L2A.AUX variables) of a toybox L2 file. The total uncertainty of each
+    Rrs band goes next to it into the L2A (``unc_Rrs_443`` for ``Rrs_443``), its two parts into the L2A.AUX."""
     import netCDF4
     table = {"aot550": ("aot550", "Aerosol optical thickness at 550 nm (toybox)"),
              "aot550_log10_sigma_aleatoric": ("aot550_log10_sigma_aleatoric",
                                               "1-sigma aleatoric uncertainty of log10(aot550) (toybox)"),
              "aot550_log10_sigma_epistemic": ("aot550_log10_sigma_epistemic",
                                               "1-sigma epistemic uncertainty of log10(aot550) (toybox)")}
+    shape = tree.dataset[product_name(tree)].shape[:2]
     with netCDF4.Dataset(path) as f:
         values = lambda n: np.ma.filled(np.ma.asarray(f[n][:], dtype=np.float32), np.nan)
         rrs, wavelengths = values("Rrs"), np.asarray(f["wavelength"][:], dtype=float)
         if rrs.shape[:2] != tuple(shape):
             raise ValueError(f"toybox returned {rrs.shape[:2]} pixels, the product has {tuple(shape)}")
+        bands, kept = _band_map(tree.dataset["radiation_wavelength"].values, wavelengths)
+        if len(kept) != len(wavelengths):
+            raise ValueError(f"{len(wavelengths) - len(kept)} toybox bands have no band of their own in the product")
+        labels = [band_label(w) for w in tree.dataset["wavelength"].values[bands]]      # as in the Rrs bands' names
         variables = {new: (values(n), {"units": "1", "long_name": text, "source_variable": n})
                      for n, (new, text) in table.items()}
         raw = np.ma.getdata(f["ood_flag"][:]).astype(np.uint8)
         variables["toybox_flags"] = (
-            np.where(raw == 255, np.uint8(TOYBOX_FLAGS["not_processed"]), raw).astype(np.uint8),
-            {"long_name": "toybox flags", "flag_masks": np.array(list(TOYBOX_FLAGS.values()), dtype=np.uint8),
+            np.where(raw == 255, TOYBOX_FLAGS["not_processed"], raw).astype(np.int16),
+            {"long_name": "toybox flags", "flag_masks": np.array(list(TOYBOX_FLAGS.values()), dtype=np.int16),
              "flag_meanings": " ".join(TOYBOX_FLAGS), "source_variable": "ood_flag",
              "comment": "Rrs is kept where a flag is set; its uncertainties are not reliable there"})
-        sigmas = {}
-        for kind in ("aleatoric", "epistemic"):
-            cube = values(f"Rrs_sigma_{kind}")
-            for j, nm in enumerate(wavelengths):
-                sigmas[f"Rrs_sigma_{kind}_{nm:.0f}"] = (
-                    cube[:, :, j], {"units": "sr-1", "long_name": f"1-sigma {kind} uncertainty of Rrs ({nm:.0f} nm, "
-                                                                  f"toybox)", "wavelength": float(nm),
-                                    "wavelength_units": "nanometers", "source_variable": f"Rrs_sigma_{kind}"})
-    return rrs, wavelengths, variables, sigmas
+        parts, aux = {kind: values(f"Rrs_sigma_{kind}") for kind in ("aleatoric", "epistemic")}, {}
+        for j, (nm, label) in enumerate(zip(wavelengths, labels)):
+            # no radiation_wavelength: ESA SNAP would draw the uncertainties into the Rrs spectrum
+            common = {"units": "sr-1", "wavelength": float(nm), "wavelength_units": "nanometers"}
+            variables[f"{UNCERTAINTY_PREFIX}Rrs_{label}"] = (
+                np.hypot(parts["aleatoric"][:, :, j], parts["epistemic"][:, :, j]),
+                {**common, "long_name": f"1-sigma uncertainty of Rrs_{label} (toybox)",
+                 "standard_name": f"{RRS_STANDARD_NAME} standard_error",
+                 "comment": "aleatoric and epistemic parts together (apart in the L2A.AUX file), from simulated "
+                            "spectra; errors of the sensor's calibration are not included",
+                 "source_variable": "Rrs_sigma_aleatoric Rrs_sigma_epistemic"})
+            for kind, cube in parts.items():
+                aux[f"Rrs_sigma_{kind}_{label}"] = (
+                    cube[:, :, j], {**common, "long_name": f"1-sigma {kind} uncertainty of Rrs_{label} (toybox)",
+                                    "source_variable": f"Rrs_sigma_{kind}"})
+        if "rho_rc" in f.variables:
+            cube, centers = values("rho_rc"), np.asarray(f["rho_rc_wavelength"][:], dtype=float)
+            for j, nm in enumerate(centers):
+                label = band_label(tree.dataset["wavelength"].values[
+                    np.argmin(np.abs(tree.dataset["radiation_wavelength"].values - nm))])
+                aux[f"rhorc_{label}"] = (cube[:, :, j], {
+                    "units": "1", "wavelength": float(nm), "wavelength_units": "nanometers", "source_variable": "rho_rc",
+                    "long_name": f"Rayleigh- and gas-corrected reflectance, toybox's input ({label} nm)"})
+    return rrs, wavelengths, variables, aux
+
+
+def _toybox_products(rrs, wavelengths) -> tuple:
+    """({name: (values, attrs)} of TOYBOX_PRODUCTS, muddy-water mask). An algorithm whose bands toybox's bundle does not
+    have is left out, with a warning."""
+    from hypso.processing.l2b_algorithms import ALGORITHMS, MUDDY_RHOW_RED, band_at
+    variables, largest = {}, np.finfo(np.float32).max
+    for group, name in TOYBOX_PRODUCTS:
+        function, _, reference, _ = ALGORITHMS[(group, name)]
+        try:
+            outputs = function(rrs, wavelengths)
+        except ValueError as error:
+            logger.warning("toybox: no %s %s: %s", group, name, error)
+            continue
+        for variable, (values, attrs) in outputs.items():
+            with np.errstate(invalid="ignore"):
+                values = np.where(np.abs(values) < largest, values, np.nan).astype(np.float32)
+            variables[variable] = (values, {**attrs, "algorithm": name, "reference": reference,
+                                            "comment": "formula applied to toybox's Rrs; not validated with water samples"})
+    try:
+        with np.errstate(invalid="ignore"):
+            muddy = np.pi * band_at(rrs, wavelengths, 665) > MUDDY_RHOW_RED[0]
+    except ValueError:
+        muddy = np.zeros(rrs.shape[:2], bool)
+    return variables, muddy
 
 
 def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     cfg = tool_config("toybox", config, options)
-    unknown = sorted(set(cfg) - {"path", "python", "data_path", "bundle", "mode", "offline"})
+    unknown = sorted(set(cfg) - {"path", "python", "data_path", "bundle", "mode", "offline", "input_correction", "adjust"})
     if unknown:
         raise ValueError(f"unknown toybox options {unknown}")
     mode = cfg.get("mode", "ancillary")
@@ -777,23 +826,28 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
         python_path=cfg.get("python") or sys.executable, driver_module="hypso.ac.adapters._toybox_driver",
         config={"toybox_path": cfg.get("path"), "data_path": cfg.get("data_path"),
                 "bundle": cfg.get("bundle", TOYBOX_BUNDLE), "input_file": str(input_file.absolute()),
-                "output_file": str(output_file), "mode": mode, "offline": bool(cfg.get("offline", False))},
+                "output_file": str(output_file), "mode": mode, "offline": bool(cfg.get("offline", False)),
+                "input_correction": bool(cfg.get("input_correction", False)), "adjust": cfg.get("adjust")},
         tool_name="toybox")
-    shape = tree.dataset[product_name(tree)].shape[:2]
-    tool_cube, tool_wavelengths, variables, sigmas = _toybox_output(output_file, shape)
+    tool_cube, tool_wavelengths, variables, aux = _toybox_output(output_file, tree)
     cube, n_bands = _onto_bands(tree, tool_cube, tool_wavelengths)
-    if n_bands != len(tool_wavelengths):
-        raise ValueError(f"{len(tool_wavelengths) - n_bands} toybox bands have no band of their own in the product")
+    products, muddy = _toybox_products(tool_cube, tool_wavelengths)
+    variables.update(products)
+    flags, attrs = variables["toybox_flags"]
+    variables["toybox_flags"] = (flags | np.where(muddy, TOYBOX_FLAGS["muddy_chlorophyll_unreliable"], 0).astype(flags.dtype), attrs)
 
     parameters = {"masked": masked, "mask_flags": list(mask_flags) if mask_flags else "all" if masked else "",
-                  "input_level": "L1C", "bands_returned": n_bands, "output_file": output_file.name}
+                  "input_level": "L1C", "bands_returned": n_bands, "output_file": output_file.name,
+                  "l2b_algorithms": " ".join(name for _, name in TOYBOX_PRODUCTS)}
     commit, dirty = _git_identity(cfg.get("path"))
     ac = ac_attrs("toybox", version=result["bundle_id"], git_commit=commit, git_dirty=dirty,
                   install_path=cfg.get("path"),
                   settings_effective={"mode": mode, "bundle": result["bundle_id"], "model_sha256": result["model_sha256"],
+                                      "input_correction": bool(cfg.get("input_correction", False)),
+                                      "adjust": str(cfg.get("adjust") or ""),
                                       "ancillary": result["ancillary"]},
                   settings_user=options)
-    return _l2a_tree(tree, "toybox", "Rrs", cube, parameters, ac, variables, intermediates=sigmas)
+    return _l2a_tree(tree, "toybox", "Rrs", cube, parameters, ac, variables, intermediates=aux)
 
 
 _METHODS = {"machi": _machi, "dps": _dps, "polymer": _polymer, "acolite": _acolite, "ocsmart": _ocsmart,

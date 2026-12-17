@@ -32,3 +32,5 @@ toybox:
   # data_path: ~/HYPSO/toybox               # model bundles and downloaded ancillary files (the default)
   # bundle: toybox-hypso2-v31-202611-ssa-aw # the default
   # mode: ancillary                         # ancillary | onboard (no external data)
+  # input_correction: true                  # toybox's empirical HYPSO-2 V3.1 correction (default: false)
+  # adjust: /path/to/adjustment.csv         # gain and offset per wavelength (default: none)

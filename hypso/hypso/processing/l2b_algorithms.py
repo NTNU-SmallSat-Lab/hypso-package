@@ -23,6 +23,9 @@ ATBDs:
   SPM = A rhow / (1 - rhow / C), A = 355.85 g m-3, C = 0.1728 (Nechad et
   al. 2010); NaN where rhow >= 0.5 C (ACOLITE's default limit).
 
+- ``nechad_switching``: the same at 665 nm, at 740 nm in muddy water
+  (:data:`NECHAD_740`), mixed linearly where the red water reflectance is in
+  :data:`MUDDY_RHOW_RED`.
 - ``qaa`` (IOP group): Lee's Quasi-Analytical Algorithm, as
   implemented in ACOLITE (``acolite/parameters/qaa/qaa_compute.py``, with its
   2025-04-29 fix, and ``data/Shared/algorithms/QAA/qaa_settings.txt``
@@ -42,6 +45,13 @@ CI_HU2019 = (-0.4287, 230.47)
 OCI_BLEND = (0.25, 0.35)
 NDCI_MISHRA2012 = (14.039, 86.115, 194.325)
 NECHAD2010_665 = {"wavelength": 665.0, "A": 355.85, "C": 0.1728, "max_rhow_C_factor": 0.5}
+
+# Sentinel-2 band 6 (740 nm) coefficients of Nechad et al. 2010 (recalibration of 2016-09), as tabulated in ACOLITE
+# (data/Shared/algorithms/Nechad/Nechad_calibration_201609.txt).
+NECHAD_740 = {"wavelength": 740.0, "halfwidth": 6.0, "A": 1517.00, "C": 0.19736, "max_rhow_C_factor": 0.5}
+# red water reflectance between which suspended matter goes over from 665 to 740 nm: the limits Dogliotti et al. 2015
+# use for turbidity (645 and 859 nm)
+MUDDY_RHOW_RED = (0.05, 0.07)
 
 _CHL = {"units": "mg m-3", "standard_name": cf.CHLA_STANDARD_NAME}
 
@@ -122,6 +132,25 @@ def _nechad2010(rrs, wavelengths):
                                          "long_name": "Suspended particulate matter (Nechad et al. 2010, 665 nm)"})}
 
 
+def _nechad_switching(rrs, wavelengths):
+    """Suspended matter from 665 nm, from 740 nm in muddy water where the red no longer responds, and a linear mix in
+    between. No value where the band in use is above half its saturation reflectance C."""
+    c, wl = NECHAD_740, np.asarray(wavelengths, float)
+    near = np.abs(wl - c["wavelength"]) <= c["halfwidth"]
+    if not near.any():
+        raise ValueError(f"no band within {c['halfwidth']:.0f} nm of {c['wavelength']:.0f} nm")
+    red, attrs = _nechad2010(rrs, wl)["spm_nechad2010_665"]
+    rhow_red, rhow_nir = np.pi * band_at(rrs, wl, 665), np.pi * np.asarray(rrs[..., near], np.float64).mean(-1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        nir = c["A"] * rhow_nir / (1.0 - rhow_nir / c["C"])
+    nir = np.where((rhow_nir <= 0) | (rhow_nir >= c["max_rhow_C_factor"] * c["C"]), np.nan, nir)
+    low, high = MUDDY_RHOW_RED
+    weight = np.clip((rhow_red - low) / (high - low), 0.0, 1.0)
+    spm = np.where(weight <= 0, red, np.where(weight >= 1, nir, (1 - weight) * red + weight * nir))
+    return {"spm_nechad_665_740": (spm, {**attrs, "long_name": "Suspended particulate matter (Nechad et al. 2010, "
+                                                               "665 nm, 740 nm in muddy water)"})}
+
+
 # QAA, ACOLITE's "standard" configuration. aw at 560/665 are Lee's aw555/aw670,
 # as in Lee's code and ACOLITE.
 QAA_WAVES = (443, 490, 560, 665)
@@ -187,6 +216,8 @@ ALGORITHMS = {
     ("BGC", "ci"): (_ci, ("Rrs",), "Hu et al. 2012, coefficients Hu et al. 2019", False),
     ("BGC", "ndci"): (_ndci, ("Rrs", "rhos"), "Mishra and Mishra 2012", False),
     ("BGC", "nechad2010"): (_nechad2010, ("Rrs",), "Nechad et al. 2010", False),
+    ("BGC", "nechad_switching"): (_nechad_switching, ("Rrs",), "Nechad et al. 2010; switching limits of Dogliotti et "
+                                                               "al. 2015", False),
     ("IOP", "qaa"): (_qaa_iop, ("Rrs",), _QAA_REF, True),
 }
 

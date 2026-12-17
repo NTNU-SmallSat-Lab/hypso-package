@@ -2,7 +2,7 @@
 
 A processed capture directory holds, per atmospheric correction method:
 
-    <SAT>_HSI.<time>.<target>.L2A.RRS.<method>.nc   Rrs (sr-1); OC-SMART: also aod
+    <SAT>_HSI.<time>.<target>.L2A.RRS.<method>.nc   Rrs (sr-1); OC-SMART: also aod; toybox: also unc_Rrs (1 sigma)
     <SAT>_HSI.<time>.<target>.L2A.RHOS.<method>.nc  rhos (surface reflectance; MACHI, DPS, ACOLITE L2R)
     <SAT>_HSI.<time>.<target>.L2B.BGC.<method>.nc   concentrations: chlorophyll-a, suspended matter
     <SAT>_HSI.<time>.<target>.L2B.IOP.<method>.nc   IOPs: aph, adg, apg, bbp, bp (m-1), Kd
@@ -138,9 +138,11 @@ def stack_bands(ds, kind):
     groups = {q: sorted(names, key=lambda n: _wavelength(ds[n])) for q, names in groups.items() if len(names) > 1}
     if not groups:
         return ds
+    out = ds.drop_vars([n for names in groups.values() for n in names])
+    # a band's uncertainty (unc_Rrs_443 for Rrs_443) goes on its quantity's bands, NaN where a band has none
+    uncertainties = {q: groups.pop(q) for q in list(groups) if q.startswith("unc_") and q[4:] in groups}
     sets = {tuple(_wavelength(ds[n]) for n in names) for q, names in groups.items()
             if not (kind in REFLECTANCE and q in ("Rrs", "rhos", "rho_w"))}
-    out = ds.drop_vars([n for names in groups.values() for n in names])
     for quantity, names in groups.items():
         dim = _spectral_dim(kind, quantity, len(sets))
         wavelengths = np.array([_wavelength(ds[n]) for n in names])
@@ -160,6 +162,13 @@ def stack_bands(ds, kind):
                                               {"units": "nm", "long_name": "Band full width at half maximum"}))
         stacked.attrs = attrs
         out[quantity] = stacked
+    for quantity, names in uncertainties.items():
+        dim, empty = out[quantity[4:]].dims[-1], xr.full_like(ds[names[0]], np.nan).variable
+        stacked = xr.Variable.concat([ds[f"unc_{n}"].variable if f"unc_{n}" in ds else empty for n in groups[quantity[4:]]],
+                                     dim=dim)
+        out[quantity] = stacked.transpose(*ds[names[0]].dims, dim)
+        out[quantity].attrs = {"units": ds[names[0]].attrs.get("units", ""),
+                               "long_name": f"1-sigma uncertainty of {quantity[4:]}"}
     return out
 
 

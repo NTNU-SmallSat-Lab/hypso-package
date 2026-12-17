@@ -68,4 +68,5 @@ def test_product_api(l1c, tmp_path):
     path = l1c.write(out_dir=tmp_path, significant_bits=None)
     sub = hypso.open(path, wavelengths=[640, 550, 460])
     assert sub.cube.sizes["bands"] == 3 and sub.level == "L1C"
+    assert not any(n.startswith("rhot_") for n in sub.variables)        # the other bands are not read as 2D products
     np.testing.assert_array_equal(l1c.select_bands(wavelengths=[640, 550, 460]).cube.values, sub.cube.values)

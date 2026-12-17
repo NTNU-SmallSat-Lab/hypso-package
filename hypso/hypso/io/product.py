@@ -60,6 +60,10 @@ def spatial_dims(ds) -> tuple:
 def product_dims(ds) -> tuple:
     return spatial_dims(ds) + ("bands",)
 BAND_COORDS = ("wavelength", "radiation_wavelength", "fwhm")
+#: Prefix of a band variable's uncertainty (1 sigma), a 2D variable of its own: ``unc_Rrs_443`` for ``Rrs_443``.
+#: In front, so that readers collecting the bands by name ("Rrs_...") do not take it for one; it has no ``band`` and
+#: no ``radiation_wavelength`` attribute, so :func:`read_product` and ESA SNAP do not take it for a spectral band.
+UNCERTAINTY_PREFIX = "unc_"
 # Optional band coordinate: each band's index in the sensor's full band set,
 # present after Product.select_bands (and on any product read from a file,
 # from the bands' `band` attribute). Without it, bands are 0..n-1.
@@ -72,6 +76,11 @@ def band_indices(cube) -> np.ndarray:
     if BAND_INDEX in cube.coords:
         return np.asarray(cube[BAND_INDEX].values, dtype=int)
     return np.arange(cube.sizes["bands"])
+
+
+def band_label(wavelength) -> str:
+    """A band's label in variable names: ``"443"`` for a band centre of 443.9 nm."""
+    return str(int(float(wavelength)))
 
 
 def band_coords(cube) -> dict:
@@ -87,6 +96,8 @@ ENCODING = {"zlib": True, "complevel": 4, "shuffle": True}
 # (REFACTOR_PROGRESS.md ×71). Not GranularBitRound: netCDF-C 4.9.3 turns NaN
 # and Inf into -0.0 with it; BitRound keeps them, and is idempotent.
 SIGNIFICANT_BITS = 14
+# An uncertainty needs no more than two digits: at most 2**-8 (0.4%) relative error.
+UNCERTAINTY_BITS = 7
 
 # Root geometry variable -> CF attribute builder. The *_direct variables are
 # the package's direct georeferencing (ADCS telemetry); production's writer
@@ -301,6 +312,7 @@ def read_product(path, wavelength_range=None, wavelengths=None, indices=None) ->
 
         sat_id = _sat_id(root.attrs)
         names = _band_variables(products)
+        left_out = set()                    # the bands a selection leaves out, with their uncertainties
         selection = {k: v for k, v in (("wavelength_range", wavelength_range), ("wavelengths", wavelengths),
                                        ("indices", indices)) if v is not None}
         if selection and names:
@@ -311,7 +323,8 @@ def read_product(path, wavelength_range=None, wavelengths=None, indices=None) ->
                                                                                    products[n].attrs["wavelength"]))
                                                    for n in names]),
                 BAND_INDEX: ("bands", [int(products[n].attrs["band"]) for n in names])})
-            names = [names[i] for i in _positions(proxy, wavelength_range, wavelengths, indices)]
+            every, names = names, [names[i] for i in _positions(proxy, wavelength_range, wavelengths, indices)]
+            left_out = {name for n in set(every) - set(names) for name in (n, UNCERTAINTY_PREFIX + n)}
         cubeless = is_cubeless(root.attrs)
         if cubeless:
             if selection:
@@ -351,7 +364,8 @@ def read_product(path, wavelength_range=None, wavelengths=None, indices=None) ->
             out[GRID_MAPPING] = ((), products[GRID_MAPPING].values, dict(products[GRID_MAPPING].attrs))
         elif "latitude" in out and "crs_wgs84" in geometry.data_vars:
             out["crs_wgs84"] = ((), geometry["crs_wgs84"].values)
-        for name in dict.fromkeys(_flag_variables(products) + _extra_variables(products, [] if cubeless else names)):
+        extra = _extra_variables(products, [] if cubeless else left_out.union(names))
+        for name in dict.fromkeys(_flag_variables(products) + extra):
             attrs = {k: v for k, v in products[name].attrs.items() if k not in ("coordinates", "grid_mapping")}
             out[name] = (dims, products[name].values, attrs)
 
@@ -471,7 +485,7 @@ def _root_dataset(tree: xr.DataTree, datacube: bool, significant_bits=SIGNIFICAN
         indices = band_indices(cube)
         for band in range(cube.sizes["bands"]):
             wave = float(cube["wavelength"].values[band])
-            wave_name = str(int(wave))
+            wave_name = band_label(wave)
             name = f"{prefix}_{wave_name}"
             attrs = cf.band_attrs(
                 long_name=f"{long_name} Band {indices[band]} ({wave_name} nm)",
@@ -487,6 +501,8 @@ def _root_dataset(tree: xr.DataTree, datacube: bool, significant_bits=SIGNIFICAN
             )
             if has_geometry:
                 attrs.update(geolocation)
+            if UNCERTAINTY_PREFIX + name in ds.data_vars:
+                attrs["ancillary_variables"] = UNCERTAINTY_PREFIX + name
             out[name] = xr.Variable(dims, cube.values[:, :, band], attrs)
             encoding[name] = {**_encoding(out[name], dtype), **quantize}
 
@@ -503,6 +519,9 @@ def _root_dataset(tree: xr.DataTree, datacube: bool, significant_bits=SIGNIFICAN
         if cubeless and out[name].dtype.kind == "f":
             # L2B's products are its float variables: written as float32, quantized like band variables
             encoding[name] = {**_encoding(out[name], "f4"), **quantize}
+        elif name.startswith(UNCERTAINTY_PREFIX) and quantize:
+            encoding[name] = {**_encoding(out[name], "f4"), **quantize,
+                              "significant_digits": min(UNCERTAINTY_BITS, quantize["significant_digits"])}
     if gridded:
         for name in GRID_DIMS:
             out[name] = xr.Variable((name,), ds[name].values, dict(ds[name].attrs))

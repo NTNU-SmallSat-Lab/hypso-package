@@ -94,6 +94,11 @@ Root group
    index). Then ``latitude``, ``longitude`` and the sun and sensor angles from
    L1B on (an L1B only after ``georeference()``), ``pixel_flags`` if the product has masks, and any derived 2D
    products (an AC tool's chlorophyll, for example).
+   A band's uncertainty (1 sigma), where a method gives one, is the variable
+   ``unc_{band}``: ``unc_Rrs_443`` for ``Rrs_443``, which names it in
+   ``ancillary_variables``. It has ``wavelength`` but neither ``band`` nor
+   ``radiation_wavelength``, so the package and SNAP do not take it for a
+   spectral band; a band subset keeps the uncertainties of its own bands.
 
 ``metadata/``
    Capture configuration, timing, attitude (ADCS), calibration coefficients
@@ -112,7 +117,7 @@ Data are compressed (zlib level 4) and stored unmasked; L1A counts stay
 default (netCDF BitRound: at most 3.1e-5 relative error, far below the sensor
 noise, about 40% smaller files; values stay float32 and NaN is kept; the
 ``band_quantization`` attribute says so); ``write(significant_bits=None)``
-writes them lossless. ``product.write(datacube=True)`` writes the cube as one 3D
+writes them lossless. Uncertainties keep 7 bits (0.4%). ``product.write(datacube=True)`` writes the cube as one 3D
 variable instead of one variable per band.
 
 Band subsets
@@ -179,7 +184,10 @@ Files open in SNAP with File > Open Product. Bands appear under their names
 with their wavelengths, so the spectrum view works; masks in ``pixel_flags``
 show in the Mask Manager; georeferenced products are geocoded through
 ``latitude`` and ``longitude``, and regridded products as map-projected
-rasters.
+rasters. The spectrum view shows the bands only: uncertainties
+(``unc_Rrs_443``) open as ordinary bands without a wavelength (tested with
+SNAP 14's reader, 2026-12-16). With ``radiation_wavelength`` they would be drawn
+into the Rrs spectrum, because SNAP groups bands by unit.
 
 Reading L2 files without the package
 ------------------------------------
@@ -240,6 +248,10 @@ BGC    ``ndci``        ``chl_ndci``, ``ndci``: Mishra and Mishra 2012 (turbid an
                        eutrophic waters only; no validity mask)
 BGC    ``nechad2010``  ``spm_nechad2010_665`` (g m-3): Nechad et al. 2010 at 665 nm,
                        NaN where rhow >= 0.5 C
+BGC    ``nechad_``     ``spm_nechad_665_740`` (g m-3): the same at 665 nm, at 740 nm in
+       ``switching``   muddy water (red rhow above 0.07; mixed from 0.05). The two
+                       wavelengths do not agree yet: 740 nm gave 20 to 35 % less than
+                       665 nm in two test images and more in a third
 IOP    ``qaa``         ``a_<nm>``, ``bbp_<nm>`` (m-1) at 443, 490, 560, 665 nm: Lee's QAA
        (default)       v6, v5 where Rrs665 < 0.0015, as implemented in ACOLITE;
                        ``Kd_<nm>`` (m-1) from a and bbp, Lee et al. 2005 (30 degree sun)
