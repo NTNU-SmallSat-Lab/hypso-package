@@ -34,4 +34,5 @@ toybox:
   # mode: ancillary                         # ancillary | onboard (no external data)
   # input_correction: true                  # toybox's empirical HYPSO-2 V3.1 correction (default: false)
   # adjust: /path/to/adjustment.csv         # gain and offset per wavelength (default: none)
+  # nadir: false                            # without Rrs_nadir in the L2A.AUX file (default: with)
   # masks: false                            # without toybox's cloud and surface masks (default: with)

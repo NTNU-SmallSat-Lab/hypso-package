@@ -44,6 +44,7 @@ STUB = {
         import os, numpy as np, netCDF4
         def correct_scene(scene, bundle, mode, ancillary):
             return {"Rrs": True, "ancillary": {"mode": mode, **(ancillary or {})}}
+        def add_nadir(scene, bundle, out): out["nadir"] = True
         def write_l2(path, scene, bundle, out, masks=None):
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with netCDF4.Dataset(path, "w") as n:
@@ -55,6 +56,9 @@ STUB = {
                     n.createVariable(k, "f4", ("y", "x"))[:] = 0.1
                 flag = np.zeros(scene, "u1"); flag[0, 0], flag[0, 1] = 255, 64
                 n.createVariable("ood_flag", "u1", ("y", "x"), fill_value=np.uint8(255))[:] = flag
+                if "nadir" in out:
+                    n.createVariable("Rrs_nadir", "f4", ("y", "x", "band"))[:] = 0.009
+                    n.createVariable("nadir_chl", "f4", ("y", "x"))[:] = 1.0
                 if masks:
                     v = n.createVariable("mask_flags", "i2", ("y", "x")); v[:] = 4
                     v.setncatts(dict(flag_masks=np.array([1, 2, 4], "i2"), flag_meanings="cloud snow_ice land", hide_by_default="cloud snow_ice land", networks=str(masks["networks"]), limits="", comment=""))
@@ -103,8 +107,11 @@ def test_toybox_masks(stub, l1c, tmp_path):
         assert all(m in f["toybox_masks"].networks for m in atmospheric.TOYBOX_MASKS)
     with netCDF4.Dataset(next(tmp_path.glob("*.L2A.AUX.toybox*"))) as f:
         assert "probability_land" in f.variables
-    plain = l1c.correct_atmosphere("toybox", config=stub, masks=False).tree.dataset
-    assert "toybox_masks" not in plain
+        nadir = [n for n in f.variables if n.startswith("Rrs_nadir_")]
+        assert len(nadir) == 2 and np.allclose(f[nadir[0]][:], 0.009, rtol=1e-2) and "nadir_chl" in f.variables
+    plain = l1c.correct_atmosphere("toybox", config=stub, masks=False, nadir=False).tree
+    assert "toybox_masks" not in plain.dataset
+    assert not any("nadir" in n for group in plain.subtree for n in group.data_vars)
     one = l1c.correct_atmosphere("toybox", config=stub, masks=[atmospheric.TOYBOX_MASKS[1]]).tree.dataset
     assert atmospheric.TOYBOX_MASKS[0] not in one["toybox_masks"].attrs["networks"]
     with pytest.raises(ACRunError, match="no toybox mask bundle"):
