@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.io.product &#8212; hypso 26.12.5-7-g3ed11b52</title>
+    <title>hypso.io.product &#8212; hypso 26.12.5-9-gf7e49e1d</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=bf6b2da1"></script>
+    <script src="../../../_static/documentation_options.js?v=588c496a"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/io/product';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.5-7-g3ed11b52</p>
+    <p class="title logo__title">hypso 26.12.5-9-gf7e49e1d</p>
   
 </a></div>
     
@@ -586,6 +586,10 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">product_dims</span><span class="p">(</span><span class="n">ds</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">spatial_dims</span><span class="p">(</span><span class="n">ds</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="s2">"bands"</span><span class="p">,)</span>
 <span class="n">BAND_COORDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"wavelength"</span><span class="p">,</span> <span class="s2">"radiation_wavelength"</span><span class="p">,</span> <span class="s2">"fwhm"</span><span class="p">)</span>
+<span class="c1">#: Prefix of a band variable's uncertainty (1 sigma), a 2D variable of its own: ``unc_Rrs_443`` for ``Rrs_443``.</span>
+<span class="c1">#: In front, so that readers collecting the bands by name ("Rrs_...") do not take it for one; it has no ``band`` and</span>
+<span class="c1">#: no ``radiation_wavelength`` attribute, so :func:`read_product` and ESA SNAP do not take it for a spectral band.</span>
+<span class="n">UNCERTAINTY_PREFIX</span> <span class="o">=</span> <span class="s2">"unc_"</span>
 <span class="c1"># Optional band coordinate: each band's index in the sensor's full band set,</span>
 <span class="c1"># present after Product.select_bands (and on any product read from a file,</span>
 <span class="c1"># from the bands' `band` attribute). Without it, bands are 0..n-1.</span>
@@ -600,6 +604,14 @@
     <span class="k">if</span> <span class="n">BAND_INDEX</span> <span class="ow">in</span> <span class="n">cube</span><span class="o">.</span><span class="n">coords</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">cube</span><span class="p">[</span><span class="n">BAND_INDEX</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">cube</span><span class="o">.</span><span class="n">sizes</span><span class="p">[</span><span class="s2">"bands"</span><span class="p">])</span></div>
+
+
+
+<div class="viewcode-block" id="band_label">
+<a class="viewcode-back" href="../../../api/hypso/io/product/index.html#hypso.band_label">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">band_label</span><span class="p">(</span><span class="n">wavelength</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A band's label in variable names: ``"443"`` for a band centre of 443.9 nm."""</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">wavelength</span><span class="p">)))</span></div>
 
 
 
@@ -619,6 +631,8 @@
 <span class="c1"># (REFACTOR_PROGRESS.md ×71). Not GranularBitRound: netCDF-C 4.9.3 turns NaN</span>
 <span class="c1"># and Inf into -0.0 with it; BitRound keeps them, and is idempotent.</span>
 <span class="n">SIGNIFICANT_BITS</span> <span class="o">=</span> <span class="mi">14</span>
+<span class="c1"># An uncertainty needs no more than two digits: at most 2**-8 (0.4%) relative error.</span>
+<span class="n">UNCERTAINTY_BITS</span> <span class="o">=</span> <span class="mi">7</span>
 
 <span class="c1"># Root geometry variable -&gt; CF attribute builder. The *_direct variables are</span>
 <span class="c1"># the package's direct georeferencing (ADCS telemetry); production's writer</span>
@@ -841,6 +855,7 @@
 
         <span class="n">sat_id</span> <span class="o">=</span> <span class="n">_sat_id</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">attrs</span><span class="p">)</span>
         <span class="n">names</span> <span class="o">=</span> <span class="n">_band_variables</span><span class="p">(</span><span class="n">products</span><span class="p">)</span>
+        <span class="n">left_out</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>                    <span class="c1"># the bands a selection leaves out, with their uncertainties</span>
         <span class="n">selection</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"wavelength_range"</span><span class="p">,</span> <span class="n">wavelength_range</span><span class="p">),</span> <span class="p">(</span><span class="s2">"wavelengths"</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">),</span>
                                        <span class="p">(</span><span class="s2">"indices"</span><span class="p">,</span> <span class="n">indices</span><span class="p">))</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
         <span class="k">if</span> <span class="n">selection</span> <span class="ow">and</span> <span class="n">names</span><span class="p">:</span>
@@ -851,7 +866,8 @@
                                                                                    <span class="n">products</span><span class="p">[</span><span class="n">n</span><span class="p">]</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"wavelength"</span><span class="p">]))</span>
                                                    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]),</span>
                 <span class="n">BAND_INDEX</span><span class="p">:</span> <span class="p">(</span><span class="s2">"bands"</span><span class="p">,</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">products</span><span class="p">[</span><span class="n">n</span><span class="p">]</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"band"</span><span class="p">])</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">])})</span>
-            <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">names</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">_positions</span><span class="p">(</span><span class="n">proxy</span><span class="p">,</span> <span class="n">wavelength_range</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">,</span> <span class="n">indices</span><span class="p">)]</span>
+            <span class="n">every</span><span class="p">,</span> <span class="n">names</span> <span class="o">=</span> <span class="n">names</span><span class="p">,</span> <span class="p">[</span><span class="n">names</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">_positions</span><span class="p">(</span><span class="n">proxy</span><span class="p">,</span> <span class="n">wavelength_range</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">,</span> <span class="n">indices</span><span class="p">)]</span>
+            <span class="n">left_out</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">set</span><span class="p">(</span><span class="n">every</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">UNCERTAINTY_PREFIX</span> <span class="o">+</span> <span class="n">n</span><span class="p">)}</span>
         <span class="n">cubeless</span> <span class="o">=</span> <span class="n">is_cubeless</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">attrs</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">cubeless</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">selection</span><span class="p">:</span>
@@ -891,7 +907,8 @@
             <span class="n">out</span><span class="p">[</span><span class="n">GRID_MAPPING</span><span class="p">]</span> <span class="o">=</span> <span class="p">((),</span> <span class="n">products</span><span class="p">[</span><span class="n">GRID_MAPPING</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">products</span><span class="p">[</span><span class="n">GRID_MAPPING</span><span class="p">]</span><span class="o">.</span><span class="n">attrs</span><span class="p">))</span>
         <span class="k">elif</span> <span class="s2">"latitude"</span> <span class="ow">in</span> <span class="n">out</span> <span class="ow">and</span> <span class="s2">"crs_wgs84"</span> <span class="ow">in</span> <span class="n">geometry</span><span class="o">.</span><span class="n">data_vars</span><span class="p">:</span>
             <span class="n">out</span><span class="p">[</span><span class="s2">"crs_wgs84"</span><span class="p">]</span> <span class="o">=</span> <span class="p">((),</span> <span class="n">geometry</span><span class="p">[</span><span class="s2">"crs_wgs84"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">_flag_variables</span><span class="p">(</span><span class="n">products</span><span class="p">)</span> <span class="o">+</span> <span class="n">_extra_variables</span><span class="p">(</span><span class="n">products</span><span class="p">,</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">cubeless</span> <span class="k">else</span> <span class="n">names</span><span class="p">)):</span>
+        <span class="n">extra</span> <span class="o">=</span> <span class="n">_extra_variables</span><span class="p">(</span><span class="n">products</span><span class="p">,</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">cubeless</span> <span class="k">else</span> <span class="n">left_out</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="n">names</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">_flag_variables</span><span class="p">(</span><span class="n">products</span><span class="p">)</span> <span class="o">+</span> <span class="n">extra</span><span class="p">):</span>
             <span class="n">attrs</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">products</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"coordinates"</span><span class="p">,</span> <span class="s2">"grid_mapping"</span><span class="p">)}</span>
             <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">dims</span><span class="p">,</span> <span class="n">products</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">attrs</span><span class="p">)</span>
 
@@ -1021,7 +1038,7 @@
         <span class="n">indices</span> <span class="o">=</span> <span class="n">band_indices</span><span class="p">(</span><span class="n">cube</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">band</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">cube</span><span class="o">.</span><span class="n">sizes</span><span class="p">[</span><span class="s2">"bands"</span><span class="p">]):</span>
             <span class="n">wave</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">cube</span><span class="p">[</span><span class="s2">"wavelength"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="n">band</span><span class="p">])</span>
-            <span class="n">wave_name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">wave</span><span class="p">))</span>
+            <span class="n">wave_name</span> <span class="o">=</span> <span class="n">band_label</span><span class="p">(</span><span class="n">wave</span><span class="p">)</span>
             <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">wave_name</span><span class="si">}</span><span class="s2">"</span>
             <span class="n">attrs</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">band_attrs</span><span class="p">(</span>
                 <span class="n">long_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">long_name</span><span class="si">}</span><span class="s2"> Band </span><span class="si">{</span><span class="n">indices</span><span class="p">[</span><span class="n">band</span><span class="p">]</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">wave_name</span><span class="si">}</span><span class="s2"> nm)"</span><span class="p">,</span>
@@ -1037,6 +1054,8 @@
             <span class="p">)</span>
             <span class="k">if</span> <span class="n">has_geometry</span><span class="p">:</span>
                 <span class="n">attrs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">geolocation</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">UNCERTAINTY_PREFIX</span> <span class="o">+</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">ds</span><span class="o">.</span><span class="n">data_vars</span><span class="p">:</span>
+                <span class="n">attrs</span><span class="p">[</span><span class="s2">"ancillary_variables"</span><span class="p">]</span> <span class="o">=</span> <span class="n">UNCERTAINTY_PREFIX</span> <span class="o">+</span> <span class="n">name</span>
             <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">Variable</span><span class="p">(</span><span class="n">dims</span><span class="p">,</span> <span class="n">cube</span><span class="o">.</span><span class="n">values</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">band</span><span class="p">],</span> <span class="n">attrs</span><span class="p">)</span>
             <span class="n">encoding</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">_encoding</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">dtype</span><span class="p">),</span> <span class="o">**</span><span class="n">quantize</span><span class="p">}</span>
 
@@ -1053,6 +1072,9 @@
         <span class="k">if</span> <span class="n">cubeless</span> <span class="ow">and</span> <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"f"</span><span class="p">:</span>
             <span class="c1"># L2B's products are its float variables: written as float32, quantized like band variables</span>
             <span class="n">encoding</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">_encoding</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="s2">"f4"</span><span class="p">),</span> <span class="o">**</span><span class="n">quantize</span><span class="p">}</span>
+        <span class="k">elif</span> <span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">UNCERTAINTY_PREFIX</span><span class="p">)</span> <span class="ow">and</span> <span class="n">quantize</span><span class="p">:</span>
+            <span class="n">encoding</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">_encoding</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="s2">"f4"</span><span class="p">),</span> <span class="o">**</span><span class="n">quantize</span><span class="p">,</span>
+                              <span class="s2">"significant_digits"</span><span class="p">:</span> <span class="nb">min</span><span class="p">(</span><span class="n">UNCERTAINTY_BITS</span><span class="p">,</span> <span class="n">quantize</span><span class="p">[</span><span class="s2">"significant_digits"</span><span class="p">])}</span>
     <span class="k">if</span> <span class="n">gridded</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">GRID_DIMS</span><span class="p">:</span>
             <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">Variable</span><span class="p">((</span><span class="n">name</span><span class="p">,),</span> <span class="n">ds</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ds</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">attrs</span><span class="p">))</span>

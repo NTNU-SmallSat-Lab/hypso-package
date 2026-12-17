@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Products and files &#8212; hypso 26.12.5-7-g3ed11b52</title>
+    <title>Products and files &#8212; hypso 26.12.5-9-gf7e49e1d</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=bf6b2da1"></script>
+    <script src="_static/documentation_options.js?v=588c496a"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'products';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.5-7-g3ed11b52</p>
+    <p class="title logo__title">hypso 26.12.5-9-gf7e49e1d</p>
   
 </a></div>
     
@@ -648,7 +648,12 @@ process the capture again from L1A.</p>
 (what ESA SNAP reads as the band’s wavelength), <code class="docutils literal notranslate"><span class="pre">fwhm</span></code> and <code class="docutils literal notranslate"><span class="pre">band</span></code> (its
 index). Then <code class="docutils literal notranslate"><span class="pre">latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> and the sun and sensor angles from
 L1B on (an L1B only after <code class="docutils literal notranslate"><span class="pre">georeference()</span></code>), <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code> if the product has masks, and any derived 2D
-products (an AC tool’s chlorophyll, for example).</p>
+products (an AC tool’s chlorophyll, for example).
+A band’s uncertainty (1 sigma), where a method gives one, is the variable
+<code class="docutils literal notranslate"><span class="pre">unc_{band}</span></code>: <code class="docutils literal notranslate"><span class="pre">unc_Rrs_443</span></code> for <code class="docutils literal notranslate"><span class="pre">Rrs_443</span></code>, which names it in
+<code class="docutils literal notranslate"><span class="pre">ancillary_variables</span></code>. It has <code class="docutils literal notranslate"><span class="pre">wavelength</span></code> but neither <code class="docutils literal notranslate"><span class="pre">band</span></code> nor
+<code class="docutils literal notranslate"><span class="pre">radiation_wavelength</span></code>, so the package and SNAP do not take it for a
+spectral band; a band subset keeps the uncertainties of its own bands.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">metadata/</span></code></dt><dd><p>Capture configuration, timing, attitude (ADCS), calibration coefficients
 used, ground control points, spectral response functions (L1C and L2A,
@@ -666,7 +671,7 @@ processing step.</p>
 default (netCDF BitRound: at most 3.1e-5 relative error, far below the sensor
 noise, about 40% smaller files; values stay float32 and NaN is kept; the
 <code class="docutils literal notranslate"><span class="pre">band_quantization</span></code> attribute says so); <code class="docutils literal notranslate"><span class="pre">write(significant_bits=None)</span></code>
-writes them lossless. <code class="docutils literal notranslate"><span class="pre">product.write(datacube=True)</span></code> writes the cube as one 3D
+writes them lossless. Uncertainties keep 7 bits (0.4%). <code class="docutils literal notranslate"><span class="pre">product.write(datacube=True)</span></code> writes the cube as one 3D
 variable instead of one variable per band.</p>
 </section>
 <section id="band-subsets">
@@ -724,7 +729,10 @@ the file its current name.</p>
 with their wavelengths, so the spectrum view works; masks in <code class="docutils literal notranslate"><span class="pre">pixel_flags</span></code>
 show in the Mask Manager; georeferenced products are geocoded through
 <code class="docutils literal notranslate"><span class="pre">latitude</span></code> and <code class="docutils literal notranslate"><span class="pre">longitude</span></code>, and regridded products as map-projected
-rasters.</p>
+rasters. The spectrum view shows the bands only: uncertainties
+(<code class="docutils literal notranslate"><span class="pre">unc_Rrs_443</span></code>) open as ordinary bands without a wavelength (tested with
+SNAP 14’s reader, 2026-12-16). With <code class="docutils literal notranslate"><span class="pre">radiation_wavelength</span></code> they would be drawn
+into the Rrs spectrum, because SNAP groups bands by unit.</p>
 </section>
 <section id="reading-l2-files-without-the-package">
 <h2>Reading L2 files without the package<a class="headerlink" href="#reading-l2-files-without-the-package" title="Link to this heading">#</a></h2>
@@ -799,7 +807,15 @@ eutrophic waters only; no validity mask)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">spm_nechad2010_665</span></code> (g m-3): Nechad et al. 2010 at 665 nm,
 NaN where rhow &gt;= 0.5 C</p></td>
 </tr>
-<tr class="row-odd"><td><p>IOP</p></td>
+<tr class="row-odd"><td><p>BGC</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">nechad_</span></code>
+<code class="docutils literal notranslate"><span class="pre">switching</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">spm_nechad_665_740</span></code> (g m-3): the same at 665 nm, at 740 nm in
+muddy water (red rhow above 0.07; mixed from 0.05). The two
+wavelengths do not agree yet: 740 nm gave 20 to 35 % less than
+665 nm in two test images and more in a third</p></td>
+</tr>
+<tr class="row-even"><td><p>IOP</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">qaa</span></code>
 (default)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">a_&lt;nm&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">bbp_&lt;nm&gt;</span></code> (m-1) at 443, 490, 560, 665 nm: Lee’s QAA

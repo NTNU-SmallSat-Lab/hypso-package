@@ -46,6 +46,7 @@ Functions
 
    hypso.io.product.band_coords
    hypso.io.product.band_indices
+   hypso.io.product.band_label
    hypso.io.product.convert_product
    hypso.io.product.has_cube
    hypso.io.product.is_cubeless
@@ -71,6 +72,11 @@ Module Contents
 
    Each band's index in the sensor's full band set (``band_index``
    coordinate, else ``0..n-1``).
+
+
+.. py:function:: band_label(wavelength)
+
+   A band's label in variable names: ``"443"`` for a band centre of 443.9 nm.
 
 
 .. py:function:: convert_product(src, out_dir=None)

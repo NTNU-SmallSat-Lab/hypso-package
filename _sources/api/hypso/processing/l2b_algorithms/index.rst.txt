@@ -30,6 +30,9 @@ hypso.processing.l2b_algorithms
      SPM = A rhow / (1 - rhow / C), A = 355.85 g m-3, C = 0.1728 (Nechad et
      al. 2010); NaN where rhow >= 0.5 C (ACOLITE's default limit).
 
+   - ``nechad_switching``: the same at 665 nm, at 740 nm in muddy water
+     (:data:`NECHAD_740`), mixed linearly where the red water reflectance is in
+     :data:`MUDDY_RHOW_RED`.
    - ``qaa`` (IOP group): Lee's Quasi-Analytical Algorithm, as
      implemented in ACOLITE (``acolite/parameters/qaa/qaa_compute.py``, with its
      2025-04-29 fix, and ``data/Shared/algorithms/QAA/qaa_settings.txt``

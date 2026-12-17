@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.5-7-g3ed11b52</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.5-9-gf7e49e1d</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=bf6b2da1"></script>
+    <script src="_static/documentation_options.js?v=588c496a"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.5-7-g3ed11b52</p>
+    <p class="title logo__title">hypso 26.12.5-9-gf7e49e1d</p>
   
 </a></div>
     
@@ -676,8 +676,13 @@ L2R: none</p></td>
 <code class="docutils literal notranslate"><span class="pre">aod_&lt;nm&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ocsmart_l2_flags</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">toybox</span></code></p></td>
-<td><p>L2A: <code class="docutils literal notranslate"><span class="pre">aot550</span></code> and the uncertainties of its log10, <code class="docutils literal notranslate"><span class="pre">toybox_flags</span></code>;
-L2A.AUX: <code class="docutils literal notranslate"><span class="pre">Rrs_sigma_aleatoric_&lt;nm&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">Rrs_sigma_epistemic_&lt;nm&gt;</span></code></p></td>
+<td><p>L2A: <code class="docutils literal notranslate"><span class="pre">unc_Rrs_&lt;nm&gt;</span></code> (1 sigma, next to each <code class="docutils literal notranslate"><span class="pre">Rrs_&lt;nm&gt;</span></code>),
+<code class="docutils literal notranslate"><span class="pre">aot550</span></code> and the uncertainties of its log10, <code class="docutils literal notranslate"><span class="pre">toybox_flags</span></code>;
+L2A.AUX: the two parts of <code class="docutils literal notranslate"><span class="pre">unc_Rrs</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Rrs_sigma_aleatoric_&lt;nm&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">Rrs_sigma_epistemic_&lt;nm&gt;</span></code>,
+and toybox’s input <code class="docutils literal notranslate"><span class="pre">rhorc_&lt;nm&gt;</span></code>; L2B BGC: <code class="docutils literal notranslate"><span class="pre">chlor_a</span></code>,
+<code class="docutils literal notranslate"><span class="pre">chl_*</span></code>, <code class="docutils literal notranslate"><span class="pre">ndci</span></code>, <code class="docutils literal notranslate"><span class="pre">spm_*</span></code>; L2B IOP: <code class="docutils literal notranslate"><span class="pre">a_</span></code>, <code class="docutils literal notranslate"><span class="pre">bbp_</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Kd_&lt;nm&gt;</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -747,8 +752,12 @@ it needs the expected minimum reflectance. Its output is surface reflectance
 <h2>toybox<a class="headerlink" href="#toybox" title="Link to this heading">#</a></h2>
 <p>toybox is NTNU’s neural atmospheric correction, trained on simulated HYPSO-2
 spectra. It is experimental: its validation against AERONET-OC is still in
-progress. It returns <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> with an aleatoric and an epistemic uncertainty per
-pixel and band, and the aerosol optical thickness at 550 nm.</p>
+progress. It returns <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> with its uncertainty per pixel and band, and the
+aerosol optical thickness at 550 nm. The uncertainty <code class="docutils literal notranslate"><span class="pre">unc_Rrs_&lt;nm&gt;</span></code> (1 sigma)
+is the square root of the summed squares of an aleatoric part (noise and
+ambiguity) and an epistemic part (spread of the networks). It comes from simulated
+spectra: errors of the sensor’s calibration are not included, so it is a lower
+limit.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"toybox"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s2">"ac_tools.yaml"</span><span class="p">)</span>
 <span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"toybox"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s2">"ac_tools.yaml"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"onboard"</span><span class="p">)</span>
 </pre></div>
@@ -762,7 +771,17 @@ NASA’s GMAO files, which toybox downloads itself (machine
 <p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code> is kept where <code class="docutils literal notranslate"><span class="pre">toybox_flags</span></code> is set, but is then less reliable:
 <code class="docutils literal notranslate"><span class="pre">rho_rc_residual</span></code>, <code class="docutils literal notranslate"><span class="pre">mahalanobis</span></code> and <code class="docutils literal notranslate"><span class="pre">geometry</span></code> (unlike the training data),
 <code class="docutils literal notranslate"><span class="pre">glint_risk</span></code>, <code class="docutils literal notranslate"><span class="pre">land</span></code>, <code class="docutils literal notranslate"><span class="pre">cloud</span></code>, <code class="docutils literal notranslate"><span class="pre">aot_out_of_range</span></code> (aerosol outside the
-training range), <code class="docutils literal notranslate"><span class="pre">not_processed</span></code> (no value).</p>
+training range), <code class="docutils literal notranslate"><span class="pre">not_processed</span></code> (no value), <code class="docutils literal notranslate"><span class="pre">muddy_chlorophyll_unreliable</span></code>
+(red water reflectance above 0.05, where blue-green chlorophyll formulas respond
+to sediment too; the values are kept).</p>
+<p>The L2B files come from this package’s own formulas applied to toybox’s <code class="docutils literal notranslate"><span class="pre">Rrs</span></code>
+(<a class="reference internal" href="products.html"><span class="doc">Products and files</span></a>: <code class="docutils literal notranslate"><span class="pre">oci</span></code>, <code class="docutils literal notranslate"><span class="pre">ndci</span></code>, <code class="docutils literal notranslate"><span class="pre">nechad2010</span></code>, <code class="docutils literal notranslate"><span class="pre">nechad_switching</span></code>,
+<code class="docutils literal notranslate"><span class="pre">qaa</span></code>), not from a network. They are not validated with water samples.</p>
+<p>Two options change the reflectance before the network, both off by default:
+<code class="docutils literal notranslate"><span class="pre">input_correction=True</span></code> applies toybox’s empirical correction for HYPSO-2 with
+release <code class="docutils literal notranslate"><span class="pre">V3.1</span></code> (cross-track pattern and a step above 719 nm), which the bundles
+of 2026-12 were tested with; <code class="docutils literal notranslate"><span class="pre">adjust=&quot;file.csv&quot;</span></code> applies a gain and an offset
+per wavelength.</p>
 </section>
 <section id="masked-input">
 <h2>Masked input<a class="headerlink" href="#masked-input" title="Link to this heading">#</a></h2>

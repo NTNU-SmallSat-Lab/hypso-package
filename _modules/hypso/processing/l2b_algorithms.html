@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.l2b_algorithms &#8212; hypso 26.12.5-7-g3ed11b52</title>
+    <title>hypso.processing.l2b_algorithms &#8212; hypso 26.12.5-9-gf7e49e1d</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=bf6b2da1"></script>
+    <script src="../../../_static/documentation_options.js?v=588c496a"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/l2b_algorithms';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.5-7-g3ed11b52</p>
+    <p class="title logo__title">hypso 26.12.5-9-gf7e49e1d</p>
   
 </a></div>
     
@@ -546,6 +546,9 @@
 <span class="sd">  SPM = A rhow / (1 - rhow / C), A = 355.85 g m-3, C = 0.1728 (Nechad et</span>
 <span class="sd">  al. 2010); NaN where rhow &gt;= 0.5 C (ACOLITE's default limit).</span>
 
+<span class="sd">- ``nechad_switching``: the same at 665 nm, at 740 nm in muddy water</span>
+<span class="sd">  (:data:`NECHAD_740`), mixed linearly where the red water reflectance is in</span>
+<span class="sd">  :data:`MUDDY_RHOW_RED`.</span>
 <span class="sd">- ``qaa`` (IOP group): Lee's Quasi-Analytical Algorithm, as</span>
 <span class="sd">  implemented in ACOLITE (``acolite/parameters/qaa/qaa_compute.py``, with its</span>
 <span class="sd">  2025-04-29 fix, and ``data/Shared/algorithms/QAA/qaa_settings.txt``</span>
@@ -565,6 +568,13 @@
 <span class="n">OCI_BLEND</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.35</span><span class="p">)</span>
 <span class="n">NDCI_MISHRA2012</span> <span class="o">=</span> <span class="p">(</span><span class="mf">14.039</span><span class="p">,</span> <span class="mf">86.115</span><span class="p">,</span> <span class="mf">194.325</span><span class="p">)</span>
 <span class="n">NECHAD2010_665</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"wavelength"</span><span class="p">:</span> <span class="mf">665.0</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">:</span> <span class="mf">355.85</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">:</span> <span class="mf">0.1728</span><span class="p">,</span> <span class="s2">"max_rhow_C_factor"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">}</span>
+
+<span class="c1"># Sentinel-2 band 6 (740 nm) coefficients of Nechad et al. 2010 (recalibration of 2016-09), as tabulated in ACOLITE</span>
+<span class="c1"># (data/Shared/algorithms/Nechad/Nechad_calibration_201609.txt).</span>
+<span class="n">NECHAD_740</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"wavelength"</span><span class="p">:</span> <span class="mf">740.0</span><span class="p">,</span> <span class="s2">"halfwidth"</span><span class="p">:</span> <span class="mf">6.0</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">:</span> <span class="mf">1517.00</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">:</span> <span class="mf">0.19736</span><span class="p">,</span> <span class="s2">"max_rhow_C_factor"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">}</span>
+<span class="c1"># red water reflectance between which suspended matter goes over from 665 to 740 nm: the limits Dogliotti et al. 2015</span>
+<span class="c1"># use for turbidity (645 and 859 nm)</span>
+<span class="n">MUDDY_RHOW_RED</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.07</span><span class="p">)</span>
 
 <span class="n">_CHL</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"units"</span><span class="p">:</span> <span class="s2">"mg m-3"</span><span class="p">,</span> <span class="s2">"standard_name"</span><span class="p">:</span> <span class="n">cf</span><span class="o">.</span><span class="n">CHLA_STANDARD_NAME</span><span class="p">}</span>
 
@@ -648,6 +658,25 @@
                                          <span class="s2">"long_name"</span><span class="p">:</span> <span class="s2">"Suspended particulate matter (Nechad et al. 2010, 665 nm)"</span><span class="p">})}</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_nechad_switching</span><span class="p">(</span><span class="n">rrs</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Suspended matter from 665 nm, from 740 nm in muddy water where the red no longer responds, and a linear mix in</span>
+<span class="sd">    between. No value where the band in use is above half its saturation reflectance C."""</span>
+    <span class="n">c</span><span class="p">,</span> <span class="n">wl</span> <span class="o">=</span> <span class="n">NECHAD_740</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">wavelengths</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+    <span class="n">near</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">wl</span> <span class="o">-</span> <span class="n">c</span><span class="p">[</span><span class="s2">"wavelength"</span><span class="p">])</span> <span class="o">&lt;=</span> <span class="n">c</span><span class="p">[</span><span class="s2">"halfwidth"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">near</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no band within </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'halfwidth'</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> nm of </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'wavelength'</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> nm"</span><span class="p">)</span>
+    <span class="n">red</span><span class="p">,</span> <span class="n">attrs</span> <span class="o">=</span> <span class="n">_nechad2010</span><span class="p">(</span><span class="n">rrs</span><span class="p">,</span> <span class="n">wl</span><span class="p">)[</span><span class="s2">"spm_nechad2010_665"</span><span class="p">]</span>
+    <span class="n">rhow_red</span><span class="p">,</span> <span class="n">rhow_nir</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">band_at</span><span class="p">(</span><span class="n">rrs</span><span class="p">,</span> <span class="n">wl</span><span class="p">,</span> <span class="mi">665</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">rrs</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">near</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+        <span class="n">nir</span> <span class="o">=</span> <span class="n">c</span><span class="p">[</span><span class="s2">"A"</span><span class="p">]</span> <span class="o">*</span> <span class="n">rhow_nir</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">rhow_nir</span> <span class="o">/</span> <span class="n">c</span><span class="p">[</span><span class="s2">"C"</span><span class="p">])</span>
+    <span class="n">nir</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">((</span><span class="n">rhow_nir</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">rhow_nir</span> <span class="o">&gt;=</span> <span class="n">c</span><span class="p">[</span><span class="s2">"max_rhow_C_factor"</span><span class="p">]</span> <span class="o">*</span> <span class="n">c</span><span class="p">[</span><span class="s2">"C"</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">nir</span><span class="p">)</span>
+    <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">MUDDY_RHOW_RED</span>
+    <span class="n">weight</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">((</span><span class="n">rhow_red</span> <span class="o">-</span> <span class="n">low</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">high</span> <span class="o">-</span> <span class="n">low</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+    <span class="n">spm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">weight</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">red</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">weight</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">nir</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">weight</span><span class="p">)</span> <span class="o">*</span> <span class="n">red</span> <span class="o">+</span> <span class="n">weight</span> <span class="o">*</span> <span class="n">nir</span><span class="p">))</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"spm_nechad_665_740"</span><span class="p">:</span> <span class="p">(</span><span class="n">spm</span><span class="p">,</span> <span class="p">{</span><span class="o">**</span><span class="n">attrs</span><span class="p">,</span> <span class="s2">"long_name"</span><span class="p">:</span> <span class="s2">"Suspended particulate matter (Nechad et al. 2010, "</span>
+                                                               <span class="s2">"665 nm, 740 nm in muddy water)"</span><span class="p">})}</span>
+
+
 <span class="c1"># QAA, ACOLITE's "standard" configuration. aw at 560/665 are Lee's aw555/aw670,</span>
 <span class="c1"># as in Lee's code and ACOLITE.</span>
 <span class="n">QAA_WAVES</span> <span class="o">=</span> <span class="p">(</span><span class="mi">443</span><span class="p">,</span> <span class="mi">490</span><span class="p">,</span> <span class="mi">560</span><span class="p">,</span> <span class="mi">665</span><span class="p">)</span>
@@ -716,6 +745,8 @@
     <span class="p">(</span><span class="s2">"BGC"</span><span class="p">,</span> <span class="s2">"ci"</span><span class="p">):</span> <span class="p">(</span><span class="n">_ci</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Rrs"</span><span class="p">,),</span> <span class="s2">"Hu et al. 2012, coefficients Hu et al. 2019"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
     <span class="p">(</span><span class="s2">"BGC"</span><span class="p">,</span> <span class="s2">"ndci"</span><span class="p">):</span> <span class="p">(</span><span class="n">_ndci</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Rrs"</span><span class="p">,</span> <span class="s2">"rhos"</span><span class="p">),</span> <span class="s2">"Mishra and Mishra 2012"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
     <span class="p">(</span><span class="s2">"BGC"</span><span class="p">,</span> <span class="s2">"nechad2010"</span><span class="p">):</span> <span class="p">(</span><span class="n">_nechad2010</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Rrs"</span><span class="p">,),</span> <span class="s2">"Nechad et al. 2010"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"BGC"</span><span class="p">,</span> <span class="s2">"nechad_switching"</span><span class="p">):</span> <span class="p">(</span><span class="n">_nechad_switching</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Rrs"</span><span class="p">,),</span> <span class="s2">"Nechad et al. 2010; switching limits of Dogliotti et "</span>
+                                                               <span class="s2">"al. 2015"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
     <span class="p">(</span><span class="s2">"IOP"</span><span class="p">,</span> <span class="s2">"qaa"</span><span class="p">):</span> <span class="p">(</span><span class="n">_qaa_iop</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Rrs"</span><span class="p">,),</span> <span class="n">_QAA_REF</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
 <span class="p">}</span>
 
