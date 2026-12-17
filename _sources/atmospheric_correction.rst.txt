@@ -183,6 +183,14 @@ training range), ``not_processed`` (no value), ``muddy_chlorophyll_unreliable``
 (red water reflectance above 0.05, where blue-green chlorophyll formulas respond
 to sediment too; the values are kept).
 
+``Rrs`` is as seen: it belongs to the sun and view angles of the image. PACE,
+AERONET-OC, OC-SMART and POLYMER give ``Rrs`` for a view from above with the sun
+overhead. The L2A.AUX file therefore also has ``Rrs_nadir_<nm>``, converted with
+Morel's f/Q (2002) and the pixel's own OC4 chlorophyll. Use it to compare with them;
+the difference depends on the angles, from about 2 % to more
+than 10 %. It is less certain in turbid water.
+``nadir=False`` leaves it out. The L2B files use ``Rrs`` as seen.
+
 Two small networks of their own find clouds and the surface, and write what they
 found as flags; no value is removed. ``toybox_masks`` in the L2A has ``cloud``,
 ``snow_ice`` and ``land`` where the network is at least 90 % sure, the flags to leave

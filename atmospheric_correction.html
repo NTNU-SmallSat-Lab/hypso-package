@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.5-11-g68949a49</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.5-13-gf4a34df1</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=786670c7"></script>
+    <script src="_static/documentation_options.js?v=68b36dca"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.5-11-g68949a49</p>
+    <p class="title logo__title">hypso 26.12.5-13-gf4a34df1</p>
   
 </a></div>
     
@@ -774,6 +774,13 @@ NASA’s GMAO files, which toybox downloads itself (machine
 training range), <code class="docutils literal notranslate"><span class="pre">not_processed</span></code> (no value), <code class="docutils literal notranslate"><span class="pre">muddy_chlorophyll_unreliable</span></code>
 (red water reflectance above 0.05, where blue-green chlorophyll formulas respond
 to sediment too; the values are kept).</p>
+<p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code> is as seen: it belongs to the sun and view angles of the image. PACE,
+AERONET-OC, OC-SMART and POLYMER give <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> for a view from above with the sun
+overhead. The L2A.AUX file therefore also has <code class="docutils literal notranslate"><span class="pre">Rrs_nadir_&lt;nm&gt;</span></code>, converted with
+Morel’s f/Q (2002) and the pixel’s own OC4 chlorophyll. Use it to compare with them;
+the difference depends on the angles, from about 2 % to more
+than 10 %. It is less certain in turbid water.
+<code class="docutils literal notranslate"><span class="pre">nadir=False</span></code> leaves it out. The L2B files use <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> as seen.</p>
 <p>Two small networks of their own find clouds and the surface, and write what they
 found as flags; no value is removed. <code class="docutils literal notranslate"><span class="pre">toybox_masks</span></code> in the L2A has <code class="docutils literal notranslate"><span class="pre">cloud</span></code>,
 <code class="docutils literal notranslate"><span class="pre">snow_ice</span></code> and <code class="docutils literal notranslate"><span class="pre">land</span></code> where the network is at least 90 % sure, the flags to leave
