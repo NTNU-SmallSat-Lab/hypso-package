@@ -33,11 +33,18 @@ STUB = {
             if offline: raise RuntimeError("no ancillary files")
             return {"ozone_du": 300.0}
         """,
+    "masks.py": """
+        import os, numpy as np
+        class MaskNet:
+            def __init__(self, path): self.id = os.path.basename(path)
+        def find_masks(scene, bundle, nets):
+            return {"networks": {n.id.split("-")[1]: n.id for n in nets}, "limits": {}}
+        """,
     "run.py": """
         import os, numpy as np, netCDF4
         def correct_scene(scene, bundle, mode, ancillary):
             return {"Rrs": True, "ancillary": {"mode": mode, **(ancillary or {})}}
-        def write_l2(path, scene, bundle, out):
+        def write_l2(path, scene, bundle, out, masks=None):
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with netCDF4.Dataset(path, "w") as n:
                 for k, v in zip(("y", "x", "band"), (*scene, 2)): n.createDimension(k, v)
@@ -48,6 +55,12 @@ STUB = {
                     n.createVariable(k, "f4", ("y", "x"))[:] = 0.1
                 flag = np.zeros(scene, "u1"); flag[0, 0], flag[0, 1] = 255, 64
                 n.createVariable("ood_flag", "u1", ("y", "x"), fill_value=np.uint8(255))[:] = flag
+                if masks:
+                    v = n.createVariable("mask_flags", "i2", ("y", "x")); v[:] = 4
+                    v.setncatts(dict(flag_masks=np.array([1, 2, 4], "i2"), flag_meanings="cloud snow_ice land", hide_by_default="cloud snow_ice land", networks=str(masks["networks"]), limits="", comment=""))
+                    v = n.createVariable("surface_class", "u1", ("y", "x"), fill_value=np.uint8(255)); v[:] = 0
+                    v.setncatts(dict(flag_values=np.arange(3, dtype="u1"), flag_meanings="land water complex_water"))
+                    v = n.createVariable("probability_land", "f4", ("y", "x")); v[:] = 0.95; v.long_name = "probability of land"
         """}
 
 
@@ -58,7 +71,8 @@ def stub(tmp_path, l1c):
     package.mkdir(parents=True)
     for name, text in STUB.items():
         (package / name).write_text(textwrap.dedent(text).replace("WAVELENGTHS", repr([float(x) for x in wavelengths])))
-    (tmp_path / "data" / "bundles" / atmospheric.TOYBOX_BUNDLE).mkdir(parents=True)
+    for name in (atmospheric.TOYBOX_BUNDLE, *atmospheric.TOYBOX_MASKS):
+        (tmp_path / "data" / "bundles" / name).mkdir(parents=True)
     return {"toybox": {"path": str(tmp_path / "install"), "data_path": str(tmp_path / "data")}}
 
 
@@ -75,6 +89,26 @@ def test_toybox_product(stub, l1c, tmp_path):
     l2a.write(out_dir=tmp_path / "out")
     names = sorted(p.name for p in (tmp_path / "out").iterdir())
     assert any(".L2A.RRS.toybox" in n for n in names) and any(".L2A.AUX.toybox" in n for n in names)
+
+
+def test_toybox_masks(stub, l1c, tmp_path):
+    """Flags and classes in the L2A, probabilities in the L2A.AUX, Rrs untouched; masks=False leaves them out."""
+    l2a = l1c.correct_atmosphere("toybox", config=stub)
+    root = l2a.tree.dataset
+    assert (root["toybox_masks"].values == 4).all() and root["toybox_masks"].attrs["hide_by_default"] == "cloud snow_ice land"
+    assert np.isfinite(root["Rrs"].values[..., 40]).all()
+    l2a.write(out_dir=tmp_path)
+    with netCDF4.Dataset(next(tmp_path.glob("*.L2A.RRS.toybox*"))) as f:
+        assert {"toybox_masks", "toybox_surface_class"} <= set(f.variables) and "probability_land" not in f.variables
+        assert all(m in f["toybox_masks"].networks for m in atmospheric.TOYBOX_MASKS)
+    with netCDF4.Dataset(next(tmp_path.glob("*.L2A.AUX.toybox*"))) as f:
+        assert "probability_land" in f.variables
+    plain = l1c.correct_atmosphere("toybox", config=stub, masks=False).tree.dataset
+    assert "toybox_masks" not in plain
+    one = l1c.correct_atmosphere("toybox", config=stub, masks=[atmospheric.TOYBOX_MASKS[1]]).tree.dataset
+    assert atmospheric.TOYBOX_MASKS[0] not in one["toybox_masks"].attrs["networks"]
+    with pytest.raises(ACRunError, match="no toybox mask bundle"):
+        l1c.correct_atmosphere("toybox", config=stub, masks="other")
 
 
 def test_toybox_products():

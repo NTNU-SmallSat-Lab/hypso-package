@@ -730,6 +730,8 @@ TOYBOX_BUNDLE = "toybox-hypso2-v31-202611-ssa-aw"
 #: toybox_flags bits: toybox's ood_flag, with its fill value 255 turned into a bit of its own.
 TOYBOX_FLAGS = {"rho_rc_residual": 1, "mahalanobis": 2, "geometry": 4, "glint_risk": 8, "land": 16, "cloud": 32,
                 "aot_out_of_range": 64, "not_processed": 128, "muddy_chlorophyll_unreliable": 256}
+#: toybox's two mask networks (clouds, shadow, snow; land, water, glint), run with the correction unless masks=False.
+TOYBOX_MASKS = ("hypso2-cloudmask-202612", "hypso2-surfacemask-202612")
 #: The package's algorithms applied to toybox's Rrs; their variables go into L2B.BGC.toybox and L2B.IOP.toybox.
 TOYBOX_PRODUCTS = (("BGC", "oci"), ("BGC", "ndci"), ("BGC", "nechad2010"), ("BGC", "nechad_switching"), ("IOP", "qaa"))
 
@@ -784,7 +786,30 @@ def _toybox_output(path, tree) -> tuple:
                 aux[f"rhorc_{label}"] = (cube[:, :, j], {
                     "units": "1", "wavelength": float(nm), "wavelength_units": "nanometers", "source_variable": "rho_rc",
                     "long_name": f"Rayleigh- and gas-corrected reflectance, toybox's input ({label} nm)"})
+        _toybox_masks(f, variables, aux)
     return rrs, wavelengths, variables, aux
+
+
+def _toybox_masks(f, variables, aux) -> None:
+    """The mask networks' flags and classes into the L2A, their probabilities into the L2A.AUX. Nothing is removed."""
+    if "mask_flags" not in f.variables:
+        return
+    keep = lambda v, *names: {n: v.getncattr(n) for n in names}
+    v = f["mask_flags"]
+    variables["toybox_masks"] = (np.ma.getdata(v[:]).astype(np.int16), {
+        "long_name": "cloud and surface masks (toybox's mask networks)", "source_variable": "mask_flags",
+        **keep(v, "flag_masks", "flag_meanings", "hide_by_default", "networks", "limits", "comment")})
+    for name, text in (("cloud_class", "cloud class"), ("surface_class", "surface class")):
+        if name in f.variables:
+            v = f[name]
+            variables[f"toybox_{name}"] = (np.ma.filled(v[:], 255).astype(np.uint8), {
+                "long_name": f"most likely {text} (toybox's mask networks)", "source_variable": name,
+                "comment": "255: no input", **keep(v, "flag_values", "flag_meanings")})
+    for name in f.variables:
+        if name.startswith("probability_"):
+            v = f[name]
+            aux[name] = (np.ma.filled(v[:], np.nan).astype(np.float32),
+                         {"units": "1", "long_name": f"{v.long_name} (toybox)", "source_variable": name})
 
 
 def _toybox_products(rrs, wavelengths) -> tuple:
@@ -814,12 +839,15 @@ def _toybox_products(rrs, wavelengths) -> tuple:
 
 def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     cfg = tool_config("toybox", config, options)
-    unknown = sorted(set(cfg) - {"path", "python", "data_path", "bundle", "mode", "offline", "input_correction", "adjust"})
+    unknown = sorted(set(cfg) - {"path", "python", "data_path", "bundle", "mode", "offline", "input_correction", "adjust",
+                                 "masks"})
     if unknown:
         raise ValueError(f"unknown toybox options {unknown}")
     mode = cfg.get("mode", "ancillary")
     if mode not in ("ancillary", "onboard"):
         raise ValueError(f"toybox mode must be 'ancillary' or 'onboard', got {mode!r}")
+    masks = cfg.get("masks", True)
+    masks = list(TOYBOX_MASKS) if masks is True else [masks] if isinstance(masks, str) else list(masks or [])
     input_file = _stage_input(tree, masked, mask_flags, work_dir)
     output_file = work_dir.absolute() / "toybox" / f"{input_file.stem}.toybox.nc"
     result = run_subprocess_driver(
@@ -827,7 +855,8 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
         config={"toybox_path": cfg.get("path"), "data_path": cfg.get("data_path"),
                 "bundle": cfg.get("bundle", TOYBOX_BUNDLE), "input_file": str(input_file.absolute()),
                 "output_file": str(output_file), "mode": mode, "offline": bool(cfg.get("offline", False)),
-                "input_correction": bool(cfg.get("input_correction", False)), "adjust": cfg.get("adjust")},
+                "input_correction": bool(cfg.get("input_correction", False)), "adjust": cfg.get("adjust"),
+                "masks": masks},
         tool_name="toybox")
     tool_cube, tool_wavelengths, variables, aux = _toybox_output(output_file, tree)
     cube, n_bands = _onto_bands(tree, tool_cube, tool_wavelengths)
@@ -845,6 +874,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
                   settings_effective={"mode": mode, "bundle": result["bundle_id"], "model_sha256": result["model_sha256"],
                                       "input_correction": bool(cfg.get("input_correction", False)),
                                       "adjust": str(cfg.get("adjust") or ""),
+                                      "masks": result.get("masks") or {},
                                       "ancillary": result["ancillary"]},
                   settings_user=options)
     return _l2a_tree(tree, "toybox", "Rrs", cube, parameters, ac, variables, intermediates=aux)

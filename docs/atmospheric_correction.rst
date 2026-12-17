@@ -183,6 +183,21 @@ training range), ``not_processed`` (no value), ``muddy_chlorophyll_unreliable``
 (red water reflectance above 0.05, where blue-green chlorophyll formulas respond
 to sediment too; the values are kept).
 
+Two small networks of their own find clouds and the surface, and write what they
+found as flags; no value is removed. ``toybox_masks`` in the L2A has ``cloud``,
+``snow_ice`` and ``land`` where the network is at least 90 % sure, the flags to leave
+out for ocean colour (attribute ``hide_by_default``). ``thin_cloud``,
+``cloud_shadow``, ``much_glint``, ``cloud_unsure`` and ``land_unsure`` are warnings:
+turbid water can carry the last two. ``toybox_cloud_class`` and
+``toybox_surface_class`` have the most likely class, the L2A.AUX file the
+probabilities. ``masks=False`` leaves them out; ``masks=["hypso2-surfacemask-202612"]``
+runs one of them. The ``land`` and ``cloud`` bits of ``toybox_flags`` are still the
+L1 product's own flags.
+
+.. code-block:: python
+
+   hide = l2a.tree["toybox_masks"].values & 7        # cloud 1, snow_ice 2, land 4
+
 The L2B files come from this package's own formulas applied to toybox's ``Rrs``
 (:doc:`products`: ``oci``, ``ndci``, ``nechad2010``, ``nechad_switching``,
 ``qaa``), not from a network. They are not validated with water samples.
