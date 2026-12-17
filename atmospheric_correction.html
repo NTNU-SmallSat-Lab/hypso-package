@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.5-9-gf7e49e1d</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.5-11-g68949a49</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=588c496a"></script>
+    <script src="_static/documentation_options.js?v=786670c7"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.5-9-gf7e49e1d</p>
+    <p class="title logo__title">hypso 26.12.5-11-g68949a49</p>
   
 </a></div>
     
@@ -774,6 +774,19 @@ NASA’s GMAO files, which toybox downloads itself (machine
 training range), <code class="docutils literal notranslate"><span class="pre">not_processed</span></code> (no value), <code class="docutils literal notranslate"><span class="pre">muddy_chlorophyll_unreliable</span></code>
 (red water reflectance above 0.05, where blue-green chlorophyll formulas respond
 to sediment too; the values are kept).</p>
+<p>Two small networks of their own find clouds and the surface, and write what they
+found as flags; no value is removed. <code class="docutils literal notranslate"><span class="pre">toybox_masks</span></code> in the L2A has <code class="docutils literal notranslate"><span class="pre">cloud</span></code>,
+<code class="docutils literal notranslate"><span class="pre">snow_ice</span></code> and <code class="docutils literal notranslate"><span class="pre">land</span></code> where the network is at least 90 % sure, the flags to leave
+out for ocean colour (attribute <code class="docutils literal notranslate"><span class="pre">hide_by_default</span></code>). <code class="docutils literal notranslate"><span class="pre">thin_cloud</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cloud_shadow</span></code>, <code class="docutils literal notranslate"><span class="pre">much_glint</span></code>, <code class="docutils literal notranslate"><span class="pre">cloud_unsure</span></code> and <code class="docutils literal notranslate"><span class="pre">land_unsure</span></code> are warnings:
+turbid water can carry the last two. <code class="docutils literal notranslate"><span class="pre">toybox_cloud_class</span></code> and
+<code class="docutils literal notranslate"><span class="pre">toybox_surface_class</span></code> have the most likely class, the L2A.AUX file the
+probabilities. <code class="docutils literal notranslate"><span class="pre">masks=False</span></code> leaves them out; <code class="docutils literal notranslate"><span class="pre">masks=[&quot;hypso2-surfacemask-202612&quot;]</span></code>
+runs one of them. The <code class="docutils literal notranslate"><span class="pre">land</span></code> and <code class="docutils literal notranslate"><span class="pre">cloud</span></code> bits of <code class="docutils literal notranslate"><span class="pre">toybox_flags</span></code> are still the
+L1 product’s own flags.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">hide</span> <span class="o">=</span> <span class="n">l2a</span><span class="o">.</span><span class="n">tree</span><span class="p">[</span><span class="s2">"toybox_masks"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span> <span class="o">&amp;</span> <span class="mi">7</span>        <span class="c1"># cloud 1, snow_ice 2, land 4</span>
+</pre></div>
+</div>
 <p>The L2B files come from this package’s own formulas applied to toybox’s <code class="docutils literal notranslate"><span class="pre">Rrs</span></code>
 (<a class="reference internal" href="products.html"><span class="doc">Products and files</span></a>: <code class="docutils literal notranslate"><span class="pre">oci</span></code>, <code class="docutils literal notranslate"><span class="pre">ndci</span></code>, <code class="docutils literal notranslate"><span class="pre">nechad2010</span></code>, <code class="docutils literal notranslate"><span class="pre">nechad_switching</span></code>,
 <code class="docutils literal notranslate"><span class="pre">qaa</span></code>), not from a network. They are not validated with water samples.</p>
