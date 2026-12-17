@@ -15,6 +15,7 @@ config.json keys:
     input_file: L1C NetCDF file. output_file: where to write the toybox L2.
     input_correction: true applies toybox.hypso2_input (HYPSO-2, V3.1: cross-track pattern and far-red step).
     adjust: a sensor adjustment file (toybox.adjust), or null.
+    masks: mask network bundles (toybox.masks), ids or paths; their flags go into the output file. Empty: none.
     mode: "ancillary" or "onboard". offline: use only ancillary files already downloaded.
 
 result.json: {"status": "ok", "output_file": ..., "bundle_id": ..., "model_sha256": ..., "ancillary": {...}} or
@@ -46,6 +47,17 @@ def main(config_path: str, result_path: str) -> int:
             raise FileNotFoundError(f"no toybox bundle {config['bundle']!r} (looked in {path.parent})")
         bundle = Bundle(str(path))
         scene = read_hypso_l1c(config["input_file"], bundle)
+        masks = None
+        if config.get("masks"):                   # on the scene as read: the networks correct their own input
+            from toybox.masks import MaskNet, find_masks
+            nets = []
+            for name in config["masks"]:
+                folder = Path(name).expanduser()
+                folder = folder if folder.is_dir() else Path(data_root(), "bundles", name)
+                if not folder.is_dir():
+                    raise FileNotFoundError(f"no toybox mask bundle {name!r} (looked in {folder.parent}); masks=False runs without")
+                nets.append(MaskNet(str(folder)))
+            masks = find_masks(scene, bundle, nets)
         if config.get("input_correction"):
             import dataclasses
             import numpy as np
@@ -60,7 +72,7 @@ def main(config_path: str, result_path: str) -> int:
         out = correct_scene(scene, bundle, mode=mode, ancillary=ancillary)
         if "Rrs" not in out:
             raise ValueError("no pixel to correct: every pixel is masked, flagged invalid or lacks a band")
-        write_l2(config["output_file"], scene, bundle, out)
+        write_l2(config["output_file"], scene, bundle, out, **({"masks": masks} if masks else {}))
         if "rho_rc" in out:                       # toybox's input, for the L2A.AUX; its own L2 file does not have it
             import netCDF4
             used = bundle.model.in_mask
@@ -69,7 +81,8 @@ def main(config_path: str, result_path: str) -> int:
                 f.createVariable("rho_rc_wavelength", "f8", ("input_band",))[:] = bundle.band_centers[used]
                 f.createVariable("rho_rc", "f4", ("y", "x", "input_band"), fill_value=float("nan"))[:] = out["rho_rc"][..., used]
         result = {"status": "ok", "output_file": config["output_file"], "bundle_id": bundle.id,
-                  "model_sha256": bundle.manifest["files"]["model.npz"], "ancillary": out["ancillary"]}
+                  "model_sha256": bundle.manifest["files"]["model.npz"], "ancillary": out["ancillary"],
+                  "masks": {"networks": masks["networks"], "limits": masks["limits"]} if masks else {}}
         Path(result_path).write_text(json.dumps(result, default=str))
         return 0
     except Exception as error:
