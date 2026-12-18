@@ -44,6 +44,7 @@ L2A        atmospherically corrected reflectance            ``correct_atmosphere
    products
    calibration
    coefficient_history
+   calibration_releases/index
    atmospheric_correction
    grid
    windows

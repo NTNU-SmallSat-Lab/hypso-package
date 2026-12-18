@@ -1,0 +1,52 @@
+cal202309 (HYPSO-1 V1)
+======================
+
+:Release ID: ``cal202309``
+:Catalog name: ``V1`` (``version="cal202309"`` and ``version="V1"`` select the same files)
+:Date: 2023-09
+:Selects: radiometric V1, smile V1, destriping V1, spectral V1, spectral_full_frame V2
+
+Summary
+-------
+
+The calibration team's HYPSO-1 v1 (September 2023): lab radiometric matrices with a 7-pixel spatial shift, v1 smile and destriping matrices, lab centre-row wavelengths.
+
+Files
+-----
+
+Every file this release can read (all radiometric variants and capture-type files). Full checksums:
+``hypso/calibration/catalogs/hypso1/coefficients_manifest.yaml``.
+
+====================================================================  ==============  ==============
+File (calibration_data/hypso1/)                                       sha256 (start)  git blob      
+====================================================================  ==============  ==============
+``destriping/destriping_matrix_HYPSO-1_nominal_v1.npz``               aed4c507788a    b83e1b223fb8  
+``destriping/destriping_matrix_HYPSO-1_wide_v1.npz``                  81e7ca53aca4    5f7f40c34478  
+``radiometric/radiometric_calibration_matrix_HYPSO-1_full_v1.npz``    99cb116341eb    d0639cacc0f1  
+``radiometric/radiometric_calibration_matrix_HYPSO-1_moon.npz``       f70463088488    08dc03aed63f  
+``smile/smile_correction_matrix_HYPSO-1_nominal_v1.npz``              521ae30d382f    ff350da19a44  
+``smile/smile_correction_matrix_HYPSO-1_wide_v1.npz``                 efc33a088923    fe896f2159c6  
+``smile/spectral_calibration_matrix_HYPSO-1_full_v1.npz``             169325f15354    89000cbb909e  
+``spectral/spectral_array_calibrated_poly_full.npz``                  2882cf7ab7eb    0042bf808ec2  
+``spectral/spectral_calibration_wavelengths_center_row_HYPSO-1.npz``  51322e5664d4    aeb443cabdc3  
+====================================================================  ==============  ==============
+
+Origin
+------
+
+Calibration team's version log (verbatim in :doc:`../coefficient_history`): radiometric from 10 averaged nominal frames or a single full frame, background 8 counts, 7-pixel shift; smile from the full-frame spectral calibration; destriping from in-orbit scenes (lacrau 2023-09-09, finnmark 2022-08-06).
+
+Changes from the previous release
+---------------------------------
+
+First release in the catalog (v0, May 2023, is not shipped).
+
+Known issues
+------------
+
+In 2023 the in-orbit relative response with these coefficients showed a gradient along the slit (+5 to +10 % at rows 700 to 900, about -5 % at rows 300 to 500; HYPSO-1 pipeline talk, 2023-09-20).
+
+Used by
+-------
+
+Reference only.

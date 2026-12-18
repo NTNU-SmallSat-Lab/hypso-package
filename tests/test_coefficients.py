@@ -31,7 +31,8 @@ def test_default_is_abs_v31():
         "spectral_full_frame": "spectral_array_calibrated_poly_full_v3.npz",
         "fwhm": "h2_srf_fwhm_v31.npz",
     }
-    assert files["selection"] == {"coeff_type": "abs", "release": "V3.1", "radiometric": "V3.1/abs",
+    assert files["selection"] == {"coeff_type": "abs", "release": "V3.1", "release_id": "cal202610",
+                                  "release_date": "2026-10-29", "radiometric": "V3.1/abs",
                                   "smile": "V3", "spectral": "V3", "spectral_full_frame": "V3", "fwhm": "V3.1"}
 
 
@@ -163,9 +164,11 @@ def test_hypso1_versions_and_names():
     # a variant without a version takes the newest release that has it (moved -> V2, lab -> V1).
     get_hypso1_calibration_files = partial(catalog.calibration_files, "hypso1")
     resolve1 = partial(catalog.resolve_coefficients, "hypso1")
-    assert resolve1() == {"coeff_type": "abs", "release": "V3.1", "radiometric": "V3.1/abs", "smile": "V3",
+    assert resolve1() == {"coeff_type": "abs", "release": "V3.1", "release_id": "cal202610", "release_date": "2026-10-29",
+                          "radiometric": "V3.1/abs", "smile": "V3",
                           "destriping": "V1", "spectral": "V3", "spectral_full_frame": "V2", "fwhm": "V3.1"}
-    assert resolve1("moved") == {"coeff_type": "moved", "release": "V2", "radiometric": "V2/moved", "smile": "V1",
+    assert resolve1("moved") == {"coeff_type": "moved", "release": "V2", "release_id": "cal202502", "release_date": "2025-02",
+                                 "radiometric": "V2/moved", "smile": "V1",
                                  "destriping": "V1", "spectral": "V2", "spectral_full_frame": "V2", "fwhm": None}
     names = lambda f: {k: (Path(str(v)).name if v else None) for k, v in f.items() if k not in ("crop_modes", "selection", "calibrated_from_column")}
     v31 = get_hypso1_calibration_files("wide")
@@ -220,3 +223,103 @@ def test_v1_spectral_is_the_lab_smile_row_608():
     files = get_hypso2_calibration_files(coeff_type="lab", version="V1")
     with np.load(files["smile"]) as smile, np.load(files["spectral"]) as spectral:
         np.testing.assert_array_equal(spectral[spectral.files[0]], smile[smile.files[0]][62 + 1092 // 2])
+
+
+REPO = Path(__file__).resolve().parents[1]
+RELEASE_SECTIONS = ("Summary", "Files", "Origin", "Changes from the previous release", "Known issues")
+
+
+@pytest.mark.parametrize("sensor", ["hypso1", "hypso2"])
+def test_release_ids(sensor):
+    # every release has a unique, dated ID calYYYYMM[letter]; version= may name a release by its ID
+    import re
+    cat = catalog.load(sensor)
+    ids = cat["release_ids"]
+    assert set(ids) == set(cat["releases"])
+    assert len({v["id"] for v in ids.values()}) == len(ids)
+    for name, v in ids.items():
+        assert re.fullmatch(r"cal20\d\d(0[1-9]|1[0-2])[b-z]?", v["id"]), v
+        assert str(v["date"]).startswith(v["id"][3:7] + "-" + v["id"][7:9]), v
+        kind = sorted(cat["radiometric"][cat["releases"][name]["radiometric"]])[0]   # a variant this release has
+        by_id = catalog.resolve_coefficients(sensor, kind, version=v["id"].upper())
+        assert by_id == catalog.resolve_coefficients(sensor, kind, version=name) and by_id["release_id"] == v["id"]
+        assert catalog.release_name(sensor, v["id"]) == name
+        assert catalog.release_files(sensor, v["id"]) == catalog.release_files(sensor, name)
+    mixed = catalog.resolve_coefficients(sensor, version={"smile": "V1"})
+    assert mixed["release"] == "custom" and mixed["release_id"] == "custom"
+
+
+@pytest.mark.parametrize("sensor", ["hypso1", "hypso2"])
+def test_every_release_is_documented(sensor):
+    # user rule 2026-12-18: every calibration has a written record of what it is and what changed
+    cat = catalog.load(sensor)
+    for name, v in cat["release_ids"].items():
+        page = REPO / "docs" / v["doc"]
+        assert page.is_file(), f"{sensor} {name}: no page {page}"
+        text = page.read_text()
+        assert text.startswith(v["id"]), page
+        for section in RELEASE_SECTIONS:
+            assert f"\n{section}\n" in text, f"{page.name}: no section {section!r}"
+        for f in catalog.release_files(sensor, name):
+            assert f in text, f"{page.name}: does not name {f}"
+        index = (REPO / "docs/calibration_releases/index.rst").read_text()
+        assert f"{sensor}/{v['id']}" in index
+
+
+def test_git_blob_ids_match_git(tmp_path):
+    # the manifests' git blob IDs are git's own object IDs (git hash-object), so git log --find-object finds them
+    import shutil
+    import subprocess
+    from hypso.calibration.manifest import check, git_blob, load_blobs
+    f = tmp_path / "x.bin"
+    f.write_bytes(b"hello\n")
+    assert git_blob(f) == "ce013625030ba8dba906f756967f9e9ca394464a"
+    for sensor in ("hypso1", "hypso2"):
+        assert load_blobs(sensor)
+        if checkout_dir(sensor) is not None:
+            assert not check(sensor)["blobs"]
+    folder = checkout_dir("hypso2")
+    if shutil.which("git") and folder is not None:
+        path = folder / "fwhm/h2_srf_fwhm_v31.npz"
+        out = subprocess.run(["git", "hash-object", str(path)], capture_output=True, text=True).stdout.strip()
+        assert out == git_blob(path)
+
+
+def test_experimental_calibration(tmp_path):
+    # a release with some files replaced: its own exp ID, the base recorded, a note required; never taken for a release
+    import shutil
+    from hypso.calibration import experimental
+    base = get_hypso2_calibration_files(version="cal202610")
+    smile = tmp_path / "smile_test.npz"
+    shutil.copy(get_hypso2_calibration_files(version="V2")["smile"], smile)
+    (tmp_path / "exp-newsmile.md").write_text("Why and how.\n")
+    spec_file = tmp_path / "exp-newsmile.yaml"
+    spec_file.write_text("id: exp-newsmile\nbase: cal202610\nsmile: smile_test.npz\nnote: V3.1 with the V2 smile, a test\n"
+                         "doc: exp-newsmile.md\ndate: 2026-12-18\n")
+    spec = experimental.load_spec(str(spec_file))
+    assert spec["smile"] == smile and spec["base"] == "cal202610"
+    selected = {**{k: base[k] for k in ("radiometric", "smile", "destriping", "spectral", "fwhm")},
+                "crop_modes": {"smile": "as_is"}, "calibrated_from_column": 493}
+    files, sel = experimental.apply(spec, selected, base["selection"])
+    assert files["smile"] == smile and files["radiometric"] == base["radiometric"] and "smile" not in files["crop_modes"]
+    assert files["calibrated_from_column"] == 493            # radiometric not replaced: kept
+    assert sel["release"] == "experimental" and sel["release_id"] == "exp-newsmile" and sel["base_release"] == "cal202610"
+    assert sel["smile"] == "experimental (smile_test.npz)" and sel["spectral"] == "V3"
+    assert sel["note"] == "V3.1 with the V2 smile, a test" and sel["doc"] == "exp-newsmile.md" and len(sel["doc_sha256"]) == 64
+    radio = experimental.load_spec({"id": "exp-r", "base": "V3.1", "radiometric": str(base["radiometric"]),
+                                    "note": "radiometric replaced, a test"})
+    assert experimental.apply(radio, selected, base["selection"])[0]["calibrated_from_column"] is None
+    assert experimental.load_spec("V3.1") is None and experimental.load_spec({"smile": "V2"}) is None
+    good = {"id": "exp-x", "base": "cal202610", "smile": str(smile), "note": "a sentence about it"}
+    for bad in ({**good, "id": "cal202612"},                 # not exp: would pass as a release
+                {k: v for k, v in good.items() if k != "base"},
+                {k: v for k, v in good.items() if k != "smile"},   # replaces nothing
+                {k: v for k, v in good.items() if k != "note"},    # every calibration says what it is
+                {**good, "note": "short"},
+                {**good, "colour": 1}):
+        with pytest.raises(ValueError):
+            experimental.load_spec(bad)
+    with pytest.raises(FileNotFoundError):
+        experimental.load_spec({**good, "smile": str(tmp_path / "none.npz")})
+    with pytest.raises(FileNotFoundError):
+        experimental.load_spec({**good, "doc": str(tmp_path / "none.md")})

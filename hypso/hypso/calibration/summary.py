@@ -12,7 +12,10 @@ def format_calibration_summary(sat_id: str, capture_type: str, files: dict, appl
     (None for sensors/sets without versioned coefficients)."""
     if selection:
         header = (f"Calibration summary: {sat_id}, capture type {capture_type}, coeff_type "
-                  f"{selection['coeff_type']}, release {selection['release']}")
+                  f"{selection['coeff_type']}, release {selection.get('release_id', selection['release'])}"
+                  + (f" ({selection['release']})" if selection.get("release_id", selection["release"]) != selection["release"] else "")
+                  + (f", experimental on {selection['base_release']}: {selection.get('note', '')}"
+                     if selection["release"] == "experimental" else ""))
     else:
         header = f"Calibration summary: {sat_id}, capture type {capture_type}"
     lines = [header]

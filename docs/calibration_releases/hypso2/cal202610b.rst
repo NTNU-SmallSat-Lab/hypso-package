@@ -1,0 +1,49 @@
+cal202610b (HYPSO-2 V3.1v2spec)
+===============================
+
+:Release ID: ``cal202610b``
+:Catalog name: ``V3.1v2spec`` (``version="cal202610b"`` and ``version="V3.1v2spec"`` select the same files)
+:Date: 2026-10-29
+:Selects: radiometric V3.1, smile V3, spectral V2, spectral_full_frame V2, fwhm V3.1
+
+Summary
+-------
+
+V3.1 (:doc:`cal202610`) with the V2 band wavelengths: the band names OC-SMART's HYPSO tables and networks expect.
+
+Files
+-----
+
+Every file this release can read (all radiometric variants and capture-type files). Full checksums:
+``hypso/calibration/catalogs/hypso2/coefficients_manifest.yaml``.
+
+===================================================================  ==============  ==============
+File (calibration_data/hypso2/)                                      sha256 (start)  git blob      
+===================================================================  ==============  ==============
+``fwhm/h2_srf_fwhm_v31.npz``                                         0ec8b50f45f9    b3aaf67440b6  
+``radiometric/h2_radiometric_calibration_matrix_full_moved_v3.npz``  1a91961f46a0    257f0157c08a  
+``radiometric/h2_radiometric_calibration_matrix_full_v31_abs.npz``   6d217959631c    b5408a438797  
+``radiometric/h2_radiometric_calibration_matrix_wide_v31_abs.npz``   5857f76458e4    21cb98cd272e  
+``smile/smile_correction_matrix_HYPSO-2_full_sobel_v3.npz``          9035565a3f11    7a4dd85a656a  
+``spectral/spectral_array_calibrated_poly_full_v2.npz``              40627dd626d6    6c8e953f6dee  
+===================================================================  ==============  ==============
+
+Origin
+------
+
+As :doc:`cal202610`; only the spectral file comes from :doc:`cal202502` (production coeff_type ``v31v2spec``, af82d75c).
+
+Changes from the previous release
+---------------------------------
+
+From :doc:`cal202610`: spectral V2 instead of V3 (band centres 0.3 to 1.7 nm lower, V2 band names). Radiometric, smile and FWHM are the same files.
+
+Known issues
+------------
+
+As :doc:`cal202610`. The band names are V2's while the smile is V3's, so the stated band wavelengths are up to 1.7 nm off; acceptable for OC-SMART, which is trained on these names.
+
+Used by
+-------
+
+OC-SMART, always (it is never run on another release).

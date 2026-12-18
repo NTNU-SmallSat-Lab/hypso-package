@@ -4,6 +4,7 @@ baseline in test_regression_real_capture.py; each step was also checked
 identical to the removed capture-object path before it was deleted
 (REFACTOR_PROGRESS.md ×47-×52)."""
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -218,3 +219,23 @@ def test_georeference_checks_direct_against_the_target(l1b_raw, monkeypatch):
         tree.attrs.pop(key)
     step = georeference_l1b(tree)["metadata/processing/georeference"].attrs
     assert "direct_target_check" not in step
+
+
+def test_experimental_calibration_end_to_end(l1a, tmp_path):
+    # an experimental calibration (V3.1 with the V2 smile file) gives what mixing {"smile": "V2"} gives, and the product
+    # says it is experimental, its ID, its base, its note, and each file's sha256 and git blob ID; a release says its
+    # calYYYYMM ID
+    from hypso.calibration import catalog
+    from hypso.calibration.manifest import git_blob
+    v2_smile = catalog.calibration_files("hypso2", version="V2")["smile"]
+    spec = {"id": "exp-v2smile", "base": "cal202610", "smile": str(v2_smile), "note": "V3.1 with the V2 smile, a test"}
+    exp = l1a_to_l1b(l1a.tree, "abs", version=spec)
+    mixed = l1a_to_l1b(l1a.tree, "abs", version={"smile": "V2"})
+    np.testing.assert_array_equal(exp.dataset["Lt"].values, mixed.dataset["Lt"].values)
+    step = exp["metadata/processing/l1b"].attrs
+    assert step["calibration_release"] == "exp-v2smile" and step["calibration_experimental"] == "yes"
+    assert step["calibration_base_release"] == "cal202610" and step["calibration_note"] == "V3.1 with the V2 smile, a test"
+    assert step["smile_git_blob"] == git_blob(v2_smile) and step["smile_file"] == Path(v2_smile).name
+    release = l1a_to_l1b(l1a.tree, "abs", version="V3.1")["metadata/processing/l1b"].attrs
+    assert release["calibration_release"] == "cal202610" and release["calibration_release_date"] == "2026-10-29"
+    assert "calibration_experimental" not in release
