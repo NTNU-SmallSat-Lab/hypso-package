@@ -22,15 +22,16 @@ from pathlib import Path
 
 import yaml
 
-from hypso.calibration.store import SENSORS, catalog_dir, checkout_dir, sha256_file
+from hypso.calibration.store import SENSORS, catalog_dir, checkout_dir, git_blob, sha256_file
 
 MANIFEST_NAME = "coefficients_manifest.yaml"
 #: Kept for old callers: the sensors whose catalogs hypso holds.
 CALIBRATION_SENSORS = SENSORS
 
 _HEADER = """\
-# SHA-256 of every coefficient file of {sensor} (paths under the checkout's
-# calibration_data/{sensor}/), maintained by
+# SHA-256 and git blob ID (git hash-object; its commits: git log
+# --find-object=<id>) of every coefficient file of {sensor} (paths under the
+# checkout's calibration_data/{sensor}/), maintained by
 #   python -m hypso.calibration.manifest update {sensor}
 # hypso checks downloaded files against it; tests/test_versioning.py fails if a
 # file changes without this manifest changing too. Commit the updated manifest
@@ -39,7 +40,8 @@ _HEADER = """\
 # docs/versioning.rst.
 """
 
-__all__ = ["sha256_file", "compute", "manifest_path", "load", "write", "check", "main"]
+__all__ = ["sha256_file", "git_blob", "compute", "compute_blobs", "manifest_path", "load", "load_blobs", "write",
+           "check", "main"]
 
 
 def _data_dir(sensor: str) -> Path:
@@ -49,12 +51,21 @@ def _data_dir(sensor: str) -> Path:
     return folder
 
 
+def _files(sensor: str):
+    root = _data_dir(sensor)
+    return root, [p for p in sorted(root.rglob("*")) if p.is_file() and "__pycache__" not in p.parts]
+
+
 def compute(sensor: str) -> dict:
     """{path under calibration_data/<sensor>/ (posix): sha256} of the checkout's files."""
-    root = _data_dir(sensor)
-    return {p.relative_to(root).as_posix(): sha256_file(p)
-            for p in sorted(root.rglob("*"))
-            if p.is_file() and "__pycache__" not in p.parts}
+    root, paths = _files(sensor)
+    return {p.relative_to(root).as_posix(): sha256_file(p) for p in paths}
+
+
+def compute_blobs(sensor: str) -> dict:
+    """{path under calibration_data/<sensor>/ (posix): git blob ID} of the checkout's files."""
+    root, paths = _files(sensor)
+    return {p.relative_to(root).as_posix(): git_blob(p) for p in paths}
 
 
 def manifest_path(sensor: str) -> Path:
@@ -67,19 +78,27 @@ def load(sensor: str) -> dict:
     return yaml.safe_load(manifest_path(sensor).read_text())["files"]
 
 
+def load_blobs(sensor: str) -> dict:
+    """The manifest's ``{path: git blob ID}``."""
+    return yaml.safe_load(manifest_path(sensor).read_text()).get("git_blobs") or {}
+
+
 def write(sensor: str) -> Path:
     """Recompute the checksums from the checkout and write the sensor's manifest."""
     path = manifest_path(sensor)
-    body = yaml.safe_dump({"sensor": sensor, "files": compute(sensor)}, sort_keys=True)
+    body = yaml.safe_dump({"sensor": sensor, "files": compute(sensor), "git_blobs": compute_blobs(sensor)},
+                          sort_keys=True)
     path.write_text(_HEADER.format(sensor=sensor) + body)
     return path
 
 
 def check(sensor: str) -> dict:
-    """{"missing": [...], "unlisted": [...], "changed": [...]} - all empty
-    when the checkout's files match the manifest."""
+    """{"missing": [...], "unlisted": [...], "changed": [...], "blobs": [...]} - all
+    empty when the checkout's files match the manifest (blobs: git blob IDs missing or wrong)."""
     listed, actual = load(sensor), compute(sensor)
+    blobs, actual_blobs = load_blobs(sensor), compute_blobs(sensor)
     return {
+        "blobs": sorted(k for k in actual_blobs if blobs.get(k) != actual_blobs[k]),
         "missing": sorted(set(listed) - set(actual)),
         "unlisted": sorted(set(actual) - set(listed)),
         "changed": sorted(k for k in set(listed) & set(actual) if listed[k] != actual[k]),

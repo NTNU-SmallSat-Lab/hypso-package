@@ -18,6 +18,7 @@ from hypso.calibration.correction import CalibrationShapeMismatchError, read_coe
 from hypso.calibration.destriping import run_destriping_correction
 from hypso.calibration.keystone import correct_keystone
 from hypso.calibration.radiometric import run_radiometric_calibration
+from hypso.calibration import experimental
 from hypso.calibration.registry import get_custom_calibration_coeffs
 from hypso.calibration.smile import run_smile_correction
 from hypso.calibration.summary import format_calibration_summary
@@ -40,12 +41,17 @@ def _calibration_files(params: CaptureParams, coeff_type: str, version, coeff_fi
     custom = get_custom_calibration_coeffs(params.sat_id, coeff_type)
     if custom is not None:
         return {key: custom.get(key) for key in _FILE_KINDS}, None
+    spec = experimental.load_spec(version)       # an experimental calibration: its base release, then its own files
+    if spec is not None:
+        version = spec["base"]
     kwargs = {k: v for k, v in (("coeff_type", coeff_type), ("version", version)) if v is not None}
     files = params.sensor_profile.calibration_files(params.capture_type, **kwargs)
     selected = {key: files.get(key) for key in _FILE_KINDS}
     selected["fwhm"] = files.get("fwhm")
     selected["crop_modes"] = files.get("crop_modes") or {}
     selected["calibrated_from_column"] = files.get("calibrated_from_column")
+    if spec is not None:
+        return experimental.apply(spec, selected, files.get("selection"))
     return selected, files.get("selection")
 
 
@@ -101,10 +107,14 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
         else the default. Without ``version``, a variant the default release
         lacks takes the newest release that has it (HYPSO-1 ``"moved"``: V2).
     version : str or dict, optional
-        Coefficient release - ``"V3.1"`` (default), ``"V3.1v2spec"`` (V2 band
-        names, for OC-SMART), ``"V2"``, ``"V1"``; ``"V3"`` means V3.1 - or
-        ``{correction: release}`` to mix them, e.g. ``{"smile": "V2"}`` (the
-        calibration package's ``data/coefficients.yaml``).
+        Coefficient release - an ID (``"cal202610"``) or name: ``"V3.1"``
+        (default), ``"V3.1v2spec"`` (V2 band names, for OC-SMART), ``"V2"``,
+        ``"V1"``; ``"V3"`` means V3.1 - or ``{correction: release}`` to mix
+        them, e.g. ``{"smile": "V2"}`` (the catalog
+        ``hypso/calibration/catalogs/<sensor>/coefficients.yaml``) - or an
+        experimental calibration: a .yaml path or a dict with an ``id``
+        (``exp`` or ``exp-<name>``), a ``base`` release and the files it
+        replaces (:mod:`hypso.calibration.experimental`).
     coeff_files : dict, optional
         Explicit ``{kind: path}`` instead of ``coeff_type`` and ``version``.
     radiometric, smile, destripe, spectral : bool, default True
@@ -233,6 +243,17 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
                   "corrections_applied": applied}
     if selection is not None:
         parameters["coefficient_release"] = selection["release"]
+        parameters["calibration_release"] = selection.get("release_id", selection["release"])   # calYYYYMM
+        if selection.get("release_date"):
+            parameters["calibration_release_date"] = selection["release_date"]
+        if selection.get("release") == "experimental":      # an experimental calibration (hypso.calibration.experimental)
+            parameters["calibration_experimental"] = "yes"
+            parameters["calibration_base_release"] = selection.get("base_release", "")
+            if selection.get("note"):
+                parameters["calibration_note"] = selection["note"]
+            if selection.get("doc"):
+                parameters["calibration_doc"] = selection["doc"]
+                parameters["calibration_doc_sha256"] = selection["doc_sha256"]
         for kind in ("radiometric", "smile", "spectral"):
             parameters[f"{kind}_version"] = selection[kind]
         parameters["fwhm_version"] = selection.get("fwhm") or "sensor profile"

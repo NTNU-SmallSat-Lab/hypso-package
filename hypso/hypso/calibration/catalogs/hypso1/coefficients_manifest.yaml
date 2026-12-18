@@ -1,5 +1,6 @@
-# SHA-256 of every coefficient file of hypso1 (paths under the checkout's
-# calibration_data/hypso1/), maintained by
+# SHA-256 and git blob ID (git hash-object; its commits: git log
+# --find-object=<id>) of every coefficient file of hypso1 (paths under the
+# checkout's calibration_data/hypso1/), maintained by
 #   python -m hypso.calibration.manifest update hypso1
 # hypso checks downloaded files against it; tests/test_versioning.py fails if a
 # file changes without this manifest changing too. Commit the updated manifest
@@ -26,4 +27,24 @@ files:
   spectral/spectral_array_calibrated_poly_full.npz: 2882cf7ab7ebffc6e19ae2419d8a1b2a6c6a187f7c6f7c7c7b26dbcf08a107c7
   spectral/spectral_array_calibrated_poly_full_v3.npz: d336e50caaa929fe3fc6222d4c29f1ab1be45df2c6973c4064d020db832a0a79
   spectral/spectral_calibration_wavelengths_center_row_HYPSO-1.npz: 51322e5664d455f7ad8531bff25d8cd32e8290a4727ac0eb3198e1050f75ff6f
+git_blobs:
+  destriping/destriping_matrix_HYPSO-1_nominal_v1.npz: b83e1b223fb8bfed6814b54c7ebdecdaacf9968c
+  destriping/destriping_matrix_HYPSO-1_wide_v1.npz: 5f7f40c34478033406a1f628f762c78d838c967f
+  fwhm/h1_srf_fwhm_v31.npz: a46155e3271853ed87c47c21225d6a8273baa993
+  radiometric/h1_radiometric_calibration_matrix_full_moved.npz: 1f997c2521c98fa57d138663355ee952070d24ca
+  radiometric/radiometric_calibration_matrix_HYPSO-1_full_v1.npz: d0639cacc0f10f690bfeb40dd75026066c0be944
+  radiometric/radiometric_calibration_matrix_HYPSO-1_full_v1_adjusted_v11.npz: 7b9c1533d0f98efcec31d41fc2b706464d06b22d
+  radiometric/radiometric_calibration_matrix_HYPSO-1_full_v31.npz: 230fc8cd1d2882ea8c77bc24eca081f7e86afb02
+  radiometric/radiometric_calibration_matrix_HYPSO-1_moon.npz: 08dc03aed63f7d4df904fb4b266a1421c5d08504
+  radiometric/radiometric_calibration_matrix_HYPSO-1_wide_v31.npz: 95e2e74f899d3795eecdac8b42d5076cb3ad88a1
+  reference/radiometric_calibration_matrix_HYPSO-1_nominal_v1.npz: cdd64f4a7c7aaac4497c146dc63e95e27742d918
+  reference/radiometric_calibration_matrix_HYPSO-1_wide_v1.npz: edd7a2cfb1dda736d9a2cfc638c216a5fd0c666b
+  reference/spectral_bands_HYPSO-1_v1.npz: 098afbc34d33a872991086c3114f04841d0390f5
+  smile/smile_correction_matrix_HYPSO-1_full_sobel_v3.npz: c080676f7c262e935cf3c94211f10c7a5bf945c7
+  smile/smile_correction_matrix_HYPSO-1_nominal_v1.npz: ff350da19a446b7cdd6ed539580967a81071cc01
+  smile/smile_correction_matrix_HYPSO-1_wide_v1.npz: fe896f2159c69c1f8ed0d99f782cadd8d92d6795
+  smile/spectral_calibration_matrix_HYPSO-1_full_v1.npz: 89000cbb909e4170fc53e482997fd44498489712
+  spectral/spectral_array_calibrated_poly_full.npz: 0042bf808ec22921e21a644de2fa81a7f82c1275
+  spectral/spectral_array_calibrated_poly_full_v3.npz: ab4256582f18f63fb4d3120e42182c18291f8edd
+  spectral/spectral_calibration_wavelengths_center_row_HYPSO-1.npz: aeb443cabdc3965fae59548ea80b31067fc9cb3c
 sensor: hypso1

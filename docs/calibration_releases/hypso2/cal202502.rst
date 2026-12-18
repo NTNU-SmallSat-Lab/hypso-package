@@ -1,0 +1,57 @@
+cal202502 (HYPSO-2 V2)
+======================
+
+:Release ID: ``cal202502``
+:Catalog name: ``V2`` (``version="cal202502"`` and ``version="V2"`` select the same files)
+:Date: 2025-02
+:Selects: radiometric V2, smile V2, spectral V2, spectral_full_frame V2
+
+Summary
+-------
+
+The pre-V3 in-orbit set: the lab matrix shifted to the detector position seen in orbit (``moved``), and an ``abs`` (formerly ``adjusted``) variant; V2 smile and the V2 polynomial band wavelengths. The package default until V3. The date is approximate.
+
+Files
+-----
+
+Every file this release can read (all radiometric variants and capture-type files). Full checksums:
+``hypso/calibration/catalogs/hypso2/coefficients_manifest.yaml``.
+
+===================================================================  ==============  ==============
+File (calibration_data/hypso2/)                                      sha256 (start)  git blob      
+===================================================================  ==============  ==============
+``radiometric/h2_radiometric_calibration_matrix_full_moved_v2.npz``  ceec3db9e1a1    59328ac112a6  
+``radiometric/h2_radiometric_calibration_matrix_full_v2_abs.npz``    e022ac744aac    7489a007ce06  
+``smile/smile_correction_matrix_HYPSO-2_full_v2.npz``                3537f5d2bbc7    de862ff9c141  
+``spectral/spectral_array_calibrated_poly_full_v2.npz``              40627dd626d6    6c8e953f6dee  
+===================================================================  ==============  ==============
+
+Origin
+------
+
+Calibration team, in-orbit adjustment of the lab calibration after launch (files ``h2_radiometric_calibration_matrix_full_moved.npz``
+and ``..._adjusted_v11.npz`` of the old hypso2_calibration package, renamed in the catalog). The V2 smile agrees with
+the detector distortion model ``A_hat`` within about 2 nm, so it was probably derived from it.
+
+Changes from the previous release
+---------------------------------
+
+From :doc:`cal202408`:
+
+* Radiometric: the lab matrix moved to the in-orbit detector position (``moved``); ``abs`` is the "adjusted" set.
+* Smile: V2 matrix instead of the lab smile.
+* Spectral: polynomial fit over the whole spectrum (V2), which gives the band names OC-SMART and POLYMER were set up
+  with.
+
+Known issues
+------------
+
+* Cross-track gain error as in :doc:`cal202610`.
+* The V2 smile matrix has 1172 rows and is cropped as if it had 1216, so it is applied about 27 rows off (effect at
+  most 0.17 nm, median 0.06 nm).
+* Release date not known exactly (assumed February 2025).
+
+Used by
+-------
+
+Products made before 2026-10-29 with the package default (``moved``).

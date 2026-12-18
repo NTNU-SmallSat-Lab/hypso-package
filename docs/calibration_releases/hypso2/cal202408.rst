@@ -1,0 +1,62 @@
+cal202408 (HYPSO-2 V1)
+======================
+
+:Release ID: ``cal202408``
+:Catalog name: ``V1`` (``version="cal202408"`` and ``version="V1"`` select the same files)
+:Date: 2024-08
+:Selects: radiometric V1, smile V1, spectral V1, spectral_full_frame V1
+
+Summary
+-------
+
+The laboratory calibration of the HYPSO-2 flight model, made before launch (HYPSO-2 launched in August 2024): lab radiometric matrix (``lab`` variant), lab smile, and band wavelengths from row 608 of the lab smile. No in-orbit adjustment.
+
+Files
+-----
+
+Every file this release can read (all radiometric variants and capture-type files). Full checksums:
+``hypso/calibration/catalogs/hypso2/coefficients_manifest.yaml``.
+
+=================================================================  ==============  ==============
+File (calibration_data/hypso2/)                                    sha256 (start)  git blob      
+=================================================================  ==============  ==============
+``radiometric/h2_radiometric_calibration_matrix_full_v1_lab.npz``  933d83251050    ba9628a4e872  
+``smile/smile_correction_matrix_HYPSO-2_full_lab.npz``             46e9aedd54e8    2374f69166cd  
+``spectral/h2_spectral_array_lab_smile_row608.npz``                b372ffdc15ad    27f9e809e741  
+=================================================================  ==============  ==============
+
+Origin
+------
+
+Calibration team, laboratory measurements of 2023 (HYPSO2-RP-016, *HYPSO-2 FM HSI and RGB Calibration*,
+2023-07-07; summarised in toybox-ac ``docs/calibration_versions/lab_calibration_2023.md``):
+
+* Radiometric: integrating sphere (Gigahertz-Optik ISS-30-VA, halogen) viewed directly, without collimator
+  (RP-016 dataset 7), 25 ms, 3 frames, dark about 24 counts.
+* Spectral: 2nd-order polynomial from Ar and Hg lamp lines 435.84 to 912 nm; no line below 435.84 nm, so
+  400 to 435 nm is extrapolated.
+* Smile: lab smile matrix (wavelength per detector pixel) as delivered (lab_coeffs_h2, 2026-10-28). The file
+  production shipped before 2026-10-28 under the name ``smile_correction_matrix_HYPSO-2_full.npz`` was this matrix
+  with its rows reversed; it is kept in ``reference/`` and no release uses it.
+* Band wavelengths: row 608 of the lab smile (smile correction resamples every row onto the frame's centre row,
+  detector row 608 for wide captures), user decision 2026-10-28. In the package since 2026-11 (production
+  ``polymer_v1`` ad8866c7, 2b560445).
+
+Changes from the previous release
+---------------------------------
+
+First release; nothing earlier in the catalog.
+
+Known issues
+------------
+
+* The cross-track gain error described under :doc:`cal202610` is already in this matrix.
+* Weak lab signal in the blue (estimated 160 to 250 counts at 412 nm against about 3600 at the peak), so the blue
+  coefficients are noisier.
+* Band wavelengths are exact only for windows centred on detector row 608.
+* Band 6 (about 400 nm) is diluted by zero columns and set to 0 in L1B since 2026-12-13.
+
+Used by
+-------
+
+Reference runs of the V1/V3 comparison (2026-10/11). Not the default for anything.

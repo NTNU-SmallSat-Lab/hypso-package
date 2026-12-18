@@ -58,15 +58,16 @@ def _kind(correction: str) -> str:
 
 def resolve(catalog: dict, coeff_type: str = None, version=None) -> dict:
     """The coefficient selection for a coeff_type and version, without file
-    paths: {"coeff_type", "release", "radiometric": "<version>/<variant>",
-    and the version of each other correction}.
+    paths: {"coeff_type", "release", "release_id" (calYYYYMM; see
+    release_ids in coefficients.yaml), "release_date", "radiometric":
+    "<version>/<variant>", and the version of each other correction}.
 
     coeff_type: radiometric variant; default the catalog's
         default_coeff_type. Deprecated names (`aliases`) map to a variant and
         release, with a DeprecationWarning.
-    version: a release name (default the catalog's default_release), or
-        {correction: version} to mix; corrections missing from the dict come
-        from the default release.
+    version: a release name or ID (default the catalog's default_release),
+        or {correction: version} to mix; corrections missing from the dict
+        come from the default release ("custom": its ID is "custom" too).
     """
     if coeff_type is None:
         coeff_type = catalog["default_coeff_type"]
@@ -88,6 +89,10 @@ def resolve(catalog: dict, coeff_type: str = None, version=None) -> dict:
         if message:
             warnings.warn(f"version={version!r}: {message}; using {target!r}", DeprecationWarning, stacklevel=3)
         version = target
+    release_ids = catalog.get("release_ids") or {}
+    by_id = {str(v["id"]).lower(): name for name, v in release_ids.items()}
+    if isinstance(version, str) and version.lower() in by_id:     # a release by its ID (cal202610)
+        version = by_id[version.lower()]
     if version is None and coeff_type not in catalog["radiometric"][releases[catalog["default_release"]]["radiometric"]]:
         # A variant the default release lacks (HYPSO-1 "moved", "lab"): the newest release that has it.
         for name, release_selection in releases.items():
@@ -121,7 +126,9 @@ def resolve(catalog: dict, coeff_type: str = None, version=None) -> dict:
     if note and release == "custom" and selection["spectral"] not in note["versions"]:
         warnings.warn(f"Spectral calibration {selection['spectral']}: {note['message']}", UserWarning, stacklevel=3)
 
-    out = {"coeff_type": coeff_type, "release": release,
+    ident = release_ids.get(release) or {}
+    out = {"coeff_type": coeff_type, "release": release, "release_id": str(ident.get("id", release)),
+           "release_date": str(ident.get("date", "")),
            "radiometric": f"{selection['radiometric']}/{coeff_type}"}
     out.update({c: selection[c] for c in corrections if c != "radiometric"})
     return out
@@ -193,10 +200,18 @@ def resolve_coefficients(sensor: str, coeff_type: str = None, version=None) -> d
     return resolve(_load(sensor), coeff_type, version)
 
 
+def release_name(sensor: str, release: str) -> str:
+    """The catalog name of a release given by name or ID (``"cal202610"`` -> ``"V3.1"``)."""
+    catalog = _load(sensor)
+    by_id = {str(v["id"]).lower(): name for name, v in (catalog.get("release_ids") or {}).items()}
+    return by_id.get(str(release).lower(), release)
+
+
 def release_files(sensor: str, release: str) -> list[str]:
     """Every file (path under data/) a release can read: all its radiometric variants and capture-type files,
-    and the other corrections' files. For ``hypso-calibration fetch``."""
+    and the other corrections' files. For ``hypso-calibration fetch``. ``release``: a name or an ID."""
     catalog = _load(sensor)
+    release = release_name(sensor, release)
     selection = catalog["releases"][_version_key(release, catalog["releases"])]
     found = set()
 

@@ -58,6 +58,18 @@ def sha256_file(path) -> str:
     return h.hexdigest()
 
 
+def git_blob(path) -> str:
+    """Git's object ID of a file's content (what ``git hash-object`` prints): the same for the file in any
+    clone, install or download, and ``git log --find-object=<id>`` in hypso-package gives the commits that
+    added or changed it. Needs no git to compute."""
+    p = Path(path)
+    h = hashlib.sha1(f"blob {p.stat().st_size}\0".encode())
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def catalog_dir(sensor: str):
     """The folder (an importlib resource) with a sensor's coefficients.yaml and manifest."""
     if sensor not in SENSORS:

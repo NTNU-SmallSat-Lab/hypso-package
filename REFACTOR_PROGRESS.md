@@ -566,6 +566,17 @@ TOA/SRF consolidation, per-tool AC config, masks as flags, provenance, naming.
 
 ## Status log (most recent at top)
 
+- **2026-12-18 (×116): calibration release IDs, experimental calibrations, one page per release** (design of
+  2026-12-06, memory product-releases-design; redone on main, the WIP branch `calibration-ids` edited the removed
+  calibration packages). Each release has an ID `calYYYYMM[b-z]` (`release_ids` in both catalogs; HYPSO-2 V3.1
+  cal202610, V3.1v2spec cal202610b, V1v2spec cal202611, V2 cal202502, V1 cal202408; HYPSO-1 V1 cal202309);
+  `version=` takes ID or name; selections and L1B provenance carry `calibration_release(_date)`. Experimental
+  calibrations (`hypso.calibration.experimental`): a YAML/dict with `id: exp[-name]`, `base`, replaced files and a
+  required `note` (optional `doc`), recorded as `calibration_experimental`, base, note, doc sha256. Manifests and
+  provenance also keep each file's git blob ID. User rule (2026-12-18): every calibration is documented, so each ID
+  names its page `docs/calibration_releases/<sensor>/<id>.rst` (summary, files, origin, changes, known issues), and
+  `test_every_release_is_documented` fails without it.
+
 - **2026-12-11 (×115): calibration coefficients downloaded on first use; calibration packages deprecated**
   (TODO 4y, user decision). The catalogs (`coefficients.yaml`) and checksum manifests moved into hypso
   (`hypso/calibration/catalogs/<sensor>/`); the twin `_catalog.py` copies became `hypso.calibration.catalog`
