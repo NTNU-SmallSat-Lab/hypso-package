@@ -186,3 +186,22 @@ def test_toybox_without_ancillary(stub, l1c, tmp_path):
     assert asked == "none: fixed values (onboard)"
     with_values = l1c.correct_atmosphere("toybox", config=stub).tree.dataset.attrs["ac_ancillary"]
     assert not with_values.startswith("none")
+
+
+def test_toybox_climatology_fallback(stub, l1c, tmp_path):
+    """Toybox from 2026.12d falls back to its MERRA-2 climatology before fixed values: the label starts with it and
+    ends with why; ancillary_fallback=False turns the climatology off too."""
+    readers = tmp_path / "install" / "toybox" / "readers.py"
+    readers.write_text(readers.read_text().replace(
+        '''def ancillary_for(scene, offline=False):
+    if offline: raise RuntimeError("no ancillary files")''',
+        '''def ancillary_for(scene, offline=False, climatology=True):
+    if offline and climatology:
+        return {"ozone_du": 310.0, "source": "climatology (MERRA-2 monthly means 2015-2024) + OMI NO2 climatology",
+                "fallback": "AncillaryError: no GMAO files"}
+    if offline: raise RuntimeError("no ancillary files")'''))
+    l2a = l1c.correct_atmosphere("toybox", config=stub, offline=True)
+    assert l2a.tree.dataset.attrs["ac_ancillary"] == ("climatology (MERRA-2 monthly means 2015-2024) + OMI NO2 climatology; "
+                                                      "AncillaryError: no GMAO files")
+    with pytest.raises(ACRunError, match="no ancillary files"):
+        l1c.correct_atmosphere("toybox", config=stub, offline=True, ancillary_fallback=False)
