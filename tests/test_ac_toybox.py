@@ -161,10 +161,28 @@ def test_toybox_uncertainty(stub, l1c, tmp_path):
 
 def test_toybox_errors(stub, l1c):
     with pytest.raises(ACRunError, match="no ancillary files"):
-        l1c.correct_atmosphere("toybox", config=stub, offline=True)
+        l1c.correct_atmosphere("toybox", config=stub, offline=True, ancillary_fallback=False)
     with pytest.raises(ACRunError, match="no toybox bundle"):
         l1c.correct_atmosphere("toybox", config=stub, bundle="other")
     with pytest.raises(ValueError, match="mode"):
         l1c.correct_atmosphere("toybox", config=stub, mode="ground")
     with pytest.raises(ValueError, match="unknown toybox options"):
         l1c.correct_atmosphere("toybox", config=stub, mod="onboard")
+
+
+def test_toybox_without_ancillary(stub, l1c, tmp_path):
+    """No ancillary values (offline here): corrected with fixed values (onboard), and the product says so."""
+    import json
+    l2a = l1c.correct_atmosphere("toybox", config=stub, offline=True)
+    assert l2a.tree.dataset.attrs["ac_ancillary"].startswith("none: fixed values (onboard); RuntimeError: no ancillary files")
+    settings = json.loads(l2a.tree["metadata/processing/l2a_toybox"].attrs["settings_effective"])
+    assert settings["mode"] == "onboard" and settings["mode_asked"] == "ancillary" and "no ancillary files" in settings["ancillary"]["fallback"]
+    (tmp_path / "out").mkdir()
+    l2a.write(out_dir=tmp_path / "out")
+    for path in (tmp_path / "out").iterdir():                   # every toybox file carries it
+        with netCDF4.Dataset(path) as f:
+            assert f.ac_ancillary.startswith("none:"), path.name
+    asked = l1c.correct_atmosphere("toybox", config=stub, mode="onboard").tree.dataset.attrs["ac_ancillary"]
+    assert asked == "none: fixed values (onboard)"
+    with_values = l1c.correct_atmosphere("toybox", config=stub).tree.dataset.attrs["ac_ancillary"]
+    assert not with_values.startswith("none")
