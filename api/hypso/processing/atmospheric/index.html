@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing.atmospheric &#8212; hypso 26.12.6-2-gee1706c7</title>
+    <title>hypso.processing.atmospheric &#8212; hypso 26.12.6-4-g48717095</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=c3114c89"></script>
+    <script src="../../../../_static/documentation_options.js?v=a3aa95c4"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/atmospheric/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-2-gee1706c7</p>
+    <p class="title logo__title">hypso 26.12.6-4-g48717095</p>
   
 </a></div>
     
@@ -652,7 +652,10 @@ directory removed afterwards unless given.</p>
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table autosummary">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.atmospheric.correct_atmosphere" title="hypso.processing.atmospheric.correct_atmosphere"><code class="xref py py-obj docutils literal notranslate"><span class="pre">correct_atmosphere</span></code></a>(tree[, method, masked, mask_flags, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.atmospheric.ancillary_label" title="hypso.processing.atmospheric.ancillary_label"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ancillary_label</span></code></a>(anc)</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">ac_ancillary</span></code> attribute: where the ozone, water vapour, pressure and wind came from, or &quot;none: ...&quot; when</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.processing.atmospheric.correct_atmosphere" title="hypso.processing.atmospheric.correct_atmosphere"><code class="xref py py-obj docutils literal notranslate"><span class="pre">correct_atmosphere</span></code></a>(tree[, method, masked, mask_flags, ...])</p></td>
 <td><p>Atmospheric correction of an L1C tree.</p></td>
 </tr>
 </tbody>
@@ -661,6 +664,21 @@ directory removed afterwards unless given.</p>
 </section>
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="hypso.processing.atmospheric.ancillary_label">
+<span class="sig-prename descclassname"><span class="pre">hypso.processing.atmospheric.</span></span><span class="sig-name descname"><span class="pre">ancillary_label</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">anc</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/processing/atmospheric.html#ancillary_label"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.atmospheric.ancillary_label" title="Link to this definition">#</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">ac_ancillary</span></code> attribute: where the ozone, water vapour, pressure and wind came from, or “none: …” when
+the correction used fixed values (mode onboard, asked for or as the fallback).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>anc</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="hypso.processing.atmospheric.correct_atmosphere">
 <span class="sig-prename descclassname"><span class="pre">hypso.processing.atmospheric.</span></span><span class="sig-name descname"><span class="pre">correct_atmosphere</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'machi'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">masked</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask_flags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">work_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/processing/atmospheric.html#correct_atmosphere"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.atmospheric.correct_atmosphere" title="Link to this definition">#</a></dt>
@@ -751,6 +769,7 @@ overriding it; acolite also <code class="docutils literal notranslate"><span cla
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.atmospheric.ancillary_label"><code class="docutils literal notranslate"><span class="pre">ancillary_label()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.atmospheric.correct_atmosphere"><code class="docutils literal notranslate"><span class="pre">correct_atmosphere()</span></code></a></li>
 </ul>
 </li>

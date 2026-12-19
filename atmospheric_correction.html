@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.6-2-gee1706c7</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.6-4-g48717095</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=c3114c89"></script>
+    <script src="_static/documentation_options.js?v=a3aa95c4"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-2-gee1706c7</p>
+    <p class="title logo__title">hypso 26.12.6-4-g48717095</p>
   
 </a></div>
     
@@ -640,6 +640,11 @@ tracked files, <code class="docutils literal notranslate"><span class="pre">fals
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ac_eoread_git_*</span></code></p></td>
 <td><p>POLYMER only: the eoread checkout, which holds the HYPSO reader</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ac_ancillary</span></code></p></td>
+<td><p>toybox only: where its ozone, water vapour, pressure and
+wind came from (e.g. <code class="docutils literal notranslate"><span class="pre">GMAO</span> <span class="pre">MERRA-2</span> <span class="pre">+</span> <span class="pre">OMI</span> <span class="pre">NO2</span>
+<span class="pre">climatology</span></code>), or <code class="docutils literal notranslate"><span class="pre">none:</span> <span class="pre">...</span></code> when it used fixed values</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -780,7 +785,12 @@ limit.</p>
 default bundle is for HYPSO-2 with release <code class="docutils literal notranslate"><span class="pre">V3.1</span></code>. Anything else is an error.</p>
 <p><code class="docutils literal notranslate"><span class="pre">mode=&quot;ancillary&quot;</span></code> (default) uses ozone, water vapour, pressure and wind from
 NASA’s GMAO files, which toybox downloads itself (machine
-<code class="docutils literal notranslate"><span class="pre">urs.earthdata.nasa.gov</span></code> in <code class="docutils literal notranslate"><span class="pre">~/.netrc</span></code>); without them the correction fails.
+<code class="docutils literal notranslate"><span class="pre">urs.earthdata.nasa.gov</span></code> in <code class="docutils literal notranslate"><span class="pre">~/.netrc</span></code>): MERRA-2, else the near-real-time
+GEOS-IT files (toybox-ac PR #37). Without them it corrects with fixed values as
+<code class="docutils literal notranslate"><span class="pre">mode=&quot;onboard&quot;</span></code> does, logs a warning and records it: the global attribute
+<code class="docutils literal notranslate"><span class="pre">ac_ancillary</span></code> starts with <code class="docutils literal notranslate"><span class="pre">none:</span></code> and says why, and <code class="docutils literal notranslate"><span class="pre">settings_effective</span></code>
+has <code class="docutils literal notranslate"><span class="pre">mode</span></code> <code class="docutils literal notranslate"><span class="pre">onboard</span></code> (<code class="docutils literal notranslate"><span class="pre">mode_asked</span></code> <code class="docutils literal notranslate"><span class="pre">ancillary</span></code>) and
+<code class="docutils literal notranslate"><span class="pre">ancillary.fallback</span></code>. <code class="docutils literal notranslate"><span class="pre">ancillary_fallback=False</span></code> makes it an error instead.
 <code class="docutils literal notranslate"><span class="pre">mode=&quot;onboard&quot;</span></code> uses fixed values and no external data.</p>
 <p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code> is kept where <code class="docutils literal notranslate"><span class="pre">toybox_flags</span></code> is set, but is then less reliable:
 <code class="docutils literal notranslate"><span class="pre">rho_rc_residual</span></code>, <code class="docutils literal notranslate"><span class="pre">mahalanobis</span></code> and <code class="docutils literal notranslate"><span class="pre">geometry</span></code> (unlike the training data),

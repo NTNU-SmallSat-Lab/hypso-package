@@ -53,11 +53,18 @@ Functions
 
 .. autoapisummary::
 
+   hypso.processing.atmospheric.ancillary_label
    hypso.processing.atmospheric.correct_atmosphere
 
 
 Module Contents
 ---------------
+
+.. py:function:: ancillary_label(anc)
+
+   The ``ac_ancillary`` attribute: where the ozone, water vapour, pressure and wind came from, or "none: ..." when
+   the correction used fixed values (mode onboard, asked for or as the fallback).
+
 
 .. py:function:: correct_atmosphere(tree, method = 'machi', masked = False, mask_flags=None, work_dir=None, config=None, **options)
 
