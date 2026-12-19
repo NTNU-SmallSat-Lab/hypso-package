@@ -34,7 +34,7 @@ File (calibration_data/hypso1/)                                       sha256 (st
 Origin
 ------
 
-Calibration team's version log (verbatim in :doc:`../coefficient_history`): radiometric from 10 averaged nominal frames or a single full frame, background 8 counts, 7-pixel shift; smile from the full-frame spectral calibration; destriping from in-orbit scenes (lacrau 2023-09-09, finnmark 2022-08-06).
+Calibration team's version log (verbatim in :doc:`../../coefficient_history`): radiometric from 10 averaged nominal frames or a single full frame, background 8 counts, 7-pixel shift; smile from the full-frame spectral calibration; destriping from in-orbit scenes (lacrau 2023-09-09, finnmark 2022-08-06).
 
 Changes from the previous release
 ---------------------------------
