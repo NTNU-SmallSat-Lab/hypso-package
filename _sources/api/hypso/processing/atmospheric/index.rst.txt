@@ -53,12 +53,22 @@ Functions
 
 .. autoapisummary::
 
+   hypso.processing.atmospheric.acolite_ancillary_label
    hypso.processing.atmospheric.ancillary_label
    hypso.processing.atmospheric.correct_atmosphere
+   hypso.processing.atmospheric.ocsmart_ancillary_label
 
 
 Module Contents
 ---------------
+
+.. py:function:: acolite_ancillary_label(l2r)
+
+   ``ac_ancillary`` of an ACOLITE run, from its L2R's global attributes (the values ACOLITE used: uoz, uwv,
+   pressure, wind). ACOLITE does not fail without ancillary data: it uses its defaults (uoz_default 0.3 cm-atm,
+   uwv_default 1.5 g cm-2) and keeps ``ancillary_type`` as asked, so equal values are the sign (2026-12-15: 269 of 355
+   library L2Rs, Earthdata login not found).
+
 
 .. py:function:: ancillary_label(anc)
 
@@ -99,5 +109,12 @@ Module Contents
 
    :returns: L2A tree.
    :rtype: xarray.DataTree
+
+
+.. py:function:: ocsmart_ancillary_label(lines, anc_dir)
+
+   ``ac_ancillary`` of an OC-SMART run: the GMAO files its output names that are in its ``anc`` folder (with
+   metsource MERRA2, OC-SMART reads MERRA-2, else GEOS-IT NRT, and stops when neither is there; ozone climatology only
+   in its older NCEP branch, said in its output).
 
 

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.6-4-g48717095</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.6-6-g728e46ee</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=a3aa95c4"></script>
+    <script src="_static/documentation_options.js?v=df650bb2"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-4-g48717095</p>
+    <p class="title logo__title">hypso 26.12.6-6-g728e46ee</p>
   
 </a></div>
     
@@ -641,9 +641,13 @@ tracked files, <code class="docutils literal notranslate"><span class="pre">fals
 <td><p>POLYMER only: the eoread checkout, which holds the HYPSO reader</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ac_ancillary</span></code></p></td>
-<td><p>toybox only: where its ozone, water vapour, pressure and
-wind came from (e.g. <code class="docutils literal notranslate"><span class="pre">GMAO</span> <span class="pre">MERRA-2</span> <span class="pre">+</span> <span class="pre">OMI</span> <span class="pre">NO2</span>
-<span class="pre">climatology</span></code>), or <code class="docutils literal notranslate"><span class="pre">none:</span> <span class="pre">...</span></code> when it used fixed values</p></td>
+<td><p>where the method’s ozone, water vapour, pressure and wind
+came from, <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;;</span> <span class="pre">&lt;details&gt;</span></code>; <code class="docutils literal notranslate"><span class="pre">none:</span> <span class="pre">...</span></code> when it
+used fixed values (toybox’s onboard fallback, ACOLITE’s
+defaults uoz 0.3 / uwv 1.5, read from its L2R);
+<code class="docutils literal notranslate"><span class="pre">unknown:</span> <span class="pre">...</span></code> when it cannot be told. POLYMER and
+OC-SMART stop without ancillary data, so never <code class="docutils literal notranslate"><span class="pre">none</span></code>.
+Not written by MACHI and DPS</p></td>
 </tr>
 </tbody>
 </table>
