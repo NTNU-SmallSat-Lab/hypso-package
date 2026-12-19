@@ -931,7 +931,8 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     used = result.get("mode", mode)                    # "onboard" when ancillary mode found no ancillary values
     anc = result.get("ancillary") or {}
     if anc.get("fallback"):
-        logger.warning("toybox: no ancillary values (%s); corrected with the bundle's defaults (onboard)", anc["fallback"])
+        logger.warning("toybox: no ancillary values (%s); corrected with %s", anc["fallback"],
+                       "the bundle's defaults (onboard)" if anc.get("mode") == "onboard" else anc.get("source") or "a fallback")
     ac = ac_attrs("toybox", version=result["bundle_id"], git_commit=commit, git_dirty=dirty,
                   install_path=cfg.get("path"),
                   settings_effective={"mode": used, "mode_asked": mode, "bundle": result["bundle_id"], "model_sha256": result["model_sha256"],
@@ -947,11 +948,13 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
 
 def ancillary_label(anc: dict) -> str:
     """The ``ac_ancillary`` attribute: where the ozone, water vapour, pressure and wind came from, or "none: ..." when
-    the correction used fixed values (mode onboard, asked for or as the fallback)."""
+    the correction used fixed values (mode onboard, asked for or as the fallback). Toybox from 2026.12d falls back to
+    its MERRA-2 monthly climatology first: then the source starts with "climatology" and the reason follows."""
     if anc.get("mode") == "onboard":
         return "none: fixed values (onboard)" + (f"; {anc['fallback']}" if anc.get("fallback") else "")
     defaulted = anc.get("defaulted") or []
-    return str(anc.get("source") or "unknown") + (f"; defaults for {', '.join(defaulted)}" if defaulted else "")
+    return (str(anc.get("source") or "unknown") + (f"; defaults for {', '.join(defaulted)}" if defaulted else "")
+            + (f"; {anc['fallback']}" if anc.get("fallback") else ""))
 
 
 _METHODS = {"machi": _machi, "dps": _dps, "polymer": _polymer, "acolite": _acolite, "ocsmart": _ocsmart,
