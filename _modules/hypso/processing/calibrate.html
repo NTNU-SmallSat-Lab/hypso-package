@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.calibrate &#8212; hypso 26.12.5-13-gf4a34df1</title>
+    <title>hypso.processing.calibrate &#8212; hypso 26.12.6-2-gee1706c7</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=68b36dca"></script>
+    <script src="../../../_static/documentation_options.js?v=c3114c89"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/calibrate';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.5" />
+  <meta name="docsearch:version" content="26.12.6" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.5-13-gf4a34df1</p>
+    <p class="title logo__title">hypso 26.12.6-2-gee1706c7</p>
   
 </a></div>
     
@@ -164,6 +164,13 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../calibration_releases/index.html">
+    Calibration releases
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="../../../atmospheric_correction.html">
     Atmospheric correction
@@ -359,6 +366,13 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../calibration_releases/index.html">
+    Calibration releases
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../atmospheric_correction.html">
     Atmospheric correction
   </a>
@@ -541,6 +555,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.calibration.destriping</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_destriping_correction</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.calibration.keystone</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct_keystone</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.calibration.radiometric</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_radiometric_calibration</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hypso.calibration</span><span class="w"> </span><span class="kn">import</span> <span class="n">experimental</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.calibration.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_custom_calibration_coeffs</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.calibration.smile</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_smile_correction</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.calibration.summary</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_calibration_summary</span>
@@ -563,12 +578,17 @@
     <span class="n">custom</span> <span class="o">=</span> <span class="n">get_custom_calibration_coeffs</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">sat_id</span><span class="p">,</span> <span class="n">coeff_type</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">custom</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">custom</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_FILE_KINDS</span><span class="p">},</span> <span class="kc">None</span>
+    <span class="n">spec</span> <span class="o">=</span> <span class="n">experimental</span><span class="o">.</span><span class="n">load_spec</span><span class="p">(</span><span class="n">version</span><span class="p">)</span>       <span class="c1"># an experimental calibration: its base release, then its own files</span>
+    <span class="k">if</span> <span class="n">spec</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">version</span> <span class="o">=</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"base"</span><span class="p">]</span>
     <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"coeff_type"</span><span class="p">,</span> <span class="n">coeff_type</span><span class="p">),</span> <span class="p">(</span><span class="s2">"version"</span><span class="p">,</span> <span class="n">version</span><span class="p">))</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
     <span class="n">files</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">sensor_profile</span><span class="o">.</span><span class="n">calibration_files</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">capture_type</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="n">selected</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_FILE_KINDS</span><span class="p">}</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"fwhm"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fwhm"</span><span class="p">)</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"crop_modes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"crop_modes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"calibrated_from_column"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"calibrated_from_column"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">spec</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">experimental</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">selected</span><span class="p">,</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"selection"</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">selected</span><span class="p">,</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"selection"</span><span class="p">)</span>
 
 
@@ -629,10 +649,14 @@
 <span class="sd">        else the default. Without ``version``, a variant the default release</span>
 <span class="sd">        lacks takes the newest release that has it (HYPSO-1 ``"moved"``: V2).</span>
 <span class="sd">    version : str or dict, optional</span>
-<span class="sd">        Coefficient release - ``"V3.1"`` (default), ``"V3.1v2spec"`` (V2 band</span>
-<span class="sd">        names, for OC-SMART), ``"V2"``, ``"V1"``; ``"V3"`` means V3.1 - or</span>
-<span class="sd">        ``{correction: release}`` to mix them, e.g. ``{"smile": "V2"}`` (the</span>
-<span class="sd">        calibration package's ``data/coefficients.yaml``).</span>
+<span class="sd">        Coefficient release - an ID (``"cal202610"``) or name: ``"V3.1"``</span>
+<span class="sd">        (default), ``"V3.1v2spec"`` (V2 band names, for OC-SMART), ``"V2"``,</span>
+<span class="sd">        ``"V1"``; ``"V3"`` means V3.1 - or ``{correction: release}`` to mix</span>
+<span class="sd">        them, e.g. ``{"smile": "V2"}`` (the catalog</span>
+<span class="sd">        ``hypso/calibration/catalogs/&lt;sensor&gt;/coefficients.yaml``) - or an</span>
+<span class="sd">        experimental calibration: a .yaml path or a dict with an ``id``</span>
+<span class="sd">        (``exp`` or ``exp-&lt;name&gt;``), a ``base`` release and the files it</span>
+<span class="sd">        replaces (:mod:`hypso.calibration.experimental`).</span>
 <span class="sd">    coeff_files : dict, optional</span>
 <span class="sd">        Explicit ``{kind: path}`` instead of ``coeff_type`` and ``version``.</span>
 <span class="sd">    radiometric, smile, destripe, spectral : bool, default True</span>
@@ -761,6 +785,17 @@
                   <span class="s2">"corrections_applied"</span><span class="p">:</span> <span class="n">applied</span><span class="p">}</span>
     <span class="k">if</span> <span class="n">selection</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">parameters</span><span class="p">[</span><span class="s2">"coefficient_release"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"release"</span><span class="p">]</span>
+        <span class="n">parameters</span><span class="p">[</span><span class="s2">"calibration_release"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"release_id"</span><span class="p">,</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"release"</span><span class="p">])</span>   <span class="c1"># calYYYYMM</span>
+        <span class="k">if</span> <span class="n">selection</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"release_date"</span><span class="p">):</span>
+            <span class="n">parameters</span><span class="p">[</span><span class="s2">"calibration_release_date"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"release_date"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">selection</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"release"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"experimental"</span><span class="p">:</span>      <span class="c1"># an experimental calibration (hypso.calibration.experimental)</span>
+            <span class="n">parameters</span><span class="p">[</span><span class="s2">"calibration_experimental"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"yes"</span>
+            <span class="n">parameters</span><span class="p">[</span><span class="s2">"calibration_base_release"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"base_release"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">selection</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"note"</span><span class="p">):</span>
+                <span class="n">parameters</span><span class="p">[</span><span class="s2">"calibration_note"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"note"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">selection</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"doc"</span><span class="p">):</span>
+                <span class="n">parameters</span><span class="p">[</span><span class="s2">"calibration_doc"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"doc"</span><span class="p">]</span>
+                <span class="n">parameters</span><span class="p">[</span><span class="s2">"calibration_doc_sha256"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"doc_sha256"</span><span class="p">]</span>
         <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"radiometric"</span><span class="p">,</span> <span class="s2">"smile"</span><span class="p">,</span> <span class="s2">"spectral"</span><span class="p">):</span>
             <span class="n">parameters</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">_version"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span>
         <span class="n">parameters</span><span class="p">[</span><span class="s2">"fwhm_version"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fwhm"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"sensor profile"</span>

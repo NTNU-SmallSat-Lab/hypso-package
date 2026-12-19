@@ -1,0 +1,52 @@
+cal202610 (HYPSO-1 V3.1)
+========================
+
+:Release ID: ``cal202610``
+:Catalog name: ``V3.1`` (``version="cal202610"`` and ``version="V3.1"`` select the same files)
+:Date: 2026-10-29
+:Selects: radiometric V3.1, smile V3, destriping V1, spectral V3, spectral_full_frame V2, fwhm V3.1
+
+Summary
+-------
+
+**The HYPSO-1 default.** aria's HYPSO-1 V3 gains x 0.972, V3 (Sobel) smile, V1 destriping, V3 band wavelengths, in-orbit FWHM table.
+
+Files
+-----
+
+Every file this release can read (all radiometric variants and capture-type files). Full checksums:
+``hypso/calibration/catalogs/hypso1/coefficients_manifest.yaml``.
+
+===================================================================  ==============  ==============
+File (calibration_data/hypso1/)                                      sha256 (start)  git blob      
+===================================================================  ==============  ==============
+``destriping/destriping_matrix_HYPSO-1_nominal_v1.npz``              aed4c507788a    b83e1b223fb8  
+``destriping/destriping_matrix_HYPSO-1_wide_v1.npz``                 81e7ca53aca4    5f7f40c34478  
+``fwhm/h1_srf_fwhm_v31.npz``                                         a6f52a2c108a    a46155e32718  
+``radiometric/radiometric_calibration_matrix_HYPSO-1_full_v31.npz``  f2c352fe2210    230fc8cd1d28  
+``radiometric/radiometric_calibration_matrix_HYPSO-1_moon.npz``      f70463088488    08dc03aed63f  
+``radiometric/radiometric_calibration_matrix_HYPSO-1_wide_v31.npz``  515de8ec72ba    95e2e74f899d  
+``smile/smile_correction_matrix_HYPSO-1_full_sobel_v3.npz``          eb477c73284a    c080676f7c26  
+``spectral/spectral_array_calibrated_poly_full.npz``                 2882cf7ab7eb    0042bf808ec2  
+``spectral/spectral_array_calibrated_poly_full_v3.npz``              d336e50caaa9    ab4256582f18  
+===================================================================  ==============  ==============
+
+Origin
+------
+
+Calibration team (aria branch of hypso-package, Aria Alinejad, 2026-10) and production ``polymer_v3`` c390ca27. FWHM: 430.0: 4.20, 478.2: 4.07, 526.2: 4.11, 574.1: 4.54, 621.8: 3.48, 669.4: 3.59, 716.8: 3.53, 764.0: 3.58 nm.
+
+Changes from the previous release
+---------------------------------
+
+From :doc:`cal202502`: V3 x 0.972 gains, the V3 Sobel smile, V3 band wavelengths (renames bands), the in-orbit FWHM table. Destriping stays V1; there is no V3 destriping.
+
+Known issues
+------------
+
+HYPSO-1 does not show the HYPSO-2 cross-track error (checked in 117 water and 53 land scenes). HYPSO-1 re-entered on 2026-11-02, so no new captures will test this release.
+
+Used by
+-------
+
+Default for HYPSO-1 products since 2026-10-29.

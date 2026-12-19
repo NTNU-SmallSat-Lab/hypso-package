@@ -9,9 +9,10 @@ package. The files are versioned, and you choose them with two arguments:
     The radiometric variant: ``abs``, ``moved`` or ``lab``. Default ``abs``.
 
 ``version``
-    The coefficient release - ``V3.1`` (default), ``V3.1v2spec`` (for
-    OC-SMART), ``V2``, ``V1`` (and, for HYPSO-2, ``V1v2spec``) - or a dictionary that sets
-    the version of individual corrections. Production's names ``v31`` and
+    The coefficient release, by ID (``cal202610``) or name - ``V3.1`` (default),
+    ``V3.1v2spec`` (for OC-SMART), ``V2``, ``V1`` (and, for HYPSO-2,
+    ``V1v2spec``) - or a dictionary that sets the version of individual
+    corrections, or an experimental calibration (below). Production's names ``v31`` and
     ``v31v2spec`` work too; ``V3`` maps to ``V3.1`` with a deprecation warning.
 
 .. code-block:: python
@@ -65,6 +66,60 @@ V1v2spec        ``lab``                     V1 (lab)     **V2**    sensor profil
 
 The old names ``adjusted`` and ``original`` still work and mean ``abs``/V2 and
 ``lab``/V1, with a deprecation warning.
+
+Release IDs
+-----------
+
+Each release also has an ID, ``cal`` + the year and month it was made, with a
+letter for a second release in the same month (``release_ids`` in each
+catalog). The names above stay valid; ``version="cal202610"`` and
+``version="V3.1"`` select the same files. A product records the ID
+(``calibration_release``, ``calibration_release_date``) next to the name
+(``coefficient_release``), and each coefficient file's sha256 and git blob ID
+(``git log --find-object=<blob>`` in hypso-package gives the commits that added
+the file).
+
+==========  ===============  ===============  =================================
+ID          HYPSO-2          HYPSO-1          Date
+==========  ===============  ===============  =================================
+cal202610   V3.1 (default)   V3.1 (default)   2026-10-29
+cal202610b  V3.1v2spec       V3.1v2spec       2026-10-29
+cal202611   V1v2spec                          2026-11-04
+cal202502   V2               V2               2025-02 (approximate / assumed)
+cal202408   V1                                2024-08
+cal202309                    V1               2023-09
+==========  ===============  ===============  =================================
+
+**Every release is documented**: its page in :doc:`calibration_releases/index`
+says what it contains, where it came from, what changed from the previous
+release, and its known issues. The catalog entry names the page (``doc``), and
+the tests fail without it. A release is never changed after it is made: a new
+calibration is a new ID.
+
+Experimental calibrations
+-------------------------
+
+To test a calibration before it becomes a release, describe it in a small YAML
+file and pass the path as ``version``:
+
+.. code-block:: yaml
+
+   id: exp-moonfree                  # "exp" or "exp-<name>"
+   base: cal202610                   # what is not listed comes from this release
+   radiometric: h2_v31_without_moon_gain.npz   # relative to this file, or absolute
+   note: V3.1 with the V3 Moon gain divided out, to test the blue deficit
+   doc: exp-moonfree.md              # optional: method, data, checks
+
+.. code-block:: python
+
+   l1b = l1a.calibrate(version="~/cal/exp-moonfree.yaml")
+
+``note`` is required (at least a sentence saying what it is and what it
+changes). The product records ``calibration_release`` = the experimental ID,
+``calibration_experimental`` = yes, the base release, the note, the doc's name
+and sha256, and every file's sha256 and git blob ID. It becomes a release by
+moving its files into ``calibration_data/<sensor>``, adding a release with a
+new ID and its page, and tagging a version (:doc:`versioning`).
 
 FWHM and SRFs
 -------------

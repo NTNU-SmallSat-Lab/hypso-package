@@ -153,10 +153,14 @@ Package Contents
                       else the default. Without ``version``, a variant the default release
                       lacks takes the newest release that has it (HYPSO-1 ``"moved"``: V2).
    :type coeff_type: str, optional
-   :param version: Coefficient release - ``"V3.1"`` (default), ``"V3.1v2spec"`` (V2 band
-                   names, for OC-SMART), ``"V2"``, ``"V1"``; ``"V3"`` means V3.1 - or
-                   ``{correction: release}`` to mix them, e.g. ``{"smile": "V2"}`` (the
-                   calibration package's ``data/coefficients.yaml``).
+   :param version: Coefficient release - an ID (``"cal202610"``) or name: ``"V3.1"``
+                   (default), ``"V3.1v2spec"`` (V2 band names, for OC-SMART), ``"V2"``,
+                   ``"V1"``; ``"V3"`` means V3.1 - or ``{correction: release}`` to mix
+                   them, e.g. ``{"smile": "V2"}`` (the catalog
+                   ``hypso/calibration/catalogs/<sensor>/coefficients.yaml``) - or an
+                   experimental calibration: a .yaml path or a dict with an ``id``
+                   (``exp`` or ``exp-<name>``), a ``base`` release and the files it
+                   replaces (:mod:`hypso.calibration.experimental`).
    :type version: str or dict, optional
    :param coeff_files: Explicit ``{kind: path}`` instead of ``coeff_type`` and ``version``.
    :type coeff_files: dict, optional

@@ -34,7 +34,10 @@ Making a release
 ----------------
 
 1. If calibration coefficients changed, update the manifests (below) and
-   commit them with the coefficient files.
+   commit them with the coefficient files. A new calibration release also
+   needs its ID in the catalog's ``release_ids`` and its page in
+   ``docs/calibration_releases/`` (start from the template there); the tests
+   check both.
 2. Tag the release commit: ``git tag v26.10.0``. One tag versions all three
    packages.
 3. Build or reinstall the packages. ``setuptools_scm`` writes each package's

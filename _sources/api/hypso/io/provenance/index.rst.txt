@@ -109,8 +109,8 @@ Module Contents
                  entries (a correction not applied) are skipped.
    :type files: dict
 
-   :returns: The catalog, the version and commit of the package it ships with (hypso), and each file's name
-             and sha256.
+   :returns: The catalog, the version and commit of the package it ships with (hypso), and each file's name,
+             sha256 and git blob ID (``git log --find-object=<id>`` in hypso-package gives its commits).
    :rtype: dict
 
 

@@ -1,0 +1,52 @@
+cal202502 (HYPSO-1 V2)
+======================
+
+:Release ID: ``cal202502``
+:Catalog name: ``V2`` (``version="cal202502"`` and ``version="V2"`` select the same files)
+:Date: 2025-02
+:Selects: radiometric V2, smile V1, destriping V1, spectral V2, spectral_full_frame V2
+
+Summary
+-------
+
+The pre-V3 set: ``moved`` (the default until V3.1) and ``abs`` (formerly ``adjusted``), v1 smile and destriping, the V2 polynomial wavelengths. Date assumed (as HYPSO-2 V2).
+
+Files
+-----
+
+Every file this release can read (all radiometric variants and capture-type files). Full checksums:
+``hypso/calibration/catalogs/hypso1/coefficients_manifest.yaml``.
+
+===============================================================================  ==============  ==============
+File (calibration_data/hypso1/)                                                  sha256 (start)  git blob      
+===============================================================================  ==============  ==============
+``destriping/destriping_matrix_HYPSO-1_nominal_v1.npz``                          aed4c507788a    b83e1b223fb8  
+``destriping/destriping_matrix_HYPSO-1_wide_v1.npz``                             81e7ca53aca4    5f7f40c34478  
+``radiometric/h1_radiometric_calibration_matrix_full_moved.npz``                 d13b0efe006b    1f997c2521c9  
+``radiometric/radiometric_calibration_matrix_HYPSO-1_full_v1_adjusted_v11.npz``  6e4cddd8a02c    7b9c1533d0f9  
+``radiometric/radiometric_calibration_matrix_HYPSO-1_moon.npz``                  f70463088488    08dc03aed63f  
+``smile/smile_correction_matrix_HYPSO-1_nominal_v1.npz``                         521ae30d382f    ff350da19a44  
+``smile/smile_correction_matrix_HYPSO-1_wide_v1.npz``                            efc33a088923    fe896f2159c6  
+``smile/spectral_calibration_matrix_HYPSO-1_full_v1.npz``                        169325f15354    89000cbb909e  
+``spectral/spectral_array_calibrated_poly_full.npz``                             2882cf7ab7eb    0042bf808ec2  
+===============================================================================  ==============  ==============
+
+Origin
+------
+
+Calibration team's in-orbit adjustment of v1 (files of the old hypso1_calibration package).
+
+Changes from the previous release
+---------------------------------
+
+From :doc:`cal202309`: ``moved`` gains (shifted coefficients that fixed the stripes, not the gradient) and the V2 polynomial band wavelengths.
+
+Known issues
+------------
+
+Release date not known exactly.
+
+Used by
+-------
+
+HYPSO-1 products made before 2026-10-29.
