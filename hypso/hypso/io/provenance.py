@@ -117,8 +117,9 @@ def calibration_attrs(sensor: str, files: dict) -> dict:
 
 #: AC provenance attributes copied to the L2A file's (and its L2B/AUX files') global attributes, besides
 #: metadata/processing: ac_tool, ac_version, ac_git_commit, ac_git_dirty and any other ac_*_git_commit /
-#: ac_*_git_dirty / ac_*_version component (e.g. POLYMER's eoread reader).
-AC_GLOBAL_ATTRS = ("ac_tool", "ac_version", "ac_git_commit", "ac_git_dirty")
+#: ac_*_git_dirty / ac_*_version component (e.g. POLYMER's eoread reader). ac_ancillary: where the ancillary values
+#: came from, "none: ..." without (toybox only for now).
+AC_GLOBAL_ATTRS = ("ac_tool", "ac_version", "ac_git_commit", "ac_git_dirty", "ac_ancillary")
 
 
 def ac_global_attrs(ac: dict) -> dict:

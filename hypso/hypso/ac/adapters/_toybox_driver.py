@@ -18,6 +18,8 @@ config.json keys:
     masks: mask network bundles (toybox.masks), ids or paths; their flags go into the output file. Empty: none.
     nadir: true adds Rrs for a view from above with the sun overhead (toybox.nadir).
     mode: "ancillary" or "onboard". offline: use only ancillary files already downloaded.
+    ancillary_fallback: in mode "ancillary", when toybox finds no ancillary values, correct in mode "onboard" instead
+        of failing; the result's "ancillary" then has mode "onboard" and "fallback" (why).
 
 result.json: {"status": "ok", "output_file": ..., "bundle_id": ..., "model_sha256": ..., "ancillary": {...}} or
 {"status": "error", "error_type": ..., "message": ..., "traceback": ...}.
@@ -68,9 +70,17 @@ def main(config_path: str, result_path: str) -> int:
         if config.get("adjust"):
             from toybox.adjust import adjust_scene
             scene = adjust_scene(scene, bundle.band_centers, str(Path(config["adjust"]).expanduser()))
-        mode = config["mode"]
-        ancillary = ancillary_for(scene, offline=bool(config.get("offline"))) if mode == "ancillary" else None
+        mode, ancillary, fallback = config["mode"], None, None
+        if mode == "ancillary":
+            try:
+                ancillary = ancillary_for(scene, offline=bool(config.get("offline")))
+            except Exception as error:            # noqa: BLE001: no ancillary values (toybox's AncillaryError)
+                if not config.get("ancillary_fallback"):
+                    raise
+                mode, fallback = "onboard", f"{type(error).__name__}: {error}"
         out = correct_scene(scene, bundle, mode=mode, ancillary=ancillary)
+        if fallback:
+            out["ancillary"] = {**out["ancillary"], "fallback": fallback}
         if "Rrs" not in out:
             raise ValueError("no pixel to correct: every pixel is masked, flagged invalid or lacks a band")
         if config.get("nadir"):
@@ -84,7 +94,7 @@ def main(config_path: str, result_path: str) -> int:
                 f.createDimension("input_band", int(used.sum()))
                 f.createVariable("rho_rc_wavelength", "f8", ("input_band",))[:] = bundle.band_centers[used]
                 f.createVariable("rho_rc", "f4", ("y", "x", "input_band"), fill_value=float("nan"))[:] = out["rho_rc"][..., used]
-        result = {"status": "ok", "output_file": config["output_file"], "bundle_id": bundle.id,
+        result = {"status": "ok", "output_file": config["output_file"], "bundle_id": bundle.id, "mode": mode,
                   "model_sha256": bundle.manifest["files"]["model.npz"], "ancillary": out["ancillary"],
                   "masks": {"networks": masks["networks"], "limits": masks["limits"]} if masks else {}}
         Path(result_path).write_text(json.dumps(result, default=str))

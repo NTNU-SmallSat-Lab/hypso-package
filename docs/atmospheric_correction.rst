@@ -50,6 +50,9 @@ from it, so ``ncdump -h``, Panoply or SNAP show them:
 ``ac_git_dirty``       ``true`` when the checkout had uncommitted changes to
                        tracked files, ``false``, ``unknown``, or empty without a commit
 ``ac_eoread_git_*``    POLYMER only: the eoread checkout, which holds the HYPSO reader
+``ac_ancillary``       toybox only: where its ozone, water vapour, pressure and
+                       wind came from (e.g. ``GMAO MERRA-2 + OMI NO2
+                       climatology``), or ``none: ...`` when it used fixed values
 =====================  ==========================================================
 
 Every method produces one of two quantities, named in the file name
@@ -173,7 +176,12 @@ default bundle is for HYPSO-2 with release ``V3.1``. Anything else is an error.
 
 ``mode="ancillary"`` (default) uses ozone, water vapour, pressure and wind from
 NASA's GMAO files, which toybox downloads itself (machine
-``urs.earthdata.nasa.gov`` in ``~/.netrc``); without them the correction fails.
+``urs.earthdata.nasa.gov`` in ``~/.netrc``): MERRA-2, else the near-real-time
+GEOS-IT files (toybox-ac PR #37). Without them it corrects with fixed values as
+``mode="onboard"`` does, logs a warning and records it: the global attribute
+``ac_ancillary`` starts with ``none:`` and says why, and ``settings_effective``
+has ``mode`` ``onboard`` (``mode_asked`` ``ancillary``) and
+``ancillary.fallback``. ``ancillary_fallback=False`` makes it an error instead.
 ``mode="onboard"`` uses fixed values and no external data.
 
 ``Rrs`` is kept where ``toybox_flags`` is set, but is then less reliable:

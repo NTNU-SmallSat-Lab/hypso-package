@@ -850,7 +850,7 @@ def _toybox_products(rrs, wavelengths) -> tuple:
 def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     cfg = tool_config("toybox", config, options)
     unknown = sorted(set(cfg) - {"path", "python", "data_path", "bundle", "mode", "offline", "input_correction", "adjust",
-                                 "masks", "nadir"})
+                                 "masks", "nadir", "ancillary_fallback"})
     if unknown:
         raise ValueError(f"unknown toybox options {unknown}")
     mode = cfg.get("mode", "ancillary")
@@ -865,6 +865,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
         config={"toybox_path": cfg.get("path"), "data_path": cfg.get("data_path"),
                 "bundle": cfg.get("bundle", TOYBOX_BUNDLE), "input_file": str(input_file.absolute()),
                 "output_file": str(output_file), "mode": mode, "offline": bool(cfg.get("offline", False)),
+                "ancillary_fallback": bool(cfg.get("ancillary_fallback", True)),
                 "input_correction": bool(cfg.get("input_correction", False)), "adjust": cfg.get("adjust"),
                 "masks": masks, "nadir": bool(cfg.get("nadir", True))},
         tool_name="toybox")
@@ -879,16 +880,30 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
                   "input_level": "L1C", "bands_returned": n_bands, "output_file": output_file.name,
                   "l2b_algorithms": " ".join(name for _, name in TOYBOX_PRODUCTS)}
     commit, dirty = _git_identity(cfg.get("path"))
+    used = result.get("mode", mode)                    # "onboard" when ancillary mode found no ancillary values
+    anc = result.get("ancillary") or {}
+    if anc.get("fallback"):
+        logger.warning("toybox: no ancillary values (%s); corrected with the bundle's defaults (onboard)", anc["fallback"])
     ac = ac_attrs("toybox", version=result["bundle_id"], git_commit=commit, git_dirty=dirty,
                   install_path=cfg.get("path"),
-                  settings_effective={"mode": mode, "bundle": result["bundle_id"], "model_sha256": result["model_sha256"],
+                  settings_effective={"mode": used, "mode_asked": mode, "bundle": result["bundle_id"], "model_sha256": result["model_sha256"],
                                       "input_correction": bool(cfg.get("input_correction", False)),
                                       "adjust": str(cfg.get("adjust") or ""),
                                       "masks": result.get("masks") or {},
                                       "rrs_geometry": "observed", "nadir": bool(cfg.get("nadir", True)),
                                       "ancillary": result["ancillary"]},
                   settings_user=options)
+    ac["ac_ancillary"] = ancillary_label(anc)
     return _l2a_tree(tree, "toybox", "Rrs", cube, parameters, ac, variables, intermediates=aux)
+
+
+def ancillary_label(anc: dict) -> str:
+    """The ``ac_ancillary`` attribute: where the ozone, water vapour, pressure and wind came from, or "none: ..." when
+    the correction used fixed values (mode onboard, asked for or as the fallback)."""
+    if anc.get("mode") == "onboard":
+        return "none: fixed values (onboard)" + (f"; {anc['fallback']}" if anc.get("fallback") else "")
+    defaulted = anc.get("defaulted") or []
+    return str(anc.get("source") or "unknown") + (f"; defaults for {', '.join(defaulted)}" if defaulted else "")
 
 
 _METHODS = {"machi": _machi, "dps": _dps, "polymer": _polymer, "acolite": _acolite, "ocsmart": _ocsmart,
