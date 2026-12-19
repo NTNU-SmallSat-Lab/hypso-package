@@ -50,9 +50,13 @@ from it, so ``ncdump -h``, Panoply or SNAP show them:
 ``ac_git_dirty``       ``true`` when the checkout had uncommitted changes to
                        tracked files, ``false``, ``unknown``, or empty without a commit
 ``ac_eoread_git_*``    POLYMER only: the eoread checkout, which holds the HYPSO reader
-``ac_ancillary``       toybox only: where its ozone, water vapour, pressure and
-                       wind came from (e.g. ``GMAO MERRA-2 + OMI NO2
-                       climatology``), or ``none: ...`` when it used fixed values
+``ac_ancillary``       where the method's ozone, water vapour, pressure and wind
+                       came from, ``<source>; <details>``; ``none: ...`` when it
+                       used fixed values (toybox's onboard fallback, ACOLITE's
+                       defaults uoz 0.3 / uwv 1.5, read from its L2R);
+                       ``unknown: ...`` when it cannot be told. POLYMER and
+                       OC-SMART stop without ancillary data, so never ``none``.
+                       Not written by MACHI and DPS
 =====================  ==========================================================
 
 Every method produces one of two quantities, named in the file name

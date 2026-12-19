@@ -424,6 +424,9 @@ def _polymer(tree, masked, mask_flags, work_dir, config=None, **options):
     ac = ac_attrs("polymer", version=version, git_commit=commit, git_dirty=dirty, components=components,
                   install_path=cfg.get("base_path"), settings_effective=settings,
                   settings_user={**(options.get("settings") or {}), **{k: v for k, v in options.items() if k != "settings"}})
+    # POLYMER stops without ancillary data (eoread's Ancillary_NASA asserts a product was found): no defaults to flag
+    ac["ac_ancillary"] = ("ERA5 (POLYMER)" if driver_config["ancillary_source"] == "era5" else "NASA GMAO (POLYMER)") \
+        + "; POLYMER stops without ancillary data"
     return _l2a_tree(tree, "polymer", "Rrs", cube, parameters, ac, variables)
 
 
@@ -480,6 +483,10 @@ def _acolite(tree, masked, mask_flags, work_dir, config=None, output="l2w", reus
         effective = result.get("settings")
     if len(existing) != 1:
         raise RuntimeError(f"expected one ACOLITE *_{suffix}.nc in {output_dir}, found {len(existing)}")
+    l2r = existing if suffix == "L2R" else sorted(output_dir.glob("*_L2R.nc"))
+    ancillary = acolite_ancillary_label(l2r[0]) if l2r else "unknown: no ACOLITE L2R to read it from"
+    if ancillary.startswith("none"):
+        logger.warning("ACOLITE used its default ozone and water vapour: %s", ancillary)
 
     data = (load_acolite_l2w_nc if output == "l2w" else load_acolite_l2r_nc)(existing[0])[variable]
     cube, n_bands = _onto_bands(tree, data.values, data["band"].values)
@@ -504,7 +511,29 @@ def _acolite(tree, masked, mask_flags, work_dir, config=None, output="l2w", reus
                    "note": "reused an earlier run's output; requested settings, not ACOLITE's report"},
                   settings_user={**(options.get("settings") or {}),
                                  **{k: v for k, v in options.items() if k != "settings"}})
+    ac["ac_ancillary"] = ancillary
     return _l2a_tree(tree, f"acolite_{output}", variable, cube, parameters, ac, variables)
+
+
+def acolite_ancillary_label(l2r) -> str:
+    """``ac_ancillary`` of an ACOLITE run, from its L2R's global attributes (the values ACOLITE used: uoz, uwv,
+    pressure, wind). ACOLITE does not fail without ancillary data: it uses its defaults (uoz_default 0.3 cm-atm,
+    uwv_default 1.5 g cm-2) and keeps ``ancillary_type`` as asked, so equal values are the sign (2026-12-15: 269 of 355
+    library L2Rs, Earthdata login not found)."""
+    import netCDF4
+    with netCDF4.Dataset(l2r) as f:
+        a = {k: getattr(f, k, None) for k in ("uoz", "uwv", "pressure", "wind", "uoz_default", "uwv_default")}
+    try:
+        v = {k: float(x) for k, x in a.items() if x is not None}
+    except (TypeError, ValueError):
+        return "unknown: unreadable values in the ACOLITE L2R"
+    if "uoz" not in v or "uwv" not in v:
+        return "unknown: no ozone or water vapour in the ACOLITE L2R"
+    values = (f"ozone {v['uoz']:.3f} cm-atm, water vapour {v['uwv']:.2f} g cm-2"
+              + (f", pressure {v['pressure']:.1f} hPa" if "pressure" in v else "") + (f", wind {v['wind']:.1f} m s-1" if "wind" in v else ""))
+    if v["uoz"] == v.get("uoz_default", 0.3) and v["uwv"] == v.get("uwv_default", 1.5):
+        return f"none: ACOLITE defaults; {values}"
+    return f"GMAO (ACOLITE); {values}"
 
 
 # OC-SMART's sensor autodetection (src/sensorinfo.py) recognises HYPSO input
@@ -658,11 +687,30 @@ def _ocsmart(tree, masked, mask_flags, work_dir, config=None, **options):
     parameters = {"masked": masked, "mask_flags": list(mask_flags) if mask_flags else "all" if masked else "",
                   "input_level": "L1C", "bands_returned": n_bands, "output_file": output_file.name}
     settings = {"l2_prod": l2_prod, "solz_limit": solz_limit, "senz_limit": senz_limit}
+    ancillary = ocsmart_ancillary_label(lines, Path(install_dir) / "anc")
     commit, dirty = _git_identity(install_dir)
     ac = ac_attrs("ocsmart", version=_ocsmart_version(install_dir), git_commit=commit, git_dirty=dirty,
                   install_path=install_dir,
                   settings_effective=settings, settings_user=options)
+    ac["ac_ancillary"] = ancillary
     return _l2a_tree(tree, "ocsmart", "Rrs", cube, parameters, ac, variables, intermediates=intermediates)
+
+
+_GMAO_NAMES = {"MERRA2": "GMAO MERRA-2", "IT": "GMAO GEOS-IT (near real time)", "FP": "GMAO FP (near real time)"}
+
+
+def ocsmart_ancillary_label(lines, anc_dir) -> str:
+    """``ac_ancillary`` of an OC-SMART run: the GMAO files its output names that are in its ``anc`` folder (with
+    metsource MERRA2, OC-SMART reads MERRA-2, else GEOS-IT NRT, and stops when neither is there; ozone climatology only
+    in its older NCEP branch, said in its output)."""
+    import re
+    names = sorted(set(re.findall(r"GMAO_(?:MERRA2|IT|FP)\.\d{8}T\d{6}\.MET(?:\.NRT)?\.nc", "".join(lines))))
+    used = [n for n in names if (Path(anc_dir) / n).is_file()]
+    sources = sorted({_GMAO_NAMES[n.split(".")[0].split("_", 1)[1]] for n in used})
+    climatology = any("using climatology ozone" in line for line in lines)
+    if not sources:
+        return "unknown: no GMAO file named in OC-SMART's output" + ("; ozone climatology" if climatology else "")
+    return " + ".join(sources) + " (OC-SMART)" + ("; ozone climatology" if climatology else "")
 
 
 #: OC-SMART's default l2_prod here: Rrs and AOD (L2A.RRS), its chlorophyll and TSM (L2B.BGC),
