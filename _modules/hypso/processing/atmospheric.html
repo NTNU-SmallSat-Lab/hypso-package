@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.atmospheric &#8212; hypso 26.12.6-6-g728e46ee</title>
+    <title>hypso.processing.atmospheric &#8212; hypso 26.12.6-8-g0fed44be</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=df650bb2"></script>
+    <script src="../../../_static/documentation_options.js?v=b3853b8d"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/atmospheric';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-6-g728e46ee</p>
+    <p class="title logo__title">hypso 26.12.6-8-g0fed44be</p>
   
 </a></div>
     
@@ -1474,7 +1474,8 @@
     <span class="n">used</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mode"</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span>                    <span class="c1"># "onboard" when ancillary mode found no ancillary values</span>
     <span class="n">anc</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ancillary"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
     <span class="k">if</span> <span class="n">anc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fallback"</span><span class="p">):</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"toybox: no ancillary values (</span><span class="si">%s</span><span class="s2">); corrected with the bundle's defaults (onboard)"</span><span class="p">,</span> <span class="n">anc</span><span class="p">[</span><span class="s2">"fallback"</span><span class="p">])</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"toybox: no ancillary values (</span><span class="si">%s</span><span class="s2">); corrected with </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">anc</span><span class="p">[</span><span class="s2">"fallback"</span><span class="p">],</span>
+                       <span class="s2">"the bundle's defaults (onboard)"</span> <span class="k">if</span> <span class="n">anc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mode"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"onboard"</span> <span class="k">else</span> <span class="n">anc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"a fallback"</span><span class="p">)</span>
     <span class="n">ac</span> <span class="o">=</span> <span class="n">ac_attrs</span><span class="p">(</span><span class="s2">"toybox"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">result</span><span class="p">[</span><span class="s2">"bundle_id"</span><span class="p">],</span> <span class="n">git_commit</span><span class="o">=</span><span class="n">commit</span><span class="p">,</span> <span class="n">git_dirty</span><span class="o">=</span><span class="n">dirty</span><span class="p">,</span>
                   <span class="n">install_path</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"path"</span><span class="p">),</span>
                   <span class="n">settings_effective</span><span class="o">=</span><span class="p">{</span><span class="s2">"mode"</span><span class="p">:</span> <span class="n">used</span><span class="p">,</span> <span class="s2">"mode_asked"</span><span class="p">:</span> <span class="n">mode</span><span class="p">,</span> <span class="s2">"bundle"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"bundle_id"</span><span class="p">],</span> <span class="s2">"model_sha256"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"model_sha256"</span><span class="p">],</span>
@@ -1492,11 +1493,13 @@
 <a class="viewcode-back" href="../../../api/hypso/processing/atmospheric/index.html#hypso.processing.atmospheric.ancillary_label">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">ancillary_label</span><span class="p">(</span><span class="n">anc</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The ``ac_ancillary`` attribute: where the ozone, water vapour, pressure and wind came from, or "none: ..." when</span>
-<span class="sd">    the correction used fixed values (mode onboard, asked for or as the fallback)."""</span>
+<span class="sd">    the correction used fixed values (mode onboard, asked for or as the fallback). Toybox from 2026.12d falls back to</span>
+<span class="sd">    its MERRA-2 monthly climatology first: then the source starts with "climatology" and the reason follows."""</span>
     <span class="k">if</span> <span class="n">anc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mode"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"onboard"</span><span class="p">:</span>
         <span class="k">return</span> <span class="s2">"none: fixed values (onboard)"</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"; </span><span class="si">{</span><span class="n">anc</span><span class="p">[</span><span class="s1">'fallback'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">anc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fallback"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
     <span class="n">defaulted</span> <span class="o">=</span> <span class="n">anc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"defaulted"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
-    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">anc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"unknown"</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"; defaults for </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">defaulted</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">defaulted</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">anc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"unknown"</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"; defaults for </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">defaulted</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">defaulted</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
+            <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"; </span><span class="si">{</span><span class="n">anc</span><span class="p">[</span><span class="s1">'fallback'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">anc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fallback"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span><span class="p">))</span></div>
 
 
 
