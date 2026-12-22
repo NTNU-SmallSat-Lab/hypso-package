@@ -26,10 +26,11 @@ FWHM_LOOKUP_WL = np.array([435.84, 546.07, 696.54, 706.72, 738.4, 751.46, 763.51
 FWHM_LOOKUP_FWHM = np.array([5.46, 3.34, 3.29, 3.32, 3.42, 3.54, 3.58, 3.59, 4.16, 4.06, 4.66, 4.47, 5.06])
 
 
-def _calibration_files(capture_type: str, coeff_type: str = None, version=None) -> dict:
+def _calibration_files(capture_type: str, coeff_type: str = None, version=None, aoi: dict = None) -> dict:
     # coeff_type/version defaults (abs / V3) live in
     # hypso/calibration/catalogs/hypso2/coefficients.yaml.
-    return _catalog_files("hypso2", capture_type, coeff_type=coeff_type, version=version)
+    # aoi: the capture's detector area; a pre-made file made for another area is not used.
+    return _catalog_files("hypso2", capture_type, coeff_type=coeff_type, version=version, aoi=aoi)
 
 
 # Classification thresholds and calibration crop strategy per imaging mode -

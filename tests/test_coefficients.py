@@ -17,7 +17,7 @@ CATALOG = catalog.load("hypso2")
 
 def _names(files):
     return {k: (Path(str(v)).name if v is not None else None) for k, v in files.items()
-            if k not in ("selection", "crop_modes", "calibrated_from_column")}
+            if k not in ("selection", "crop_modes", "calibrated_from_column", "capture_type_files_skipped")}
 
 
 def test_default_is_abs_v31():
@@ -170,11 +170,12 @@ def test_hypso1_versions_and_names():
     assert resolve1("moved") == {"coeff_type": "moved", "release": "V2", "release_id": "cal202502", "release_date": "2025-02",
                                  "radiometric": "V2/moved", "smile": "V1",
                                  "destriping": "V1", "spectral": "V2", "spectral_full_frame": "V2", "fwhm": None}
-    names = lambda f: {k: (Path(str(v)).name if v else None) for k, v in f.items() if k not in ("crop_modes", "selection", "calibrated_from_column")}
+    names = lambda f: {k: (Path(str(v)).name if v else None) for k, v in f.items() if k not in ("crop_modes", "selection", "calibrated_from_column", "capture_type_files_skipped")}
     v31 = get_hypso1_calibration_files("wide")
     assert names(v31)["radiometric"] == "radiometric_calibration_matrix_HYPSO-1_wide_v31.npz"
     assert names(v31)["smile"] == "smile_correction_matrix_HYPSO-1_full_sobel_v3.npz"
-    assert v31["crop_modes"] == {"radiometric": "as_is", "smile": "crop_and_bin"}
+    # each pre-made file declares its crop in the catalog (the V1 wide destriping too, since 2026-12-22)
+    assert v31["crop_modes"] == {"radiometric": "as_is", "smile": "crop_and_bin", "destriping": "as_is"}
     assert names(get_hypso1_calibration_files("wide", version="v31v2spec"))["spectral"] == \
         "spectral_array_calibrated_poly_full.npz"
     wide = names(get_hypso1_calibration_files("wide", coeff_type="abs", version="V2"))
@@ -323,3 +324,89 @@ def test_experimental_calibration(tmp_path):
         experimental.load_spec({**good, "smile": str(tmp_path / "none.npz")})
     with pytest.raises(FileNotFoundError):
         experimental.load_spec({**good, "doc": str(tmp_path / "none.md")})
+
+
+# Pre-made capture-type files (crop: as_is) cover one detector area, which the catalog declares (`aoi`);
+# a capture of another area gets the full-frame file, cropped. Until 2026-12-22 four 2023 HYPSO-1 wide
+# captures that start at detector row 0 got the files made for rows 62-1153.
+_WIDE = {"aoi_x": 428, "aoi_y": 62, "column_count": 1080, "row_count": 1092, "bin_factor": 9}
+_ROW0 = dict(_WIDE, aoi_y=0)
+
+
+def _capture_type_entries(sensor):
+    cat = catalog.load(sensor)
+    for kind in ("radiometric", "smile", "destriping"):
+        for version, item in (cat.get(kind) or {}).items():
+            for entry in (item.values() if kind == "radiometric" else [item]):
+                for capture_type, override in (entry.get("capture_types") or {}).items():
+                    yield kind, version, capture_type, entry, override
+
+
+def _matrix(sensor, name):
+    m = np.load(checkout_dir(sensor) / name)
+    return np.asarray(m[m.files[0]], dtype=float)
+
+
+@pytest.mark.parametrize("sensor", ["hypso1", "hypso2"])
+def test_premade_files_declare_their_area(sensor):
+    # every file used as is says which detector area it covers, and has that area's shape
+    premade = [e for e in _capture_type_entries(sensor) if e[4].get("crop") == "as_is"]
+    assert premade
+    for kind, version, capture_type, _, override in premade:
+        aoi = override.get("aoi")
+        assert aoi is not None and set(aoi) == set(catalog.AOI_KEYS), (kind, version, capture_type)
+        assert _matrix(sensor, override["file"]).shape == (aoi["row_count"], aoi["column_count"] // aoi["bin_factor"])
+
+
+@pytest.mark.parametrize("sensor", ["hypso1", "hypso2"])
+def test_premade_radiometric_matrices_are_the_full_ones_at_their_area(sensor):
+    # the pre-made wide V3.1 matrices match their full-frame matrix cut at the declared area, and worse
+    # one row or column off (the smile and destriping files cannot be placed this way: catalog comments)
+    def difference(pre, full, aoi, dy=0, dx=0):
+        y, x, b = aoi["aoi_y"] + dy, aoi["aoi_x"] + dx, aoi["bin_factor"]
+        cut = full[y:y + aoi["row_count"], x:x + aoi["column_count"]].reshape(aoi["row_count"], -1, b).mean(axis=2)
+        ok = np.isfinite(pre) & np.isfinite(cut) & (pre != 0) & (cut != 0)
+        return np.median(np.abs(pre[ok] / cut[ok] - 1))
+
+    found = 0
+    for kind, version, capture_type, entry, override in _capture_type_entries(sensor):
+        if kind != "radiometric" or override.get("crop") != "as_is":
+            continue
+        found += 1
+        pre, full, aoi = _matrix(sensor, override["file"]), _matrix(sensor, entry["file"]), override["aoi"]
+        at_area = difference(pre, full, aoi)
+        assert at_area < 1e-3, (version, capture_type, at_area)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            assert difference(pre, full, aoi, dy, dx) > 2 * at_area, (version, capture_type, dy, dx)
+    assert found
+
+
+def test_capture_of_another_area_gets_the_full_frame_files():
+    h1 = partial(catalog.calibration_files, "hypso1", "wide", fetch=False)
+    # the standard wide window, or no area given: the pre-made files, as before
+    for aoi in (None, _WIDE):
+        files = h1(aoi=aoi)
+        assert _names(files)["radiometric"] == "radiometric_calibration_matrix_HYPSO-1_wide_v31.npz"
+        assert _names(files)["destriping"] == "destriping_matrix_HYPSO-1_wide_v1.npz"
+        assert files["crop_modes"] == {"radiometric": "as_is", "smile": "crop_and_bin", "destriping": "as_is"}
+        assert files["capture_type_files_skipped"] == []
+        assert files["selection"]["radiometric_capture_type"] == "wide"
+    # a wide capture starting at detector row 0: the full V3.1 matrix, cropped; no destriping (no full-frame file)
+    files = h1(aoi=_ROW0)
+    assert _names(files)["radiometric"] == "radiometric_calibration_matrix_HYPSO-1_full_v31.npz"
+    assert _names(files)["destriping"] is None
+    assert files["crop_modes"] == {"smile": "crop_and_bin"}
+    assert files["capture_type_files_skipped"] == ["radiometric", "destriping"]
+    assert "radiometric_capture_type" not in files["selection"]
+    # V1: the full-frame lab smile, cropped
+    files = h1(coeff_type="lab", version="V1", aoi=_ROW0)
+    assert _names(files)["smile"] == "spectral_calibration_matrix_HYPSO-1_full_v1.npz"
+    assert files["crop_modes"] == {} and files["capture_type_files_skipped"] == ["smile", "destriping"]
+    # another bin factor or column window counts as another area too
+    for other in (dict(_WIDE, bin_factor=1, column_count=120), dict(_WIDE, aoi_x=427)):
+        assert h1(aoi=other)["capture_type_files_skipped"] == ["radiometric", "destriping"]
+    # HYPSO-2: the full V3.1 abs matrix, with its first calibrated column
+    files = get_hypso2_calibration_files(capture_type="wide", fetch=False, aoi=_ROW0)
+    assert _names(files)["radiometric"] == "h2_radiometric_calibration_matrix_full_v31_abs.npz"
+    assert files["crop_modes"] == {} and files["capture_type_files_skipped"] == ["radiometric"]
+    assert files["calibrated_from_column"] == 493

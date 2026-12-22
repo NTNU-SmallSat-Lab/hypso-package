@@ -85,10 +85,13 @@ def read_coeffs_from_file(coeff_path: str, coeff_type: str, x_start: int=None,  
         nominal/wide smile/destriping files) - in that case the loaded
         shape is checked against what this capture's own AOI/bin_factor
         would imply, raising CalibrationShapeMismatchError on a mismatch
-        rather than silently using a wrong-shaped array. Comes from
-        SensorProfile.capture_mode_crop_modes or, for a specific file, the
-        calibration package's catalog (data/coefficients.yaml ``crop``), not
-        inferred from the filename.
+        rather than silently using a wrong-shaped array. The shape check
+        cannot tell where on the detector the file was made for: the catalog
+        (catalogs/<sensor>/coefficients.yaml ``crop`` and ``aoi``) selects a
+        pre-made file only for a capture of the area it declares. Comes from
+        the catalog for catalog files, and from
+        SensorProfile.capture_mode_crop_modes for files given explicitly;
+        never inferred from the filename.
     row_step
         Spatial subsampling (the capture's ``sample_div``): readout kept every
         ``row_step``-th detector row from ``y_start``, so the 2D matrices keep

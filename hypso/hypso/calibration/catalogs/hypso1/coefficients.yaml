@@ -15,6 +15,15 @@
 # Layout of data/: one folder per correction - radiometric/, smile/,
 # destriping/, spectral/, fwhm/ - plus reference/ (files no release uses; see
 # reference_files at the end). File paths below are relative to data/.
+#
+# Pre-made files (capture_types entries with crop: as_is) cover one detector
+# area, declared in `aoi` with capture_config's names (aoi_x, aoi_y,
+# column_count, row_count, bin_factor). A capture of that type whose area
+# differs gets the entry's full-frame `file` instead, cropped to its area, or
+# no file if that is null (as a custom capture would). Until 2026-12-22 a
+# pre-made file was used for any capture of its type with the same number of
+# rows: four 2023 wide captures that start at detector row 0, not 62, got
+# gains, smile and destriping for rows 62 lower down the slit.
 
 # Any other capture type gets no files (as before the catalog).
 known_capture_types: [nominal, wide, custom, moon]
@@ -34,7 +43,12 @@ radiometric:
         wide:
           file: radiometric/radiometric_calibration_matrix_HYPSO-1_wide_v31.npz
           crop: as_is
-          description: Wide captures, pre-binned for the wide AOI (1092 x 120); used as is.
+          aoi: {aoi_x: 428, aoi_y: 62, column_count: 1080, row_count: 1092, bin_factor: 9}
+          description: >-
+            Wide captures, pre-binned for the wide AOI (1092 x 120); used as is.
+            Its area: it matches the full V3.1 matrix cut at rows 62-1153 and
+            columns 428-1507 (median |difference| 0.06 %; one row or column
+            off, 0.2-0.4 %; 2026-12-22).
         moon: {file: radiometric/radiometric_calibration_matrix_HYPSO-1_moon.npz}
   V2:
     abs:
@@ -68,18 +82,38 @@ smile:
     # (despite its name, the full-frame V1 smile matrix)
     description: >-
       Full-frame matrix, cropped per capture (custom and moon captures, which
-      do not share the nominal/wide frame geometry).
+      do not share the nominal/wide frame geometry, and nominal or wide
+      captures of another area than the pre-made files').
     capture_types:
-      nominal: {file: smile/smile_correction_matrix_HYPSO-1_nominal_v1.npz}
-      wide: {file: smile/smile_correction_matrix_HYPSO-1_wide_v1.npz}
+      # Areas: the standard nominal and wide windows. The data cannot pin the
+      # row: the pre-made files differ from the full-frame matrix by 0.03 nm
+      # (median) at the declared rows and two rows lower alike (2026-12-22).
+      nominal:
+        file: smile/smile_correction_matrix_HYPSO-1_nominal_v1.npz
+        crop: as_is
+        aoi: {aoi_x: 428, aoi_y: 266, column_count: 1080, row_count: 684, bin_factor: 9}
+      wide:
+        file: smile/smile_correction_matrix_HYPSO-1_wide_v1.npz
+        crop: as_is
+        aoi: {aoi_x: 428, aoi_y: 62, column_count: 1080, row_count: 1092, bin_factor: 9}
 
 destriping:
   V1:
     file: null
-    description: No destriping for custom and moon captures.
+    description: >-
+      No destriping for custom and moon captures, or for nominal and wide
+      captures of another area than the pre-made files'.
     capture_types:
-      nominal: {file: destriping/destriping_matrix_HYPSO-1_nominal_v1.npz}
-      wide: {file: destriping/destriping_matrix_HYPSO-1_wide_v1.npz}
+      # Areas: the standard nominal and wide windows (there is no full-frame
+      # destriping matrix to check them against).
+      nominal:
+        file: destriping/destriping_matrix_HYPSO-1_nominal_v1.npz
+        crop: as_is
+        aoi: {aoi_x: 428, aoi_y: 266, column_count: 1080, row_count: 684, bin_factor: 9}
+      wide:
+        file: destriping/destriping_matrix_HYPSO-1_wide_v1.npz
+        crop: as_is
+        aoi: {aoi_x: 428, aoi_y: 62, column_count: 1080, row_count: 1092, bin_factor: 9}
 
 spectral:
   V3:

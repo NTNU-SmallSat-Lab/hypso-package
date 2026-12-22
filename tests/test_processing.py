@@ -134,6 +134,28 @@ def test_wide_capture_abs_v31_uses_wide_matrix_and_fwhm_table(l1a):
     assert "fwhm_table_wavelength" not in v2["metadata/corrections"].dataset
 
 
+def test_capture_of_another_area_uses_the_full_frame_matrix(l1a):
+    # The reference capture is wide, from detector row 62: as if it started at row 0 (four HYPSO-1 wide
+    # captures from 2023 do), the pre-made wide matrix (rows 62-1153) is not used but the full-frame V3.1
+    # matrix, cut at the capture's rows
+    tree = l1a.tree.copy()
+    config = tree["metadata/capture_config"].to_dataset(inherit=False)
+    config.attrs["aoi_y"] = np.int64(0)
+    tree["metadata/capture_config"].dataset = config
+    out = l1a_to_l1b(tree, "abs", version="V3.1")
+    step = out["metadata/processing/l1b"].attrs
+    assert step["radiometric_crop"] == "crop_and_bin" and "full_v31_abs" in step["radiometric_file"]
+    assert "radiometric_capture_type" not in step and "radiometric" in step["capture_type_files_skipped"]
+    full = np.load(checkout_dir("hypso2") / "radiometric/h2_radiometric_calibration_matrix_full_v31_abs.npz")
+    full = np.asarray(full[full.files[0]], dtype=float)
+    expected = full[0:1092, 428:1508].reshape(1092, -1, 9).mean(axis=2)
+    np.testing.assert_allclose(out["metadata/corrections"].dataset["rad_matrix"].values, expected.astype("f4"))
+    # the capture as it is still gets the pre-made matrix, with every crop recorded
+    step = l1a_to_l1b(l1a.tree, "abs", version="V3.1")["metadata/processing/l1b"].attrs
+    assert (step["radiometric_crop"], step["smile_crop"]) == ("as_is", "crop_and_bin")
+    assert "destriping_crop" not in step and "capture_type_files_skipped" not in step   # HYPSO-2: no destriping
+
+
 def test_as_is_radiometric_shape_mismatch_raises():
     from hypso.calibration.correction import CalibrationShapeMismatchError, read_coeffs_from_file
     wide = checkout_dir("hypso2") / "radiometric/h2_radiometric_calibration_matrix_wide_v31_abs.npz"
