@@ -45,14 +45,22 @@ def _calibration_files(params: CaptureParams, coeff_type: str, version, coeff_fi
     if spec is not None:
         version = spec["base"]
     kwargs = {k: v for k, v in (("coeff_type", coeff_type), ("version", version)) if v is not None}
-    files = params.sensor_profile.calibration_files(params.capture_type, **kwargs)
+    files = params.sensor_profile.calibration_files(params.capture_type, aoi=capture_area(params), **kwargs)
     selected = {key: files.get(key) for key in _FILE_KINDS}
     selected["fwhm"] = files.get("fwhm")
     selected["crop_modes"] = files.get("crop_modes") or {}
     selected["calibrated_from_column"] = files.get("calibrated_from_column")
+    selected["capture_type_files_skipped"] = files.get("capture_type_files_skipped") or []
     if spec is not None:
         return experimental.apply(spec, selected, files.get("selection"))
     return selected, files.get("selection")
+
+
+def capture_area(params: CaptureParams) -> dict:
+    """The capture's detector area in capture_config's names (hypso.calibration.catalog.AOI_KEYS), which a
+    pre-made coefficient file must match to be used."""
+    return {"aoi_x": params.x_start, "aoi_y": params.y_start, "column_count": params.x_stop - params.x_start,
+            "row_count": params.y_stop - params.y_start, "bin_factor": params.bin_factor}
 
 
 def _load(path, kind: str, params: CaptureParams, bin_factor: int = None, crop_mode: str = None):
@@ -152,11 +160,16 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
     files, selection = _calibration_files(params, coeff_type, version, coeff_files)
     if selection is not None:
         coeff_type = selection["coeff_type"]
-    # Per capture type (sensor profile), overridden by what the selected file
-    # itself declares (calibration catalog, e.g. the V3 wide matrix).
-    crop_modes = {**params.sensor_profile.capture_mode_crop_modes.get(params.capture_type, {}),
-                  **files.pop("crop_modes", {})}
+    if selection is None:
+        # Files given explicitly or registered: cut as the sensor profile's imaging mode says.
+        crop_modes = {**params.sensor_profile.capture_mode_crop_modes.get(params.capture_type, {}),
+                      **files.pop("crop_modes", {})}
+    else:
+        # Catalog files: each pre-made file declares its own crop (and area) in coefficients.yaml; any other,
+        # including the full-frame file used when a pre-made one is for another area, is cropped and binned.
+        crop_modes = files.pop("crop_modes", {})
     calibrated_from_column = files.pop("calibrated_from_column", None)
+    skipped = files.pop("capture_type_files_skipped", [])
     rad_coeffs = _load(files["radiometric"], "radiometric", params,
                        crop_mode=crop_modes.get("radiometric", "crop_and_bin"))
     smile_coeffs = _load(files["smile"], "smile", params, crop_mode=crop_modes.get("smile", "crop_and_bin"))
@@ -260,6 +273,12 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
         if "radiometric_capture_type" in selection:
             parameters["radiometric_capture_type"] = selection["radiometric_capture_type"]
     parameters["radiometric_crop"] = crop_modes.get("radiometric", "crop_and_bin")
+    for kind in ("smile", "destriping"):
+        if files[kind] is not None:
+            parameters[f"{kind}_crop"] = crop_modes.get(kind, "crop_and_bin")
+    if skipped:
+        # pre-made capture-type files not used: made for another detector area than this capture's
+        parameters["capture_type_files_skipped"] = list(skipped)
     if calibrated_from_column is not None:
         parameters["calibrated_from_column"] = int(calibrated_from_column)
         parameters["uncalibrated_bands_zeroed"] = [int(b) for b in uncalibrated]

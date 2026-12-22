@@ -25,6 +25,11 @@
 # 403.7 nm; 2026-12-13). L1B sets to 0 every band whose centre column lies
 # before it, like the bands below 400 nm. A capture-type file inherits the
 # value of its variant (the wide V3.1 matrix is the full one, binned).
+#
+# Pre-made files (capture_types entries with crop: as_is) cover one detector
+# area, declared in `aoi` with capture_config's names (aoi_x, aoi_y,
+# column_count, row_count, bin_factor). A capture of that type whose area
+# differs gets the entry's full-frame `file` instead, cropped to its area.
 
 default_coeff_type: abs
 default_release: V3.1
@@ -44,9 +49,12 @@ radiometric:
         wide:
           file: radiometric/h2_radiometric_calibration_matrix_wide_v31_abs.npz
           crop: as_is
+          aoi: {aoi_x: 428, aoi_y: 62, column_count: 1080, row_count: 1092, bin_factor: 9}
           description: >-
             Wide captures: x0.971 of V3 wide abs; equals the full V3.1 matrix
-            binned to the wide AOI (ratio 1.000); used as is.
+            binned to the wide AOI (ratio 1.000); used as is. Its area: the
+            full V3.1 matrix cut at rows 62-1153 and columns 428-1507 (median
+            |difference| 0.06 %; one row or column off, 0.25-0.3 %; 2026-12-22).
     moved:
       file: radiometric/h2_radiometric_calibration_matrix_full_moved_v3.npz
       calibrated_from_column: 493

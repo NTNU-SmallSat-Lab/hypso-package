@@ -3,10 +3,14 @@
 A catalog has, per correction (radiometric, smile, destriping, spectral),
 the file each version uses - radiometric per variant (coeff_type) - and
 `releases` naming the version of each correction a release selects. Any
-file entry may carry `capture_types: {<type>: {file, crop, description}}`
+file entry may carry `capture_types: {<type>: {file, crop, aoi, description}}`
 to use another file for that capture type; `crop: as_is` uses it without
-cropping or binning. An optional `known_capture_types` list makes any other
-capture type get no files (HYPSO-1's long-standing behaviour).
+cropping or binning. Such a pre-made file covers one detector area, which its
+`aoi` declares in capture_config's names (AOI_KEYS). A capture whose own area
+differs gets the entry's full-frame file instead, cropped to its area, or no
+file if the entry has none (as a custom capture would). An optional
+`known_capture_types` list makes any other capture type get no files
+(HYPSO-1's long-standing behaviour).
 
 The files themselves are found or downloaded by :mod:`hypso.calibration.store`
 (only those of the selected release). Until 2026-12 the catalogs and files were
@@ -26,6 +30,15 @@ logger = logging.getLogger(__name__)
 CORRECTIONS = ("radiometric", "smile", "destriping", "spectral", "spectral_full_frame", "fwhm")
 #: Corrections a release may leave out (None: the sensor profile's own table).
 OPTIONAL_CORRECTIONS = ("fwhm",)
+#: The detector area of a capture, or of a pre-made (``crop: as_is``) file's ``aoi``: full-frame
+#: column and row of its first pixel, its size in detector columns and rows, and the spectral binning;
+#: the names of the L1A's ``metadata/capture_config``.
+AOI_KEYS = ("aoi_x", "aoi_y", "column_count", "row_count", "bin_factor")
+
+
+def same_area(declared: dict, aoi: dict) -> bool:
+    """Whether a capture's detector area ``aoi`` is the area a pre-made file ``declared``."""
+    return all(int(aoi[k]) == int(declared[k]) for k in AOI_KEYS)
 
 
 @lru_cache(maxsize=None)
@@ -134,31 +147,57 @@ def resolve(catalog: dict, coeff_type: str = None, version=None) -> dict:
     return out
 
 
-def calibration_files(sensor: str, capture_type=None, coeff_type=None, version=None, fetch: bool = True) -> dict:
+def calibration_files(sensor: str, capture_type=None, coeff_type=None, version=None, fetch: bool = True,
+                      aoi: dict = None) -> dict:
     """Absolute paths of the selected coefficient files.
+
+    aoi: the capture's detector area, ``{AOI_KEYS: value}``. A pre-made
+        capture-type file whose declared ``aoi`` differs is not used: the
+        entry's full-frame file is, cropped to the capture (or no file, if the
+        entry has none). None: capture-type files are used whatever their area.
 
     Returns {"radiometric", "smile", "destriping", "spectral",
     "spectral_full_frame", "fwhm": path or None (fwhm: a table of lines and
     their FWHM; None: use the sensor profile's), "crop_modes": {kind: crop} for
     capture-type files that declare one, "calibrated_from_column": the
     radiometric entry's first fully calibrated detector column or None,
-    "selection": resolve(...) (plus "radiometric_capture_type" when a
-    capture-type radiometric file was chosen)}.
+    "capture_type_files_skipped": the corrections whose capture-type file was
+    not used because its area is not the capture's, "selection": resolve(...)
+    (plus "radiometric_capture_type" when a capture-type radiometric file was
+    chosen)}.
     """
     catalog = _load(sensor)
     selection = resolve(catalog, coeff_type, version)
     known = catalog.get("known_capture_types")
     if known is not None and capture_type not in known:
         return {**{c: None for c in CORRECTIONS}, "crop_modes": {}, "calibrated_from_column": None,
-                "selection": selection}
+                "capture_type_files_skipped": [], "selection": selection}
     radiometric_version, variant = selection["radiometric"].split("/")
     crop_modes = {}
+    skipped = []
 
     def path(name):
         return store.locate(sensor, name, fetch=fetch) if name else None
 
-    def entry(kind, item):
+    def capture_type_entry(kind, item):
+        """The item's capture-type entry for this capture, or None (none, or made for another area)."""
         override = (item.get("capture_types") or {}).get(capture_type)
+        if override is None:
+            return None
+        declared = override.get("aoi")
+        if aoi is not None and declared is not None and not same_area(declared, aoi):
+            if kind not in skipped:
+                skipped.append(kind)
+                logger.warning(
+                    "%s %s capture: the %s file %s is made for the detector area %s, not this capture's %s; "
+                    "using %s instead", sensor, capture_type, kind, override.get("file"),
+                    {k: declared[k] for k in AOI_KEYS}, {k: int(aoi[k]) for k in AOI_KEYS},
+                    f"{item['file']}, cropped" if item.get("file") else "no file")
+            return None
+        return override
+
+    def entry(kind, item):
+        override = capture_type_entry(kind, item)
         if override is None:
             return item.get("file")
         if kind == "radiometric":
@@ -174,7 +213,8 @@ def calibration_files(sensor: str, capture_type=None, coeff_type=None, version=N
         out[correction] = (path(entry(_kind(correction), catalog[_kind(correction)][version_key]))
                            if version_key is not None else None)
     out["crop_modes"] = crop_modes
-    override = (radiometric.get("capture_types") or {}).get(capture_type) or {}
+    out["capture_type_files_skipped"] = skipped
+    override = capture_type_entry("radiometric", radiometric) or {}
     out["calibrated_from_column"] = override.get("calibrated_from_column", radiometric.get("calibrated_from_column"))
     out["selection"] = selection
     logger.debug("%s coefficients: %s", sensor, selection)

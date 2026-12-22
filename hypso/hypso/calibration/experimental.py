@@ -83,6 +83,8 @@ def apply(spec: dict, files: dict, selection: dict | None) -> tuple[dict, dict]:
             crops.pop(kind, None)
     crops.update(spec.get("crop") or {})
     out["crop_modes"] = crops
+    # a replaced file is the experimental one, whatever the base release did for this capture's area
+    out["capture_type_files_skipped"] = [k for k in out.get("capture_type_files_skipped") or [] if k not in spec]
     if "radiometric" in spec:          # the base matrix's first calibrated column says nothing about another matrix
         out["calibrated_from_column"] = None
     sel = dict(base)

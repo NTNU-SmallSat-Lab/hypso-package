@@ -8,16 +8,25 @@
 # mode's calibration file is "as_is" (pre-baked for one specific bin_factor/
 # AOI - use unmodified) or "crop_and_bin" (the default if the coeff_type is
 # omitted here - crop to this capture's own AOI, average bin_factor columns
-# together). See calibration/correction.py's read_coeffs_from_file for how
-# this gets consumed, and hypso/calibration/catalogs/hypso1/coefficients.yaml
-# (capture_types entries) for *which* file each mode uses.
+# together). Since 2026-12-22 these apply only to coefficient files given
+# explicitly (calibrate(coeff_files=...) or registered with
+# register_calibration_coeffs). Catalog files declare their own crop and, for
+# a pre-made file, the detector area it covers (`aoi` in the capture_types
+# entries of hypso/calibration/catalogs/hypso1/coefficients.yaml); a capture
+# of another area gets the full-frame file, cropped. See
+# calibration/correction.py's read_coeffs_from_file for how crops are applied.
 #
 # "custom" is the un-listed fallback for any capture that matches none of
 # these thresholds - not a YAML entry (hypso.processing.capture).
 #
-# Adding a future imaging mode: add an entry here (and, if it has its own
-# pre-baked calibration files, capture_types entries in the hypso1 catalog's
-# coefficients.yaml) - no Python code changes needed for either.
+# Adding a future imaging mode: add an entry here - no Python code change.
+# Without pre-made calibration files it gets the full-frame matrices, cropped
+# and binned to each capture's own area. Pre-made files go in capture_types
+# entries of the catalog's coefficients.yaml, with crop: as_is and the `aoi`
+# they were made for (a test checks every such file declares one). A mode
+# classified by frame_count or image_height alone may share that number with
+# another mode: the `aoi` check keeps a pre-made file off captures of
+# another area.
 #
 # ORDER MATTERS: check_capture_type checks these in file order, first match
 # wins. Different modes check different attrs (frame_count vs image_height),
