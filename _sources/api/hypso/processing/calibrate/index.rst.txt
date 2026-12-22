@@ -19,12 +19,19 @@ Functions
 
 .. autoapisummary::
 
+   hypso.processing.calibrate.capture_area
    hypso.processing.calibrate.l1a_to_l1b
    hypso.processing.calibrate.uncalibrated_bands
 
 
 Module Contents
 ---------------
+
+.. py:function:: capture_area(params)
+
+   The capture's detector area in capture_config's names (hypso.calibration.catalog.AOI_KEYS), which a
+   pre-made coefficient file must match to be used.
+
 
 .. py:function:: l1a_to_l1b(tree, coeff_type = None, version=None, coeff_files = None, radiometric = True, smile = True, destripe = True, spectral = True, keystone = False, mask_uncalibrated = True)
 

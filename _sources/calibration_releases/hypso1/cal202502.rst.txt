@@ -46,6 +46,8 @@ Known issues
 
 Release date not known exactly.
 
+Its smile and destriping are V1's: see :doc:`cal202309` for the four wide captures that start at detector row 0.
+
 Used by
 -------
 

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Architecture &#8212; hypso 26.12.6-8-g0fed44be</title>
+    <title>Architecture &#8212; hypso 26.12.7-2-g036eb4d2</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=b3853b8d"></script>
+    <script src="_static/documentation_options.js?v=327549a7"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'architecture';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Geometry" href="geometry.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.6" />
+  <meta name="docsearch:version" content="26.12.7" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-8-g0fed44be</p>
+    <p class="title logo__title">hypso 26.12.7-2-g036eb4d2</p>
   
 </a></div>
     
@@ -733,7 +733,9 @@ in <code class="docutils literal notranslate"><span class="pre">data/coefficient
 radiometric variant, and <code class="docutils literal notranslate"><span class="pre">version</span></code> picks the release or sets versions per
 correction. A file entry can name a different file for one capture type
 (V3 <code class="docutils literal notranslate"><span class="pre">abs</span></code> uses a pre-binned wide matrix for wide captures), and
-<code class="docutils literal notranslate"><span class="pre">crop:</span> <span class="pre">as_is</span></code> marks a file that must not be cropped and binned. Models
+<code class="docutils literal notranslate"><span class="pre">crop:</span> <span class="pre">as_is</span></code> marks a file that must not be cropped and binned; such a
+file declares the detector area it covers (<code class="docutils literal notranslate"><span class="pre">aoi</span></code>) and is used only for
+captures of that area. Models
 outside the releases (HYPSO-2’s keystone model, shipped disabled for
 review) are under <code class="docutils literal notranslate"><span class="pre">optional</span></code>. See <a class="reference internal" href="calibration.html"><span class="doc">Calibration coefficients</span></a>.</p>
 </dd>

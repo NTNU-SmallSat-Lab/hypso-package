@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.sensors.hypso1 &#8212; hypso 26.12.6-8-g0fed44be</title>
+    <title>hypso.sensors.hypso1 &#8212; hypso 26.12.7-2-g036eb4d2</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=b3853b8d"></script>
+    <script src="../../../_static/documentation_options.js?v=327549a7"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/sensors/hypso1';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.6" />
+  <meta name="docsearch:version" content="26.12.7" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-8-g0fed44be</p>
+    <p class="title logo__title">hypso 26.12.7-2-g036eb4d2</p>
   
 </a></div>
     
@@ -565,10 +565,11 @@
 <span class="n">FWHM_LOOKUP_FWHM</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">4.3</span><span class="p">,</span> <span class="mf">4.3</span><span class="p">,</span> <span class="mf">4.05</span><span class="p">,</span> <span class="mf">3.65</span><span class="p">,</span> <span class="mf">3.60</span><span class="p">,</span> <span class="mf">3.85</span><span class="p">])</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_calibration_files</span><span class="p">(</span><span class="n">capture_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">coeff_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_calibration_files</span><span class="p">(</span><span class="n">capture_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">coeff_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">aoi</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="c1"># coeff_type/version defaults (moved / V2) live in</span>
     <span class="c1"># hypso/calibration/catalogs/hypso1/coefficients.yaml.</span>
-    <span class="k">return</span> <span class="n">_catalog_files</span><span class="p">(</span><span class="s2">"hypso1"</span><span class="p">,</span> <span class="n">capture_type</span><span class="p">,</span> <span class="n">coeff_type</span><span class="o">=</span><span class="n">coeff_type</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>
+    <span class="c1"># aoi: the capture's detector area; a pre-made file made for another area is not used.</span>
+    <span class="k">return</span> <span class="n">_catalog_files</span><span class="p">(</span><span class="s2">"hypso1"</span><span class="p">,</span> <span class="n">capture_type</span><span class="p">,</span> <span class="n">coeff_type</span><span class="o">=</span><span class="n">coeff_type</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="n">aoi</span><span class="o">=</span><span class="n">aoi</span><span class="p">)</span>
 
 
 <span class="c1"># Classification thresholds and calibration crop strategy per imaging mode -</span>

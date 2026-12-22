@@ -156,7 +156,9 @@ V1              ``lab``                     V1           V1          V1        s
   coefficient files themselves are unchanged.
 * Smile and destriping depend on the capture type (nominal, wide; custom and
   moon captures use the full-frame smile matrix and no destriping), and moon
-  captures use the moon radiometric matrix whatever the variant.
+  captures use the moon radiometric matrix whatever the variant. The nominal
+  and wide files are pre-made for the standard windows; a capture of another
+  area is treated like a custom one (below).
 
 What the packages contain
 -------------------------
@@ -210,6 +212,48 @@ is either selected by the catalog or listed as a reference file, and that
 every path the catalog names exists. File names, contents and checksums are
 unchanged by the folder layout, so products' provenance (file name and
 SHA-256) stays comparable across versions.
+
+Pre-made files and the detector area
+------------------------------------
+
+Most coefficient files cover the whole detector and are cropped and binned to
+each capture's area. A few are pre-made for one imaging mode's area and used
+as they are (``crop: as_is`` in the catalog): the V3.1 ``abs`` wide matrices of
+both satellites, and HYPSO-1's V1 nominal and wide smile and destriping
+matrices. Each declares the detector area it covers (``aoi``: ``aoi_x``,
+``aoi_y``, ``column_count``, ``row_count``, ``bin_factor``, as in the L1A's
+``metadata/capture_config``):
+
+=============================================  ================================================
+Pre-made file                                  Area (first row, rows; columns 428-1507, bin 9)
+=============================================  ================================================
+V3.1 ``abs`` wide matrix (HYPSO-2, HYPSO-1)    row 62, 1092 rows
+HYPSO-1 V1 wide smile and destriping           row 62, 1092 rows
+HYPSO-1 V1 nominal smile and destriping        row 266, 684 rows
+=============================================  ================================================
+
+The radiometric areas were checked against the full-frame V3.1 matrices
+(0.06 % median difference at the declared area, 0.2 to 0.4 % one row or
+column off). The smile and destriping files cannot be placed that way, so they
+are given the standard windows' areas; for smile this makes no difference
+(0.03 nm either way).
+
+A pre-made file is used only for a capture of exactly its area. Any other
+capture of that imaging mode gets the entry's full-frame file, cropped and
+binned to the capture, or none where there is no full-frame file (HYPSO-1
+destriping), as a custom capture would. The L1B records what was used:
+``radiometric_crop``, and ``smile_crop`` and ``destriping_crop`` when there is
+such a file, and ``capture_type_files_skipped`` naming the corrections whose
+pre-made file was not used. A new imaging mode therefore needs no pre-made files; any it gets
+must declare their area (a test checks that every ``as_is`` file does).
+
+Before 2026-12-22 a pre-made file was used for every capture of its imaging
+mode with the same number of rows, wherever the capture sat on the detector.
+Four HYPSO-1 wide captures from 2023 start at detector row 0, not 62 (frohavet
+2023-05-22, trondheim 2023-06-07, baotau 2023-08-21, fredrikstad 2023-08-18):
+their L1B got gains, smile and destriping made for rows 62 lower down the
+slit (V3.1 gains off by more than 2 % in 90 % of pixels). No HYPSO-2 capture
+in the library is affected.
 
 Mixing versions
 ---------------

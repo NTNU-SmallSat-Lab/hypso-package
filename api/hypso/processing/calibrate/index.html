@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing.calibrate &#8212; hypso 26.12.6-8-g0fed44be</title>
+    <title>hypso.processing.calibrate &#8212; hypso 26.12.7-2-g036eb4d2</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=b3853b8d"></script>
+    <script src="../../../../_static/documentation_options.js?v=327549a7"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/calibrate/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.processing.bands" href="../bands/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.6" />
+  <meta name="docsearch:version" content="26.12.7" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-8-g0fed44be</p>
+    <p class="title logo__title">hypso 26.12.7-2-g036eb4d2</p>
   
 </a></div>
     
@@ -621,10 +621,13 @@ and releases.</p>
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table autosummary">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.calibrate.l1a_to_l1b" title="hypso.processing.calibrate.l1a_to_l1b"><code class="xref py py-obj docutils literal notranslate"><span class="pre">l1a_to_l1b</span></code></a>(tree[, coeff_type, version, coeff_files, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.calibrate.capture_area" title="hypso.processing.calibrate.capture_area"><code class="xref py py-obj docutils literal notranslate"><span class="pre">capture_area</span></code></a>(params)</p></td>
+<td><p>The capture's detector area in capture_config's names (hypso.calibration.catalog.AOI_KEYS), which a</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.processing.calibrate.l1a_to_l1b" title="hypso.processing.calibrate.l1a_to_l1b"><code class="xref py py-obj docutils literal notranslate"><span class="pre">l1a_to_l1b</span></code></a>(tree[, coeff_type, version, coeff_files, ...])</p></td>
 <td><p>Calibrate an L1A tree to L1B (top-of-atmosphere radiance <code class="docutils literal notranslate"><span class="pre">Lt</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hypso.processing.calibrate.uncalibrated_bands" title="hypso.processing.calibrate.uncalibrated_bands"><code class="xref py py-obj docutils literal notranslate"><span class="pre">uncalibrated_bands</span></code></a>(params, n_bands, calibrated_from_column)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.calibrate.uncalibrated_bands" title="hypso.processing.calibrate.uncalibrated_bands"><code class="xref py py-obj docutils literal notranslate"><span class="pre">uncalibrated_bands</span></code></a>(params, n_bands, calibrated_from_column)</p></td>
 <td><p>Indices of the bands whose centre full-frame detector column lies</p></td>
 </tr>
 </tbody>
@@ -633,6 +636,21 @@ and releases.</p>
 </section>
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="hypso.processing.calibrate.capture_area">
+<span class="sig-prename descclassname"><span class="pre">hypso.processing.calibrate.</span></span><span class="sig-name descname"><span class="pre">capture_area</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/processing/calibrate.html#capture_area"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.calibrate.capture_area" title="Link to this definition">#</a></dt>
+<dd><p>The capture’s detector area in capture_config’s names (hypso.calibration.catalog.AOI_KEYS), which a
+pre-made coefficient file must match to be used.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>params</strong> (<em>hypso.processing.capture.CaptureParams</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="hypso.processing.calibrate.l1a_to_l1b">
 <span class="sig-prename descclassname"><span class="pre">hypso.processing.calibrate.</span></span><span class="sig-name descname"><span class="pre">l1a_to_l1b</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coeff_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coeff_files</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radiometric</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">destripe</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spectral</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keystone</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask_uncalibrated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/processing/calibrate.html#l1a_to_l1b"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.calibrate.l1a_to_l1b" title="Link to this definition">#</a></dt>
@@ -755,6 +773,7 @@ before <code class="docutils literal notranslate"><span class="pre">calibrated_f
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.calibrate.capture_area"><code class="docutils literal notranslate"><span class="pre">capture_area()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.calibrate.l1a_to_l1b"><code class="docutils literal notranslate"><span class="pre">l1a_to_l1b()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.calibrate.uncalibrated_bands"><code class="docutils literal notranslate"><span class="pre">uncalibrated_bands()</span></code></a></li>
 </ul>

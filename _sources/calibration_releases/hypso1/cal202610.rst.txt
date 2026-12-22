@@ -46,6 +46,8 @@ Known issues
 
 HYPSO-1 does not show the HYPSO-2 cross-track error (checked in 117 water and 53 land scenes). HYPSO-1 re-entered on 2026-11-02, so no new captures will test this release.
 
+The wide gains and the V1 destriping matrices are pre-made for the standard windows (wide: row 62). Until 2026-12-22 hypso-package also used them for the four wide captures that start at detector row 0 (frohavet 2023-05-22, trondheim 2023-06-07, baotau 2023-08-21 and fredrikstad 2023-08-18): gains for rows 62 lower down the slit, off by more than 2 % in 90 % of pixels. Since then those get the full-frame V3.1 gains, cropped, and no destriping (:doc:`/calibration`, pre-made files and the detector area).
+
 Used by
 -------
 

@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.calibrate &#8212; hypso 26.12.6-8-g0fed44be</title>
+    <title>hypso.processing.calibrate &#8212; hypso 26.12.7-2-g036eb4d2</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=b3853b8d"></script>
+    <script src="../../../_static/documentation_options.js?v=327549a7"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/calibrate';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.6" />
+  <meta name="docsearch:version" content="26.12.7" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-8-g0fed44be</p>
+    <p class="title logo__title">hypso 26.12.7-2-g036eb4d2</p>
   
 </a></div>
     
@@ -582,14 +582,25 @@
     <span class="k">if</span> <span class="n">spec</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">version</span> <span class="o">=</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"base"</span><span class="p">]</span>
     <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"coeff_type"</span><span class="p">,</span> <span class="n">coeff_type</span><span class="p">),</span> <span class="p">(</span><span class="s2">"version"</span><span class="p">,</span> <span class="n">version</span><span class="p">))</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
-    <span class="n">files</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">sensor_profile</span><span class="o">.</span><span class="n">calibration_files</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">capture_type</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">files</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">sensor_profile</span><span class="o">.</span><span class="n">calibration_files</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">capture_type</span><span class="p">,</span> <span class="n">aoi</span><span class="o">=</span><span class="n">capture_area</span><span class="p">(</span><span class="n">params</span><span class="p">),</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="n">selected</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_FILE_KINDS</span><span class="p">}</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"fwhm"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fwhm"</span><span class="p">)</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"crop_modes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"crop_modes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"calibrated_from_column"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"calibrated_from_column"</span><span class="p">)</span>
+    <span class="n">selected</span><span class="p">[</span><span class="s2">"capture_type_files_skipped"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"capture_type_files_skipped"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="n">spec</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">experimental</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">selected</span><span class="p">,</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"selection"</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">selected</span><span class="p">,</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"selection"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="capture_area">
+<a class="viewcode-back" href="../../../api/hypso/processing/calibrate/index.html#hypso.processing.calibrate.capture_area">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">capture_area</span><span class="p">(</span><span class="n">params</span><span class="p">:</span> <span class="n">CaptureParams</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The capture's detector area in capture_config's names (hypso.calibration.catalog.AOI_KEYS), which a</span>
+<span class="sd">    pre-made coefficient file must match to be used."""</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"aoi_x"</span><span class="p">:</span> <span class="n">params</span><span class="o">.</span><span class="n">x_start</span><span class="p">,</span> <span class="s2">"aoi_y"</span><span class="p">:</span> <span class="n">params</span><span class="o">.</span><span class="n">y_start</span><span class="p">,</span> <span class="s2">"column_count"</span><span class="p">:</span> <span class="n">params</span><span class="o">.</span><span class="n">x_stop</span> <span class="o">-</span> <span class="n">params</span><span class="o">.</span><span class="n">x_start</span><span class="p">,</span>
+            <span class="s2">"row_count"</span><span class="p">:</span> <span class="n">params</span><span class="o">.</span><span class="n">y_stop</span> <span class="o">-</span> <span class="n">params</span><span class="o">.</span><span class="n">y_start</span><span class="p">,</span> <span class="s2">"bin_factor"</span><span class="p">:</span> <span class="n">params</span><span class="o">.</span><span class="n">bin_factor</span><span class="p">}</span></div>
+
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_load</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n">CaptureParams</span><span class="p">,</span> <span class="n">bin_factor</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">crop_mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
@@ -694,11 +705,16 @@
     <span class="n">files</span><span class="p">,</span> <span class="n">selection</span> <span class="o">=</span> <span class="n">_calibration_files</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">coeff_type</span><span class="p">,</span> <span class="n">version</span><span class="p">,</span> <span class="n">coeff_files</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">selection</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">coeff_type</span> <span class="o">=</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"coeff_type"</span><span class="p">]</span>
-    <span class="c1"># Per capture type (sensor profile), overridden by what the selected file</span>
-    <span class="c1"># itself declares (calibration catalog, e.g. the V3 wide matrix).</span>
-    <span class="n">crop_modes</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">params</span><span class="o">.</span><span class="n">sensor_profile</span><span class="o">.</span><span class="n">capture_mode_crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">capture_type</span><span class="p">,</span> <span class="p">{}),</span>
-                  <span class="o">**</span><span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"crop_modes"</span><span class="p">,</span> <span class="p">{})}</span>
+    <span class="k">if</span> <span class="n">selection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Files given explicitly or registered: cut as the sensor profile's imaging mode says.</span>
+        <span class="n">crop_modes</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">params</span><span class="o">.</span><span class="n">sensor_profile</span><span class="o">.</span><span class="n">capture_mode_crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">capture_type</span><span class="p">,</span> <span class="p">{}),</span>
+                      <span class="o">**</span><span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"crop_modes"</span><span class="p">,</span> <span class="p">{})}</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># Catalog files: each pre-made file declares its own crop (and area) in coefficients.yaml; any other,</span>
+        <span class="c1"># including the full-frame file used when a pre-made one is for another area, is cropped and binned.</span>
+        <span class="n">crop_modes</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"crop_modes"</span><span class="p">,</span> <span class="p">{})</span>
     <span class="n">calibrated_from_column</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"calibrated_from_column"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">skipped</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"capture_type_files_skipped"</span><span class="p">,</span> <span class="p">[])</span>
     <span class="n">rad_coeffs</span> <span class="o">=</span> <span class="n">_load</span><span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="s2">"radiometric"</span><span class="p">],</span> <span class="s2">"radiometric"</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span>
                        <span class="n">crop_mode</span><span class="o">=</span><span class="n">crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"radiometric"</span><span class="p">,</span> <span class="s2">"crop_and_bin"</span><span class="p">))</span>
     <span class="n">smile_coeffs</span> <span class="o">=</span> <span class="n">_load</span><span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="s2">"smile"</span><span class="p">],</span> <span class="s2">"smile"</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">crop_mode</span><span class="o">=</span><span class="n">crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"smile"</span><span class="p">,</span> <span class="s2">"crop_and_bin"</span><span class="p">))</span>
@@ -802,6 +818,12 @@
         <span class="k">if</span> <span class="s2">"radiometric_capture_type"</span> <span class="ow">in</span> <span class="n">selection</span><span class="p">:</span>
             <span class="n">parameters</span><span class="p">[</span><span class="s2">"radiometric_capture_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"radiometric_capture_type"</span><span class="p">]</span>
     <span class="n">parameters</span><span class="p">[</span><span class="s2">"radiometric_crop"</span><span class="p">]</span> <span class="o">=</span> <span class="n">crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"radiometric"</span><span class="p">,</span> <span class="s2">"crop_and_bin"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"smile"</span><span class="p">,</span> <span class="s2">"destriping"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">files</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">parameters</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">_crop"</span><span class="p">]</span> <span class="o">=</span> <span class="n">crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="s2">"crop_and_bin"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">skipped</span><span class="p">:</span>
+        <span class="c1"># pre-made capture-type files not used: made for another detector area than this capture's</span>
+        <span class="n">parameters</span><span class="p">[</span><span class="s2">"capture_type_files_skipped"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">skipped</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">calibrated_from_column</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">parameters</span><span class="p">[</span><span class="s2">"calibrated_from_column"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">calibrated_from_column</span><span class="p">)</span>
         <span class="n">parameters</span><span class="p">[</span><span class="s2">"uncalibrated_bands_zeroed"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">uncalibrated</span><span class="p">]</span>

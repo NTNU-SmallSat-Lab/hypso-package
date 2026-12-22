@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Calibration coefficients &#8212; hypso 26.12.6-8-g0fed44be</title>
+    <title>Calibration coefficients &#8212; hypso 26.12.7-2-g036eb4d2</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=b3853b8d"></script>
+    <script src="_static/documentation_options.js?v=327549a7"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'calibration';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Products and files" href="products.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.6" />
+  <meta name="docsearch:version" content="26.12.7" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-8-g0fed44be</p>
+    <p class="title logo__title">hypso 26.12.7-2-g036eb4d2</p>
   
 </a></div>
     
@@ -788,7 +788,9 @@ its spectral calibration aria’s V3.</p></li>
 coefficient files themselves are unchanged.</p></li>
 <li><p>Smile and destriping depend on the capture type (nominal, wide; custom and
 moon captures use the full-frame smile matrix and no destriping), and moon
-captures use the moon radiometric matrix whatever the variant.</p></li>
+captures use the moon radiometric matrix whatever the variant. The nominal
+and wide files are pre-made for the standard windows; a capture of another
+area is treated like a custom one (below).</p></li>
 </ul>
 </section>
 <section id="what-the-packages-contain">
@@ -860,6 +862,55 @@ is either selected by the catalog or listed as a reference file, and that
 every path the catalog names exists. File names, contents and checksums are
 unchanged by the folder layout, so products’ provenance (file name and
 SHA-256) stays comparable across versions.</p>
+</section>
+<section id="pre-made-files-and-the-detector-area">
+<h2>Pre-made files and the detector area<a class="headerlink" href="#pre-made-files-and-the-detector-area" title="Link to this heading">#</a></h2>
+<p>Most coefficient files cover the whole detector and are cropped and binned to
+each capture’s area. A few are pre-made for one imaging mode’s area and used
+as they are (<code class="docutils literal notranslate"><span class="pre">crop:</span> <span class="pre">as_is</span></code> in the catalog): the V3.1 <code class="docutils literal notranslate"><span class="pre">abs</span></code> wide matrices of
+both satellites, and HYPSO-1’s V1 nominal and wide smile and destriping
+matrices. Each declares the detector area it covers (<code class="docutils literal notranslate"><span class="pre">aoi</span></code>: <code class="docutils literal notranslate"><span class="pre">aoi_x</span></code>,
+<code class="docutils literal notranslate"><span class="pre">aoi_y</span></code>, <code class="docutils literal notranslate"><span class="pre">column_count</span></code>, <code class="docutils literal notranslate"><span class="pre">row_count</span></code>, <code class="docutils literal notranslate"><span class="pre">bin_factor</span></code>, as in the L1A’s
+<code class="docutils literal notranslate"><span class="pre">metadata/capture_config</span></code>):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Pre-made file</p></th>
+<th class="head"><p>Area (first row, rows; columns 428-1507, bin 9)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>V3.1 <code class="docutils literal notranslate"><span class="pre">abs</span></code> wide matrix (HYPSO-2, HYPSO-1)</p></td>
+<td><p>row 62, 1092 rows</p></td>
+</tr>
+<tr class="row-odd"><td><p>HYPSO-1 V1 wide smile and destriping</p></td>
+<td><p>row 62, 1092 rows</p></td>
+</tr>
+<tr class="row-even"><td><p>HYPSO-1 V1 nominal smile and destriping</p></td>
+<td><p>row 266, 684 rows</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The radiometric areas were checked against the full-frame V3.1 matrices
+(0.06 % median difference at the declared area, 0.2 to 0.4 % one row or
+column off). The smile and destriping files cannot be placed that way, so they
+are given the standard windows’ areas; for smile this makes no difference
+(0.03 nm either way).</p>
+<p>A pre-made file is used only for a capture of exactly its area. Any other
+capture of that imaging mode gets the entry’s full-frame file, cropped and
+binned to the capture, or none where there is no full-frame file (HYPSO-1
+destriping), as a custom capture would. The L1B records what was used:
+<code class="docutils literal notranslate"><span class="pre">radiometric_crop</span></code>, and <code class="docutils literal notranslate"><span class="pre">smile_crop</span></code> and <code class="docutils literal notranslate"><span class="pre">destriping_crop</span></code> when there is
+such a file, and <code class="docutils literal notranslate"><span class="pre">capture_type_files_skipped</span></code> naming the corrections whose
+pre-made file was not used. A new imaging mode therefore needs no pre-made files; any it gets
+must declare their area (a test checks that every <code class="docutils literal notranslate"><span class="pre">as_is</span></code> file does).</p>
+<p>Before 2026-12-22 a pre-made file was used for every capture of its imaging
+mode with the same number of rows, wherever the capture sat on the detector.
+Four HYPSO-1 wide captures from 2023 start at detector row 0, not 62 (frohavet
+2023-05-22, trondheim 2023-06-07, baotau 2023-08-21, fredrikstad 2023-08-18):
+their L1B got gains, smile and destriping made for rows 62 lower down the
+slit (V3.1 gains off by more than 2 % in 90 % of pixels). No HYPSO-2 capture
+in the library is affected.</p>
 </section>
 <section id="mixing-versions">
 <h2>Mixing versions<a class="headerlink" href="#mixing-versions" title="Link to this heading">#</a></h2>
@@ -991,6 +1042,7 @@ What it is and where it came from: <a class="reference internal" href="coefficie
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fwhm-and-srfs">FWHM and SRFs</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso-1">HYPSO-1</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-packages-contain">What the packages contain</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pre-made-files-and-the-detector-area">Pre-made files and the detector area</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mixing-versions">Mixing versions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bands-the-radiometric-matrix-does-not-cover">Bands the radiometric matrix does not cover</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-gets-recorded">What gets recorded</a></li>

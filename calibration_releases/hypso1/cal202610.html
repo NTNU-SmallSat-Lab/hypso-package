@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>cal202610 (HYPSO-1 V3.1) &#8212; hypso 26.12.6-8-g0fed44be</title>
+    <title>cal202610 (HYPSO-1 V3.1) &#8212; hypso 26.12.7-2-g036eb4d2</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=b3853b8d"></script>
+    <script src="../../_static/documentation_options.js?v=327549a7"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'calibration_releases/hypso1/cal202610';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="cal202408 (HYPSO-2 V1)" href="../hypso2/cal202408.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.6" />
+  <meta name="docsearch:version" content="26.12.7" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-8-g0fed44be</p>
+    <p class="title logo__title">hypso 26.12.7-2-g036eb4d2</p>
   
 </a></div>
     
@@ -643,6 +643,7 @@
 <section id="known-issues">
 <h2>Known issues<a class="headerlink" href="#known-issues" title="Link to this heading">#</a></h2>
 <p>HYPSO-1 does not show the HYPSO-2 cross-track error (checked in 117 water and 53 land scenes). HYPSO-1 re-entered on 2026-11-02, so no new captures will test this release.</p>
+<p>The wide gains and the V1 destriping matrices are pre-made for the standard windows (wide: row 62). Until 2026-12-22 hypso-package also used them for the four wide captures that start at detector row 0 (frohavet 2023-05-22, trondheim 2023-06-07, baotau 2023-08-21 and fredrikstad 2023-08-18): gains for rows 62 lower down the slit, off by more than 2 % in 90 % of pixels. Since then those get the full-frame V3.1 gains, cropped, and no destriping (<a class="reference internal" href="../../calibration.html"><span class="doc">Calibration coefficients</span></a>, pre-made files and the detector area).</p>
 </section>
 <section id="used-by">
 <h2>Used by<a class="headerlink" href="#used-by" title="Link to this heading">#</a></h2>

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>cal202309 (HYPSO-1 V1) &#8212; hypso 26.12.6-8-g0fed44be</title>
+    <title>cal202309 (HYPSO-1 V1) &#8212; hypso 26.12.7-2-g036eb4d2</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=b3853b8d"></script>
+    <script src="../../_static/documentation_options.js?v=327549a7"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'calibration_releases/hypso1/cal202309';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="cal202502 (HYPSO-1 V2)" href="cal202502.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.6" />
+  <meta name="docsearch:version" content="26.12.7" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-8-g0fed44be</p>
+    <p class="title logo__title">hypso 26.12.7-2-g036eb4d2</p>
   
 </a></div>
     
@@ -643,6 +643,7 @@
 <section id="known-issues">
 <h2>Known issues<a class="headerlink" href="#known-issues" title="Link to this heading">#</a></h2>
 <p>In 2023 the in-orbit relative response with these coefficients showed a gradient along the slit (+5 to +10 % at rows 700 to 900, about -5 % at rows 300 to 500; HYPSO-1 pipeline talk, 2023-09-20).</p>
+<p>Its nominal and wide smile and destriping matrices are pre-made for the standard windows (rows 266 and 62). Until 2026-12-22 hypso-package also used them for the four wide captures that start at detector row 0 (frohavet 2023-05-22, trondheim 2023-06-07, baotau 2023-08-21 and fredrikstad 2023-08-18), 62 rows off; since then those get the full-frame smile matrix, cropped, and no destriping (<a class="reference internal" href="../../calibration.html"><span class="doc">Calibration coefficients</span></a>, pre-made files and the detector area).</p>
 </section>
 <section id="used-by">
 <h2>Used by<a class="headerlink" href="#used-by" title="Link to this heading">#</a></h2>

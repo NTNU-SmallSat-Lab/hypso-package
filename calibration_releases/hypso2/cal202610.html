@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>cal202610 (HYPSO-2 V3.1) &#8212; hypso 26.12.6-8-g0fed44be</title>
+    <title>cal202610 (HYPSO-2 V3.1) &#8212; hypso 26.12.7-2-g036eb4d2</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=b3853b8d"></script>
+    <script src="../../_static/documentation_options.js?v=327549a7"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'calibration_releases/hypso2/cal202610';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Calibration releases" href="../index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.6" />
+  <meta name="docsearch:version" content="26.12.7" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.6-8-g0fed44be</p>
+    <p class="title logo__title">hypso 26.12.7-2-g036eb4d2</p>
   
 </a></div>
     
@@ -669,6 +669,9 @@ compared with PACE.</p></li>
 2026-12-13 (<code class="docutils literal notranslate"><span class="pre">calibrated_from_column</span></code>).</p></li>
 <li><p>The absolute level is tied to HYPSO-1 against PACE over Libya-4 (a single scalar); which part of the frame set that
 level is not recorded.</p></li>
+<li><p><strong>Wide matrix area.</strong> The wide matrix is pre-made for wide captures from detector row 62. Until 2026-12-22 it was
+used for any wide capture whatever its first row; no HYPSO-2 capture in the library starts elsewhere. Since then
+such a capture gets the full-frame matrix, cropped (<a class="reference internal" href="../../calibration.html"><span class="doc">Calibration coefficients</span></a>, pre-made files and the detector area).</p></li>
 </ul>
 </section>
 <section id="used-by">

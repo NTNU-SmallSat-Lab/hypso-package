@@ -181,7 +181,9 @@ Coefficient catalogs
    radiometric variant, and ``version`` picks the release or sets versions per
    correction. A file entry can name a different file for one capture type
    (V3 ``abs`` uses a pre-binned wide matrix for wide captures), and
-   ``crop: as_is`` marks a file that must not be cropped and binned. Models
+   ``crop: as_is`` marks a file that must not be cropped and binned; such a
+   file declares the detector area it covers (``aoi``) and is used only for
+   captures of that area. Models
    outside the releases (HYPSO-2's keystone model, shipped disabled for
    review) are under ``optional``. See :doc:`calibration`.
 
