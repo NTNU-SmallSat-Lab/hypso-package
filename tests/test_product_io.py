@@ -297,6 +297,27 @@ def test_convert_product_names_and_records(tmp_path):
         assert "convert from aeronetvenice_2025-06-12T09-58-02Z-l1a.nc" in f.history
 
 
+@pytest.mark.parametrize("filename", ["aeronetvenice_2025-06-12T09-58-02Z_2-l1a.nc", "renamed.nc"])
+def test_convert_product_names_unmatched_file_from_attributes(tmp_path, filename):
+    source = tmp_path / filename
+    _write_legacy(source, ground_station_l1a=True)
+    with nc.Dataset(source, "a") as f:
+        f.location_description = "aeronetvenice"
+        f.timestamp_acquired = "2025-06-12T09:58:02.123456Z"
+    dst = convert_product(source)
+    assert dst.name == "HYPSO2_HSI.20250612T095802.aeronetvenice.L1A.nc"
+    assert source.exists()
+    with nc.Dataset(dst) as f:
+        assert f["metadata/processing/convert"].input_file == filename
+
+
+def test_convert_product_unmatched_name_without_attributes(tmp_path):
+    source = tmp_path / "renamed.nc"
+    _write_legacy(source, ground_station_l1a=True)
+    with pytest.raises(ValueError, match="not a HYPSO product file name: renamed.nc"):
+        convert_product(source)
+
+
 # --- real capture: written products survive read + write unchanged ---
 
 @requires_real_capture
