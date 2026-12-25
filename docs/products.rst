@@ -107,7 +107,8 @@ Root group
 
 Global attributes
    CF-1.10 and ACDD-1.3: ``title``, ``processing_level``,
-   ``product_format_version`` (``3.0``; files without it are format 1),
+   ``product_format_version`` (``3.0``; files without it are format 1;
+   opening a file with a newer format than the installed package's warns),
    ``georeferenced`` (L1B: ``true`` or ``false``),
    ``date_created``, geographic bounds, and ``history`` with one line per
    processing step.
