@@ -684,7 +684,18 @@ def _name_fields(tree: xr.DataTree, level: str, name=None) -> tuple:
     return None, None
 
 
-def convert_product(src, out_dir=None) -> Path:
+def _converted_from(path) -> str | None:
+    """The source file name recorded by the ``convert`` step of an existing
+    product; None if it has no such step or cannot be read."""
+    import netCDF4
+    try:
+        with netCDF4.Dataset(path) as f:
+            return str(f["metadata/processing/convert"].getncattr("input_file"))
+    except (OSError, IndexError, KeyError, AttributeError):
+        return None
+
+
+def convert_product(src, out_dir=None, overwrite: bool = False) -> Path:
     """Convert a product file of any supported layout to the current format.
 
     Parameters
@@ -692,6 +703,9 @@ def convert_product(src, out_dir=None) -> Path:
     src : str or pathlib.Path
     out_dir : str or pathlib.Path, optional
         Default: next to ``src``.
+    overwrite : bool, default False
+        Replace an existing file of the new name even if it was not converted
+        from a file of ``src``'s name.
 
     Returns
     -------
@@ -700,6 +714,16 @@ def convert_product(src, out_dir=None) -> Path:
         recorded; the source file is left untouched. The target and time come
         from the source's name, or from its attributes if the name does not
         match a known pattern.
+
+    Raises
+    ------
+    FileExistsError
+        If a file of the new name exists and was not converted from a file of
+        ``src``'s name, e.g. another rebuffered copy of the capture
+        (``..._2-l1a.nc`` and ``..._3-l1a.nc`` get the same name) or a product
+        written by processing. Converting the same source again replaces its
+        own output. Only file names are recorded, so two sources of the same
+        name in different folders count as the same.
     """
     src = Path(src)
     tree = read_product(src)
@@ -722,6 +746,12 @@ def convert_product(src, out_dir=None) -> Path:
     dst = Path(out_dir or src.parent) / filename
     if dst.resolve() == src.resolve():
         raise ValueError(f"{src} is already a current-format product name")
+    if dst.exists() and not overwrite:
+        previous = _converted_from(dst)
+        if previous != src.name:
+            made = f"converted from {previous}" if previous else "not made by convert_product"
+            raise FileExistsError(f"{dst} exists and was {made}; not replacing it with the conversion of {src.name}. "
+                                  "Convert into another out_dir, or pass overwrite=True.")
     add_step(tree, "convert", input_file=src, parameters={"source_layout": source_layout(src)})
     write_product(tree, dst)
     return dst
