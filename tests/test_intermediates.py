@@ -65,6 +65,22 @@ def test_write_puts_intermediates_in_their_own_file(l2a, tmp_path):
         assert aux.variables[name].attrs["units"] == expected[name].attrs["units"]
 
 
+def test_convert_names_every_l2_file(l2a, tmp_path):
+    """convert_product names L2B and L2A.AUX files too: it failed for both (an L2B got no group and source, and an
+    L2A.AUX has no cube to name the quantity from), also with a legacy L2B name."""
+    from hypso.io.product import convert_product
+    source, out, out_legacy = tmp_path / "source", tmp_path / "out", tmp_path / "out_legacy"
+    for folder in (source, out, out_legacy):
+        folder.mkdir()
+    l2a.write(out_dir=source)
+    names = sorted(p.name for p in source.iterdir())
+    assert [n.split(".")[4] for n in names] == ["AUX", "RHOS", "BGC"]
+    assert sorted(convert_product(source / n, out_dir=out).name for n in names) == names
+    legacy = tmp_path / "aeronetvenice_2025-03-04T10-38-05Z-l2b-dps.nc"
+    legacy.write_bytes((source / names[2]).read_bytes())
+    assert convert_product(legacy, out_dir=out_legacy).name == names[2]
+
+
 def test_write_without_intermediates(l2a, tmp_path, caplog):
     l2a.write(out_dir=tmp_path, intermediates=False)
     assert not list(tmp_path.glob("*.L2A.AUX.*"))

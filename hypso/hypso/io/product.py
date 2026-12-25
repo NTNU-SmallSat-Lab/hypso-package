@@ -642,6 +642,24 @@ def write_netcdf_safely(tree: xr.DataTree, path, encoding=None, retries: int = 1
     raise last_error
 
 
+def _name_fields(tree: xr.DataTree, level: str, name=None) -> tuple:
+    """(method or source, quantity or group) for the file name of an L2A or L2B; (None, None) for other levels.
+
+    The method comes from the source's file name when it has one, else from the
+    product. The quantity comes from the product: the cube's variable, or for the
+    products without a cube (L2A.AUX, L2B) ``l2a_quantity`` or ``l2b_group``.
+    These are the rules of :meth:`hypso.api.Product.filename`.
+    """
+    attrs = tree.attrs
+    if level == "L2A":
+        from hypso.io.naming import name_method
+        return (name_method((name and name.ac) or attrs["atmospheric_correction"]),
+                product_name(tree) if has_cube(tree) else attrs["l2a_quantity"])
+    if level == "L2B":
+        return (name and name.ac) or attrs["l2b_source"], attrs["l2b_group"]
+    return None, None
+
+
 def convert_product(src, out_dir=None) -> Path:
     """Convert a product file of any supported layout to the current format.
 
@@ -674,11 +692,7 @@ def convert_product(src, out_dir=None) -> Path:
         from hypso.api import Product
         filename = Product(tree).filename()
     else:
-        ac = quantity = None
-        if level == "L2A":
-            from hypso.io.naming import name_method
-            ac = name_method(name.ac or attrs["atmospheric_correction"])
-            quantity = product_name(tree)
+        ac, quantity = _name_fields(tree, level, name)
         filename = make_product_name(sat_id, name.time, name.target, level, ac=ac, grid=name.grid,
                                      label=name.label, quantity=quantity).filename()
     dst = Path(out_dir or src.parent) / filename
