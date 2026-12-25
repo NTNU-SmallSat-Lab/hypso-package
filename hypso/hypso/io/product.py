@@ -32,6 +32,7 @@ ground-station L1A files (one ``uint16`` ``/products/dn`` cube).
 """
 import logging
 import re
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -139,6 +140,23 @@ def _check_level(path, level: str, prefix: str) -> None:
         raise ValueError(f"{path}: a {level} product with {prefix!r} uses the levels from before format "
                          f"{PRODUCT_FORMAT_VERSION} (L1C georeferenced radiance, L1D reflectance; now L1B and L1C). "
                          f"Process the capture again from L1A.")
+
+
+def _check_format(path, attrs) -> None:
+    """Warn if the file's product format is newer than this package's. Older
+    formats, files without the attribute and unreadable values pass."""
+    from packaging.version import InvalidVersion, Version
+
+    from hypso.versioning import package_info
+    file_format = str(attrs.get("product_format_version", "1"))
+    try:
+        newer = Version(file_format) > Version(PRODUCT_FORMAT_VERSION)
+    except InvalidVersion:
+        return
+    if newer:
+        warnings.warn(f"{path}: product format {file_format} is newer than {PRODUCT_FORMAT_VERSION}, the format of "
+                      f"the installed hypso {package_info('hypso')['version']}. It may be read incorrectly; "
+                      "update hypso.", UserWarning, stacklevel=3)
 
 
 def _level_key(processing_level: str) -> str:
@@ -300,11 +318,17 @@ def read_product(path, wavelength_range=None, wavelengths=None, indices=None) ->
     ValueError
         If no product cube or processing level is found, or the file uses the
         levels from before format 3.0.
+
+    Warns
+    -----
+    UserWarning
+        If the file's ``product_format_version`` is newer than this package's.
     """
     raw = xr.open_datatree(path, engine="netcdf4", mask_and_scale=False, decode_times=False,
                            decode_coords=False, decode_timedelta=False)
     try:
         root = raw.to_dataset(inherit=False)
+        _check_format(path, root.attrs)
         legacy = "products" in raw.children
         products = raw["products"].to_dataset(inherit=False) if legacy else root
         geometry = (raw["geometry"].to_dataset(inherit=False)

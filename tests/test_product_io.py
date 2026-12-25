@@ -1,4 +1,6 @@
 """hypso.io.product: one reader/writer for every level (DataTree model)."""
+import warnings
+
 import netCDF4 as nc
 import numpy as np
 import pytest
@@ -246,6 +248,32 @@ def test_format_2_global_attrs(tmp_path):
     write_product(_tree(level="L1B", geometry=False), path)
     with nc.Dataset(path) as f:
         assert not [k for k in f.ncattrs() if k.startswith("geospatial")]
+
+
+def _set_format(path, version):
+    with nc.Dataset(path, "a") as f:
+        f.product_format_version = version
+
+
+@pytest.mark.parametrize("version", ["3.1", "4.0", "10.0"])
+def test_reading_a_newer_format_warns(tmp_path, monkeypatch, version):
+    monkeypatch.setattr("hypso.io.product.PRODUCT_FORMAT_VERSION", "3.0")
+    path = tmp_path / "a.nc"
+    write_product(_tree(), path)
+    _set_format(path, version)
+    with pytest.warns(UserWarning, match=f"a.nc: product format {version} is newer than 3.0"):
+        assert "Lt" in read_product(path).dataset
+
+
+@pytest.mark.parametrize("version", ["1", "2.0", "3.0", "3", "test"])
+def test_reading_a_known_format_does_not_warn(tmp_path, monkeypatch, version):
+    monkeypatch.setattr("hypso.io.product.PRODUCT_FORMAT_VERSION", "3.0")
+    path = tmp_path / "a.nc"
+    write_product(_tree(), path)
+    _set_format(path, version)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        read_product(path)
 
 
 def test_add_step_records_lineage(tmp_path):
