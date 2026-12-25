@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.io.product &#8212; hypso 26.12.8-4-g93314ce6</title>
+    <title>hypso.io.product &#8212; hypso 26.12.8-6-g0838e25a</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=ecd6d9e7"></script>
+    <script src="../../../_static/documentation_options.js?v=282f8de8"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/io/product';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.8-4-g93314ce6</p>
+    <p class="title logo__title">hypso 26.12.8-6-g0838e25a</p>
   
 </a></div>
     
@@ -569,6 +569,7 @@
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -688,6 +689,23 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: a </span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2"> product with </span><span class="si">{</span><span class="n">prefix</span><span class="si">!r}</span><span class="s2"> uses the levels from before format "</span>
                          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">PRODUCT_FORMAT_VERSION</span><span class="si">}</span><span class="s2"> (L1C georeferenced radiance, L1D reflectance; now L1B and L1C). "</span>
                          <span class="sa">f</span><span class="s2">"Process the capture again from L1A."</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_format</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">attrs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Warn if the file's product format is newer than this package's. Older</span>
+<span class="sd">    formats, files without the attribute and unreadable values pass."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">packaging.version</span><span class="w"> </span><span class="kn">import</span> <span class="n">InvalidVersion</span><span class="p">,</span> <span class="n">Version</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.versioning</span><span class="w"> </span><span class="kn">import</span> <span class="n">package_info</span>
+    <span class="n">file_format</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"product_format_version"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">))</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">newer</span> <span class="o">=</span> <span class="n">Version</span><span class="p">(</span><span class="n">file_format</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">Version</span><span class="p">(</span><span class="n">PRODUCT_FORMAT_VERSION</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">InvalidVersion</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">newer</span><span class="p">:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: product format </span><span class="si">{</span><span class="n">file_format</span><span class="si">}</span><span class="s2"> is newer than </span><span class="si">{</span><span class="n">PRODUCT_FORMAT_VERSION</span><span class="si">}</span><span class="s2">, the format of "</span>
+                      <span class="sa">f</span><span class="s2">"the installed hypso </span><span class="si">{</span><span class="n">package_info</span><span class="p">(</span><span class="s1">'hypso'</span><span class="p">)[</span><span class="s1">'version'</span><span class="p">]</span><span class="si">}</span><span class="s2">. It may be read incorrectly; "</span>
+                      <span class="s2">"update hypso."</span><span class="p">,</span> <span class="ne">UserWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_level_key</span><span class="p">(</span><span class="n">processing_level</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -857,11 +875,17 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If no product cube or processing level is found, or the file uses the</span>
 <span class="sd">        levels from before format 3.0.</span>
+
+<span class="sd">    Warns</span>
+<span class="sd">    -----</span>
+<span class="sd">    UserWarning</span>
+<span class="sd">        If the file's ``product_format_version`` is newer than this package's.</span>
 <span class="sd">    """</span>
     <span class="n">raw</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_datatree</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="s2">"netcdf4"</span><span class="p">,</span> <span class="n">mask_and_scale</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">decode_times</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                            <span class="n">decode_coords</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">decode_timedelta</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">root</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">to_dataset</span><span class="p">(</span><span class="n">inherit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">_check_format</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">root</span><span class="o">.</span><span class="n">attrs</span><span class="p">)</span>
         <span class="n">legacy</span> <span class="o">=</span> <span class="s2">"products"</span> <span class="ow">in</span> <span class="n">raw</span><span class="o">.</span><span class="n">children</span>
         <span class="n">products</span> <span class="o">=</span> <span class="n">raw</span><span class="p">[</span><span class="s2">"products"</span><span class="p">]</span><span class="o">.</span><span class="n">to_dataset</span><span class="p">(</span><span class="n">inherit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">if</span> <span class="n">legacy</span> <span class="k">else</span> <span class="n">root</span>
         <span class="n">geometry</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="s2">"geometry"</span><span class="p">]</span><span class="o">.</span><span class="n">to_dataset</span><span class="p">(</span><span class="n">inherit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>

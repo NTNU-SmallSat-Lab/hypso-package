@@ -157,6 +157,8 @@ Package Contents
    :raises ValueError: If no product cube or processing level is found, or the file uses the
        levels from before format 3.0.
 
+   :Warns: **UserWarning** -- If the file's ``product_format_version`` is newer than this package's.
+
 
 .. py:function:: write_product(tree, path, datacube = False, significant_bits=SIGNIFICANT_BITS)
 
