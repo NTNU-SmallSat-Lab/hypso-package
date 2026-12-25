@@ -55,7 +55,7 @@ Package Contents
    CF standard name, title and whether the level has geometry.
 
 
-.. py:function:: convert_product(src, out_dir=None)
+.. py:function:: convert_product(src, out_dir=None, overwrite = False)
 
    Convert a product file of any supported layout to the current format.
 
@@ -63,12 +63,25 @@ Package Contents
    :type src: str or pathlib.Path
    :param out_dir: Default: next to ``src``.
    :type out_dir: str or pathlib.Path, optional
+   :param overwrite: Replace an existing file of the new name even if it was not converted
+                     from a file of ``src``'s name.
+   :type overwrite: bool, default False
 
    :returns: The new file, named by :mod:`hypso.io.naming`. A ``convert`` step is
              recorded; the source file is left untouched. The target and time come
              from the source's name, or from its attributes if the name does not
              match a known pattern.
    :rtype: pathlib.Path
+
+   :raises ValueError: If ``src``'s product format is newer than this package's: the result
+       would lose what this version does not read and be labelled with this
+       package's format, so a later read could not warn about it.
+   :raises FileExistsError: If a file of the new name exists and was not converted from a file of
+       ``src``'s name, e.g. another rebuffered copy of the capture
+       (``..._2-l1a.nc`` and ``..._3-l1a.nc`` get the same name) or a product
+       written by processing. Converting the same source again replaces its
+       own output. Only file names are recorded, so two sources of the same
+       name in different folders count as the same.
 
 
 .. py:function:: get_schema(level)

@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.io.product &#8212; hypso 26.12.8-6-g0838e25a</title>
+    <title>hypso.io.product &#8212; hypso 26.12.8-9-g52563f2e</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=282f8de8"></script>
+    <script src="../../../_static/documentation_options.js?v=2c08924c"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/io/product';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.8-6-g0838e25a</p>
+    <p class="title logo__title">hypso 26.12.8-9-g52563f2e</p>
   
 </a></div>
     
@@ -691,21 +691,30 @@
                          <span class="sa">f</span><span class="s2">"Process the capture again from L1A."</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_check_format</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">attrs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Warn if the file's product format is newer than this package's. Older</span>
-<span class="sd">    formats, files without the attribute and unreadable values pass."""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_newer_format</span><span class="p">(</span><span class="n">attrs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The file's product format if it is newer than this package's, else</span>
+<span class="sd">    None. Older formats, files without the attribute and unreadable values</span>
+<span class="sd">    give None."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">packaging.version</span><span class="w"> </span><span class="kn">import</span> <span class="n">InvalidVersion</span><span class="p">,</span> <span class="n">Version</span>
-
-    <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.versioning</span><span class="w"> </span><span class="kn">import</span> <span class="n">package_info</span>
     <span class="n">file_format</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"product_format_version"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">))</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">newer</span> <span class="o">=</span> <span class="n">Version</span><span class="p">(</span><span class="n">file_format</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">Version</span><span class="p">(</span><span class="n">PRODUCT_FORMAT_VERSION</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">file_format</span> <span class="k">if</span> <span class="n">Version</span><span class="p">(</span><span class="n">file_format</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">Version</span><span class="p">(</span><span class="n">PRODUCT_FORMAT_VERSION</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
     <span class="k">except</span> <span class="n">InvalidVersion</span><span class="p">:</span>
-        <span class="k">return</span>
-    <span class="k">if</span> <span class="n">newer</span><span class="p">:</span>
-        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: product format </span><span class="si">{</span><span class="n">file_format</span><span class="si">}</span><span class="s2"> is newer than </span><span class="si">{</span><span class="n">PRODUCT_FORMAT_VERSION</span><span class="si">}</span><span class="s2">, the format of "</span>
-                      <span class="sa">f</span><span class="s2">"the installed hypso </span><span class="si">{</span><span class="n">package_info</span><span class="p">(</span><span class="s1">'hypso'</span><span class="p">)[</span><span class="s1">'version'</span><span class="p">]</span><span class="si">}</span><span class="s2">. It may be read incorrectly; "</span>
-                      <span class="s2">"update hypso."</span><span class="p">,</span> <span class="ne">UserWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_newer_than_installed</span><span class="p">(</span><span class="n">file_format</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.versioning</span><span class="w"> </span><span class="kn">import</span> <span class="n">package_info</span>
+    <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"product format </span><span class="si">{</span><span class="n">file_format</span><span class="si">}</span><span class="s2"> is newer than </span><span class="si">{</span><span class="n">PRODUCT_FORMAT_VERSION</span><span class="si">}</span><span class="s2">, the format of the installed "</span>
+            <span class="sa">f</span><span class="s2">"hypso </span><span class="si">{</span><span class="n">package_info</span><span class="p">(</span><span class="s1">'hypso'</span><span class="p">)[</span><span class="s1">'version'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_format</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">attrs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Warn if the file's product format is newer than this package's."""</span>
+    <span class="n">file_format</span> <span class="o">=</span> <span class="n">_newer_format</span><span class="p">(</span><span class="n">attrs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">file_format</span><span class="p">:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">_newer_than_installed</span><span class="p">(</span><span class="n">file_format</span><span class="p">)</span><span class="si">}</span><span class="s2">. It may be read incorrectly; update hypso."</span><span class="p">,</span>
+                      <span class="ne">UserWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_level_key</span><span class="p">(</span><span class="n">processing_level</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -1257,9 +1266,20 @@
     <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_converted_from</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The source file name recorded by the ``convert`` step of an existing</span>
+<span class="sd">    product; None if it has no such step or cannot be read."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">netCDF4</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">netCDF4</span><span class="o">.</span><span class="n">Dataset</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">"metadata/processing/convert"</span><span class="p">]</span><span class="o">.</span><span class="n">getncattr</span><span class="p">(</span><span class="s2">"input_file"</span><span class="p">))</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">IndexError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">,</span> <span class="ne">AttributeError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+
 <div class="viewcode-block" id="convert_product">
 <a class="viewcode-back" href="../../../api/hypso/io/product/index.html#hypso.convert_product">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">convert_product</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">out_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">convert_product</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">out_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Convert a product file of any supported layout to the current format.</span>
 
 <span class="sd">    Parameters</span>
@@ -1267,6 +1287,9 @@
 <span class="sd">    src : str or pathlib.Path</span>
 <span class="sd">    out_dir : str or pathlib.Path, optional</span>
 <span class="sd">        Default: next to ``src``.</span>
+<span class="sd">    overwrite : bool, default False</span>
+<span class="sd">        Replace an existing file of the new name even if it was not converted</span>
+<span class="sd">        from a file of ``src``'s name.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1275,8 +1298,28 @@
 <span class="sd">        recorded; the source file is left untouched. The target and time come</span>
 <span class="sd">        from the source's name, or from its attributes if the name does not</span>
 <span class="sd">        match a known pattern.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``src``'s product format is newer than this package's: the result</span>
+<span class="sd">        would lose what this version does not read and be labelled with this</span>
+<span class="sd">        package's format, so a later read could not warn about it.</span>
+<span class="sd">    FileExistsError</span>
+<span class="sd">        If a file of the new name exists and was not converted from a file of</span>
+<span class="sd">        ``src``'s name, e.g. another rebuffered copy of the capture</span>
+<span class="sd">        (``..._2-l1a.nc`` and ``..._3-l1a.nc`` get the same name) or a product</span>
+<span class="sd">        written by processing. Converting the same source again replaces its</span>
+<span class="sd">        own output. Only file names are recorded, so two sources of the same</span>
+<span class="sd">        name in different folders count as the same.</span>
 <span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">netCDF4</span>
     <span class="n">src</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">src</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">netCDF4</span><span class="o">.</span><span class="n">Dataset</span><span class="p">(</span><span class="n">src</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">newer</span> <span class="o">=</span> <span class="n">_newer_format</span><span class="p">({</span><span class="n">name</span><span class="p">:</span> <span class="n">f</span><span class="o">.</span><span class="n">getncattr</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">f</span><span class="o">.</span><span class="n">ncattrs</span><span class="p">()})</span>
+    <span class="k">if</span> <span class="n">newer</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">src</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">_newer_than_installed</span><span class="p">(</span><span class="n">newer</span><span class="p">)</span><span class="si">}</span><span class="s2">. Converting it would drop what this version does not "</span>
+                         <span class="sa">f</span><span class="s2">"read and label the result </span><span class="si">{</span><span class="n">PRODUCT_FORMAT_VERSION</span><span class="si">}</span><span class="s2">; update hypso to convert it."</span><span class="p">)</span>
     <span class="n">tree</span> <span class="o">=</span> <span class="n">read_product</span><span class="p">(</span><span class="n">src</span><span class="p">)</span>
     <span class="n">attrs</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span>
     <span class="n">level</span> <span class="o">=</span> <span class="n">_level_key</span><span class="p">(</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"processing_level"</span><span class="p">])</span>
@@ -1297,6 +1340,12 @@
     <span class="n">dst</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span> <span class="ow">or</span> <span class="n">src</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="o">/</span> <span class="n">filename</span>
     <span class="k">if</span> <span class="n">dst</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="o">==</span> <span class="n">src</span><span class="o">.</span><span class="n">resolve</span><span class="p">():</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">src</span><span class="si">}</span><span class="s2"> is already a current-format product name"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">dst</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">overwrite</span><span class="p">:</span>
+        <span class="n">previous</span> <span class="o">=</span> <span class="n">_converted_from</span><span class="p">(</span><span class="n">dst</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">previous</span> <span class="o">!=</span> <span class="n">src</span><span class="o">.</span><span class="n">name</span><span class="p">:</span>
+            <span class="n">made</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"converted from </span><span class="si">{</span><span class="n">previous</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">previous</span> <span class="k">else</span> <span class="s2">"not made by convert_product"</span>
+            <span class="k">raise</span> <span class="ne">FileExistsError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dst</span><span class="si">}</span><span class="s2"> exists and was </span><span class="si">{</span><span class="n">made</span><span class="si">}</span><span class="s2">; not replacing it with the conversion of </span><span class="si">{</span><span class="n">src</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">. "</span>
+                                  <span class="s2">"Convert into another out_dir, or pass overwrite=True."</span><span class="p">)</span>
     <span class="n">add_step</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="s2">"convert"</span><span class="p">,</span> <span class="n">input_file</span><span class="o">=</span><span class="n">src</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="p">{</span><span class="s2">"source_layout"</span><span class="p">:</span> <span class="n">source_layout</span><span class="p">(</span><span class="n">src</span><span class="p">)})</span>
     <span class="n">write_product</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">dst</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">dst</span></div>

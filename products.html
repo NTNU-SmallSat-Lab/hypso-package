@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Products and files &#8212; hypso 26.12.8-6-g0838e25a</title>
+    <title>Products and files &#8212; hypso 26.12.8-9-g52563f2e</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=282f8de8"></script>
+    <script src="_static/documentation_options.js?v=2c08924c"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'products';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.8-6-g0838e25a</p>
+    <p class="title logo__title">hypso 26.12.8-9-g52563f2e</p>
   
 </a></div>
     
@@ -736,7 +736,12 @@ is read and written again, so a file records its whole lineage.</p>
 <p><code class="docutils literal notranslate"><span class="pre">hypso.open</span></code> also reads files written before format 2 (<code class="docutils literal notranslate"><span class="pre">/products</span></code> and
 <code class="docutils literal notranslate"><span class="pre">/geometry</span></code> groups) and ground-station L1A files. Writing them again
 converts them; <code class="docutils literal notranslate"><span class="pre">hypso.io.product.convert_product(path)</span></code> does that and gives
-the file its current name.</p>
+the file its current name. It does not replace an existing file of that name
+unless the file was converted from a file of the same name as <code class="docutils literal notranslate"><span class="pre">path</span></code>, so
+rebuffered copies of a capture (<code class="docutils literal notranslate"><span class="pre">_2</span></code>, <code class="docutils literal notranslate"><span class="pre">_3</span></code>), which get the same name, do
+not silently replace each other; <code class="docutils literal notranslate"><span class="pre">overwrite=True</span></code> replaces it anyway. It
+refuses a file of a newer format than the installed package’s, which it
+would convert only partly and label with the older format.</p>
 </section>
 <section id="esa-snap">
 <h2>ESA SNAP<a class="headerlink" href="#esa-snap" title="Link to this heading">#</a></h2>

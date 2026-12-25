@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.io.product &#8212; hypso 26.12.8-6-g0838e25a</title>
+    <title>hypso.io.product &#8212; hypso 26.12.8-9-g52563f2e</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=282f8de8"></script>
+    <script src="../../../../_static/documentation_options.js?v=2c08924c"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/io/product/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.8-6-g0838e25a</p>
+    <p class="title logo__title">hypso 26.12.8-9-g52563f2e</p>
   
 </a></div>
     
@@ -655,7 +655,7 @@ ground-station L1A files (one <code class="docutils literal notranslate"><span c
 <tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.product.band_label" title="hypso.io.product.band_label"><code class="xref py py-obj docutils literal notranslate"><span class="pre">band_label</span></code></a>(wavelength)</p></td>
 <td><p>A band's label in variable names: <code class="docutils literal notranslate"><span class="pre">&quot;443&quot;</span></code> for a band centre of 443.9 nm.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.product.convert_product" title="hypso.io.product.convert_product"><code class="xref py py-obj docutils literal notranslate"><span class="pre">convert_product</span></code></a>(src[, out_dir])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.io.product.convert_product" title="hypso.io.product.convert_product"><code class="xref py py-obj docutils literal notranslate"><span class="pre">convert_product</span></code></a>(src[, out_dir, overwrite])</p></td>
 <td><p>Convert a product file of any supported layout to the current format.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#hypso.io.product.has_cube" title="hypso.io.product.has_cube"><code class="xref py py-obj docutils literal notranslate"><span class="pre">has_cube</span></code></a>(tree)</p></td>
@@ -728,13 +728,15 @@ coordinate, else <code class="docutils literal notranslate"><span class="pre">0.
 
 <dl class="py function">
 <dt class="sig sig-object py" id="hypso.io.product.convert_product">
-<span class="sig-prename descclassname"><span class="pre">hypso.io.product.</span></span><span class="sig-name descname"><span class="pre">convert_product</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">src</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/io/product.html#convert_product"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.io.product.convert_product" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">hypso.io.product.</span></span><span class="sig-name descname"><span class="pre">convert_product</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">src</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/io/product.html#convert_product"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.io.product.convert_product" title="Link to this definition">#</a></dt>
 <dd><p>Convert a product file of any supported layout to the current format.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>src</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>pathlib.Path</em></a>)</p></li>
 <li><p><strong>out_dir</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>pathlib.Path</em></a><em>, </em><em>optional</em>) – Default: next to <code class="docutils literal notranslate"><span class="pre">src</span></code>.</p></li>
+<li><p><strong>overwrite</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default False</em>) – Replace an existing file of the new name even if it was not converted
+from a file of <code class="docutils literal notranslate"><span class="pre">src</span></code>’s name.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -745,6 +747,19 @@ match a known pattern.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)">pathlib.Path</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">src</span></code>’s product format is newer than this package’s: the result
+would lose what this version does not read and be labelled with this
+package’s format, so a later read could not warn about it.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#FileExistsError" title="(in Python v3.15)"><strong>FileExistsError</strong></a> – If a file of the new name exists and was not converted from a file of
+<code class="docutils literal notranslate"><span class="pre">src</span></code>’s name, e.g. another rebuffered copy of the capture
+(<code class="docutils literal notranslate"><span class="pre">..._2-l1a.nc</span></code> and <code class="docutils literal notranslate"><span class="pre">..._3-l1a.nc</span></code> get the same name) or a product
+written by processing. Converting the same source again replaces its
+own output. Only file names are recorded, so two sources of the same
+name in different folders count as the same.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
