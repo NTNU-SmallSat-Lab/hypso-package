@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.io.product &#8212; hypso 26.12.8-2-gde42d29d</title>
+    <title>hypso.io.product &#8212; hypso 26.12.8-4-g93314ce6</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=6051e75d"></script>
+    <script src="../../../_static/documentation_options.js?v=ecd6d9e7"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/io/product';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.8-2-gde42d29d</p>
+    <p class="title logo__title">hypso 26.12.8-4-g93314ce6</p>
   
 </a></div>
     
@@ -1215,6 +1215,24 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_name_fields</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">level</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""(method or source, quantity or group) for the file name of an L2A or L2B; (None, None) for other levels.</span>
+
+<span class="sd">    The method comes from the source's file name when it has one, else from the</span>
+<span class="sd">    product. The quantity comes from the product: the cube's variable, or for the</span>
+<span class="sd">    products without a cube (L2A.AUX, L2B) ``l2a_quantity`` or ``l2b_group``.</span>
+<span class="sd">    These are the rules of :meth:`hypso.api.Product.filename`.</span>
+<span class="sd">    """</span>
+    <span class="n">attrs</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span>
+    <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"L2A"</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.naming</span><span class="w"> </span><span class="kn">import</span> <span class="n">name_method</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">name_method</span><span class="p">((</span><span class="n">name</span> <span class="ow">and</span> <span class="n">name</span><span class="o">.</span><span class="n">ac</span><span class="p">)</span> <span class="ow">or</span> <span class="n">attrs</span><span class="p">[</span><span class="s2">"atmospheric_correction"</span><span class="p">]),</span>
+                <span class="n">product_name</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span> <span class="k">if</span> <span class="n">has_cube</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span> <span class="k">else</span> <span class="n">attrs</span><span class="p">[</span><span class="s2">"l2a_quantity"</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"L2B"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">name</span> <span class="ow">and</span> <span class="n">name</span><span class="o">.</span><span class="n">ac</span><span class="p">)</span> <span class="ow">or</span> <span class="n">attrs</span><span class="p">[</span><span class="s2">"l2b_source"</span><span class="p">],</span> <span class="n">attrs</span><span class="p">[</span><span class="s2">"l2b_group"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+
+
 <div class="viewcode-block" id="convert_product">
 <a class="viewcode-back" href="../../../api/hypso/io/product/index.html#hypso.convert_product">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">convert_product</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">out_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
@@ -1249,11 +1267,7 @@
         <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">Product</span>
         <span class="n">filename</span> <span class="o">=</span> <span class="n">Product</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span><span class="o">.</span><span class="n">filename</span><span class="p">()</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">ac</span> <span class="o">=</span> <span class="n">quantity</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"L2A"</span><span class="p">:</span>
-            <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.naming</span><span class="w"> </span><span class="kn">import</span> <span class="n">name_method</span>
-            <span class="n">ac</span> <span class="o">=</span> <span class="n">name_method</span><span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">ac</span> <span class="ow">or</span> <span class="n">attrs</span><span class="p">[</span><span class="s2">"atmospheric_correction"</span><span class="p">])</span>
-            <span class="n">quantity</span> <span class="o">=</span> <span class="n">product_name</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
+        <span class="n">ac</span><span class="p">,</span> <span class="n">quantity</span> <span class="o">=</span> <span class="n">_name_fields</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">level</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
         <span class="n">filename</span> <span class="o">=</span> <span class="n">make_product_name</span><span class="p">(</span><span class="n">sat_id</span><span class="p">,</span> <span class="n">name</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">name</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">level</span><span class="p">,</span> <span class="n">ac</span><span class="o">=</span><span class="n">ac</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">name</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
                                      <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">quantity</span><span class="o">=</span><span class="n">quantity</span><span class="p">)</span><span class="o">.</span><span class="n">filename</span><span class="p">()</span>
     <span class="n">dst</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span> <span class="ow">or</span> <span class="n">src</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="o">/</span> <span class="n">filename</span>
