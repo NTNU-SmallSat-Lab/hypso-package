@@ -655,22 +655,33 @@ def convert_product(src, out_dir=None) -> Path:
     -------
     pathlib.Path
         The new file, named by :mod:`hypso.io.naming`. A ``convert`` step is
-        recorded; the source file is left untouched.
+        recorded; the source file is left untouched. The target and time come
+        from the source's name, or from its attributes if the name does not
+        match a known pattern.
     """
     src = Path(src)
     tree = read_product(src)
     attrs = tree.attrs
     level = _level_key(attrs["processing_level"])
     sat_id = attrs.get("sat_id") or attrs.get("instrument")
-    name = parse_product_name(src)
-    ac = quantity = None
-    if level == "L2A":
-        from hypso.io.naming import name_method
-        ac = name_method(name.ac or attrs["atmospheric_correction"])
-        quantity = product_name(tree)
-    dst = Path(out_dir or src.parent) / make_product_name(sat_id, name.time, name.target, level,
-                                                          ac=ac, grid=name.grid, label=name.label,
-                                                          quantity=quantity).filename()
+    try:
+        name = parse_product_name(src)
+    except ValueError:
+        # e.g. a rebuffered capture's <target>_<time>Z_2-l1a.nc: name it from the file's attributes
+        if not attrs.get("location_description") or not (attrs.get("date_aquired")
+                                                         or attrs.get("timestamp_acquired")):
+            raise
+        from hypso.api import Product
+        filename = Product(tree).filename()
+    else:
+        ac = quantity = None
+        if level == "L2A":
+            from hypso.io.naming import name_method
+            ac = name_method(name.ac or attrs["atmospheric_correction"])
+            quantity = product_name(tree)
+        filename = make_product_name(sat_id, name.time, name.target, level, ac=ac, grid=name.grid,
+                                     label=name.label, quantity=quantity).filename()
+    dst = Path(out_dir or src.parent) / filename
     if dst.resolve() == src.resolve():
         raise ValueError(f"{src} is already a current-format product name")
     add_step(tree, "convert", input_file=src, parameters={"source_layout": source_layout(src)})
