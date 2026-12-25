@@ -179,7 +179,9 @@ converts them; ``hypso.io.product.convert_product(path)`` does that and gives
 the file its current name. It does not replace an existing file of that name
 unless the file was converted from a file of the same name as ``path``, so
 rebuffered copies of a capture (``_2``, ``_3``), which get the same name, do
-not silently replace each other; ``overwrite=True`` replaces it anyway.
+not silently replace each other; ``overwrite=True`` replaces it anyway. It
+refuses a file of a newer format than the installed package's, which it
+would convert only partly and label with the older format.
 
 ESA SNAP
 --------

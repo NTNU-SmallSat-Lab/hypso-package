@@ -377,6 +377,22 @@ def test_convert_product_keeps_a_file_converted_from_another_source(tmp_path):
         assert f["metadata/processing/convert"].input_file == third.name
 
 
+def test_convert_product_refuses_a_newer_format(tmp_path, monkeypatch):
+    """Converting with an older package would drop what it does not read and label the result with its own format."""
+    monkeypatch.setattr("hypso.io.product.PRODUCT_FORMAT_VERSION", "3.0")
+    source = tmp_path / "aeronetvenice_2025-06-12T09-58-02Z-l1a.nc"
+    _write_legacy(source, ground_station_l1a=True)
+    _set_format(source, "3.1")
+    out = tmp_path / "out"
+    out.mkdir()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)         # refused before reading, so no read warning as well
+        with pytest.raises(ValueError, match="product format 3.1 is newer than 3.0, the format of the installed hypso .*"
+                                             "label the result 3.0; update hypso to convert it"):
+            convert_product(source, out_dir=out)
+    assert not list(out.iterdir())
+
+
 def test_convert_product_keeps_a_product_not_made_by_convert(tmp_path):
     """A current-format file written by processing has no convert step: converting an old file must not replace it."""
     out = tmp_path / "out"
