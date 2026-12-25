@@ -142,21 +142,30 @@ def _check_level(path, level: str, prefix: str) -> None:
                          f"Process the capture again from L1A.")
 
 
-def _check_format(path, attrs) -> None:
-    """Warn if the file's product format is newer than this package's. Older
-    formats, files without the attribute and unreadable values pass."""
+def _newer_format(attrs) -> str | None:
+    """The file's product format if it is newer than this package's, else
+    None. Older formats, files without the attribute and unreadable values
+    give None."""
     from packaging.version import InvalidVersion, Version
-
-    from hypso.versioning import package_info
     file_format = str(attrs.get("product_format_version", "1"))
     try:
-        newer = Version(file_format) > Version(PRODUCT_FORMAT_VERSION)
+        return file_format if Version(file_format) > Version(PRODUCT_FORMAT_VERSION) else None
     except InvalidVersion:
-        return
-    if newer:
-        warnings.warn(f"{path}: product format {file_format} is newer than {PRODUCT_FORMAT_VERSION}, the format of "
-                      f"the installed hypso {package_info('hypso')['version']}. It may be read incorrectly; "
-                      "update hypso.", UserWarning, stacklevel=3)
+        return None
+
+
+def _newer_than_installed(file_format: str) -> str:
+    from hypso.versioning import package_info
+    return (f"product format {file_format} is newer than {PRODUCT_FORMAT_VERSION}, the format of the installed "
+            f"hypso {package_info('hypso')['version']}")
+
+
+def _check_format(path, attrs) -> None:
+    """Warn if the file's product format is newer than this package's."""
+    file_format = _newer_format(attrs)
+    if file_format:
+        warnings.warn(f"{path}: {_newer_than_installed(file_format)}. It may be read incorrectly; update hypso.",
+                      UserWarning, stacklevel=3)
 
 
 def _level_key(processing_level: str) -> str:
@@ -684,7 +693,18 @@ def _name_fields(tree: xr.DataTree, level: str, name=None) -> tuple:
     return None, None
 
 
-def convert_product(src, out_dir=None) -> Path:
+def _converted_from(path) -> str | None:
+    """The source file name recorded by the ``convert`` step of an existing
+    product; None if it has no such step or cannot be read."""
+    import netCDF4
+    try:
+        with netCDF4.Dataset(path) as f:
+            return str(f["metadata/processing/convert"].getncattr("input_file"))
+    except (OSError, IndexError, KeyError, AttributeError):
+        return None
+
+
+def convert_product(src, out_dir=None, overwrite: bool = False) -> Path:
     """Convert a product file of any supported layout to the current format.
 
     Parameters
@@ -692,6 +712,9 @@ def convert_product(src, out_dir=None) -> Path:
     src : str or pathlib.Path
     out_dir : str or pathlib.Path, optional
         Default: next to ``src``.
+    overwrite : bool, default False
+        Replace an existing file of the new name even if it was not converted
+        from a file of ``src``'s name.
 
     Returns
     -------
@@ -700,8 +723,28 @@ def convert_product(src, out_dir=None) -> Path:
         recorded; the source file is left untouched. The target and time come
         from the source's name, or from its attributes if the name does not
         match a known pattern.
+
+    Raises
+    ------
+    ValueError
+        If ``src``'s product format is newer than this package's: the result
+        would lose what this version does not read and be labelled with this
+        package's format, so a later read could not warn about it.
+    FileExistsError
+        If a file of the new name exists and was not converted from a file of
+        ``src``'s name, e.g. another rebuffered copy of the capture
+        (``..._2-l1a.nc`` and ``..._3-l1a.nc`` get the same name) or a product
+        written by processing. Converting the same source again replaces its
+        own output. Only file names are recorded, so two sources of the same
+        name in different folders count as the same.
     """
+    import netCDF4
     src = Path(src)
+    with netCDF4.Dataset(src) as f:
+        newer = _newer_format({name: f.getncattr(name) for name in f.ncattrs()})
+    if newer:
+        raise ValueError(f"{src}: {_newer_than_installed(newer)}. Converting it would drop what this version does not "
+                         f"read and label the result {PRODUCT_FORMAT_VERSION}; update hypso to convert it.")
     tree = read_product(src)
     attrs = tree.attrs
     level = _level_key(attrs["processing_level"])
@@ -722,6 +765,12 @@ def convert_product(src, out_dir=None) -> Path:
     dst = Path(out_dir or src.parent) / filename
     if dst.resolve() == src.resolve():
         raise ValueError(f"{src} is already a current-format product name")
+    if dst.exists() and not overwrite:
+        previous = _converted_from(dst)
+        if previous != src.name:
+            made = f"converted from {previous}" if previous else "not made by convert_product"
+            raise FileExistsError(f"{dst} exists and was {made}; not replacing it with the conversion of {src.name}. "
+                                  "Convert into another out_dir, or pass overwrite=True.")
     add_step(tree, "convert", input_file=src, parameters={"source_layout": source_layout(src)})
     write_product(tree, dst)
     return dst

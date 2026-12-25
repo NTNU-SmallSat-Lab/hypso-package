@@ -346,6 +346,65 @@ def test_convert_product_unmatched_name_without_attributes(tmp_path):
         convert_product(source)
 
 
+def _rebuffered_copy(path, location="aeronetvenice"):
+    _write_legacy(path, ground_station_l1a=True)
+    with nc.Dataset(path, "a") as f:
+        f.location_description = location
+        f.timestamp_acquired = "2025-06-12T09:58:02.123456Z"
+    return path
+
+
+def test_convert_product_replaces_its_own_output(tmp_path):
+    source = _rebuffered_copy(tmp_path / "aeronetvenice_2025-06-12T09-58-02Z_2-l1a.nc")
+    (tmp_path / "out").mkdir()
+    first = convert_product(source, out_dir=tmp_path / "out")
+    assert convert_product(source, out_dir=tmp_path / "out") == first
+
+
+def test_convert_product_keeps_a_file_converted_from_another_source(tmp_path):
+    """Rebuffered copies (_2, _3) get the same name: the second must not silently replace the first."""
+    out = tmp_path / "out"
+    out.mkdir()
+    dst = convert_product(_rebuffered_copy(tmp_path / "aeronetvenice_2025-06-12T09-58-02Z_2-l1a.nc"), out_dir=out)
+    before = dst.read_bytes()
+    third = _rebuffered_copy(tmp_path / "aeronetvenice_2025-06-12T09-58-02Z_3-l1a.nc")
+    with pytest.raises(FileExistsError, match=r"converted from aeronetvenice_2025-06-12T09-58-02Z_2-l1a\.nc; "
+                                              r"not replacing it with the conversion of aeronetvenice_.*_3-l1a\.nc"):
+        convert_product(third, out_dir=out)
+    assert dst.read_bytes() == before
+    assert convert_product(third, out_dir=out, overwrite=True) == dst
+    with nc.Dataset(dst) as f:
+        assert f["metadata/processing/convert"].input_file == third.name
+
+
+def test_convert_product_refuses_a_newer_format(tmp_path, monkeypatch):
+    """Converting with an older package would drop what it does not read and label the result with its own format."""
+    monkeypatch.setattr("hypso.io.product.PRODUCT_FORMAT_VERSION", "3.0")
+    source = tmp_path / "aeronetvenice_2025-06-12T09-58-02Z-l1a.nc"
+    _write_legacy(source, ground_station_l1a=True)
+    _set_format(source, "3.1")
+    out = tmp_path / "out"
+    out.mkdir()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)         # refused before reading, so no read warning as well
+        with pytest.raises(ValueError, match="product format 3.1 is newer than 3.0, the format of the installed hypso .*"
+                                             "label the result 3.0; update hypso to convert it"):
+            convert_product(source, out_dir=out)
+    assert not list(out.iterdir())
+
+
+def test_convert_product_keeps_a_product_not_made_by_convert(tmp_path):
+    """A current-format file written by processing has no convert step: converting an old file must not replace it."""
+    out = tmp_path / "out"
+    out.mkdir()
+    existing = out / "HYPSO2_HSI.20250612T095802.aeronetvenice.L1A.nc"
+    write_product(_tree(), existing)
+    source = tmp_path / "aeronetvenice_2025-06-12T09-58-02Z-l1a.nc"
+    _write_legacy(source, ground_station_l1a=True)
+    with pytest.raises(FileExistsError, match="not made by convert_product"):
+        convert_product(source, out_dir=out)
+
+
 # --- real capture: written products survive read + write unchanged ---
 
 @requires_real_capture
