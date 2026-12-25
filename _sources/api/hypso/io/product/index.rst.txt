@@ -89,7 +89,9 @@ Module Contents
    :type out_dir: str or pathlib.Path, optional
 
    :returns: The new file, named by :mod:`hypso.io.naming`. A ``convert`` step is
-             recorded; the source file is left untouched.
+             recorded; the source file is left untouched. The target and time come
+             from the source's name, or from its attributes if the name does not
+             match a known pattern.
    :rtype: pathlib.Path
 
 

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.io.product &#8212; hypso 26.12.7-2-g036eb4d2</title>
+    <title>hypso.io.product &#8212; hypso 26.12.8-2-gde42d29d</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=327549a7"></script>
+    <script src="../../../../_static/documentation_options.js?v=6051e75d"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/io/product/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.io.naming" href="../naming/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.7" />
+  <meta name="docsearch:version" content="26.12.8" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.7-2-g036eb4d2</p>
+    <p class="title logo__title">hypso 26.12.8-2-gde42d29d</p>
   
 </a></div>
     
@@ -739,7 +739,9 @@ coordinate, else <code class="docutils literal notranslate"><span class="pre">0.
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>The new file, named by <a class="reference internal" href="../naming/index.html#module-hypso.io.naming" title="hypso.io.naming"><code class="xref py py-mod docutils literal notranslate"><span class="pre">hypso.io.naming</span></code></a>. A <code class="docutils literal notranslate"><span class="pre">convert</span></code> step is
-recorded; the source file is left untouched.</p>
+recorded; the source file is left untouched. The target and time come
+from the source’s name, or from its attributes if the name does not
+match a known pattern.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)">pathlib.Path</a></p>

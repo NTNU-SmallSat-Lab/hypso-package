@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.io.product &#8212; hypso 26.12.7-2-g036eb4d2</title>
+    <title>hypso.io.product &#8212; hypso 26.12.8-2-gde42d29d</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=327549a7"></script>
+    <script src="../../../_static/documentation_options.js?v=6051e75d"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/io/product';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.7" />
+  <meta name="docsearch:version" content="26.12.8" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.7-2-g036eb4d2</p>
+    <p class="title logo__title">hypso 26.12.8-2-gde42d29d</p>
   
 </a></div>
     
@@ -1230,22 +1230,33 @@
 <span class="sd">    -------</span>
 <span class="sd">    pathlib.Path</span>
 <span class="sd">        The new file, named by :mod:`hypso.io.naming`. A ``convert`` step is</span>
-<span class="sd">        recorded; the source file is left untouched.</span>
+<span class="sd">        recorded; the source file is left untouched. The target and time come</span>
+<span class="sd">        from the source's name, or from its attributes if the name does not</span>
+<span class="sd">        match a known pattern.</span>
 <span class="sd">    """</span>
     <span class="n">src</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">src</span><span class="p">)</span>
     <span class="n">tree</span> <span class="o">=</span> <span class="n">read_product</span><span class="p">(</span><span class="n">src</span><span class="p">)</span>
     <span class="n">attrs</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span>
     <span class="n">level</span> <span class="o">=</span> <span class="n">_level_key</span><span class="p">(</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"processing_level"</span><span class="p">])</span>
     <span class="n">sat_id</span> <span class="o">=</span> <span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sat_id"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"instrument"</span><span class="p">)</span>
-    <span class="n">name</span> <span class="o">=</span> <span class="n">parse_product_name</span><span class="p">(</span><span class="n">src</span><span class="p">)</span>
-    <span class="n">ac</span> <span class="o">=</span> <span class="n">quantity</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"L2A"</span><span class="p">:</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.naming</span><span class="w"> </span><span class="kn">import</span> <span class="n">name_method</span>
-        <span class="n">ac</span> <span class="o">=</span> <span class="n">name_method</span><span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">ac</span> <span class="ow">or</span> <span class="n">attrs</span><span class="p">[</span><span class="s2">"atmospheric_correction"</span><span class="p">])</span>
-        <span class="n">quantity</span> <span class="o">=</span> <span class="n">product_name</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
-    <span class="n">dst</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span> <span class="ow">or</span> <span class="n">src</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="o">/</span> <span class="n">make_product_name</span><span class="p">(</span><span class="n">sat_id</span><span class="p">,</span> <span class="n">name</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">name</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">level</span><span class="p">,</span>
-                                                          <span class="n">ac</span><span class="o">=</span><span class="n">ac</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">name</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
-                                                          <span class="n">quantity</span><span class="o">=</span><span class="n">quantity</span><span class="p">)</span><span class="o">.</span><span class="n">filename</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">parse_product_name</span><span class="p">(</span><span class="n">src</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="c1"># e.g. a rebuffered capture's &lt;target&gt;_&lt;time&gt;Z_2-l1a.nc: name it from the file's attributes</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"location_description"</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"date_aquired"</span><span class="p">)</span>
+                                                         <span class="ow">or</span> <span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"timestamp_acquired"</span><span class="p">)):</span>
+            <span class="k">raise</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">Product</span>
+        <span class="n">filename</span> <span class="o">=</span> <span class="n">Product</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span><span class="o">.</span><span class="n">filename</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">ac</span> <span class="o">=</span> <span class="n">quantity</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"L2A"</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.naming</span><span class="w"> </span><span class="kn">import</span> <span class="n">name_method</span>
+            <span class="n">ac</span> <span class="o">=</span> <span class="n">name_method</span><span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">ac</span> <span class="ow">or</span> <span class="n">attrs</span><span class="p">[</span><span class="s2">"atmospheric_correction"</span><span class="p">])</span>
+            <span class="n">quantity</span> <span class="o">=</span> <span class="n">product_name</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
+        <span class="n">filename</span> <span class="o">=</span> <span class="n">make_product_name</span><span class="p">(</span><span class="n">sat_id</span><span class="p">,</span> <span class="n">name</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">name</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">level</span><span class="p">,</span> <span class="n">ac</span><span class="o">=</span><span class="n">ac</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">name</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                     <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">quantity</span><span class="o">=</span><span class="n">quantity</span><span class="p">)</span><span class="o">.</span><span class="n">filename</span><span class="p">()</span>
+    <span class="n">dst</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span> <span class="ow">or</span> <span class="n">src</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="o">/</span> <span class="n">filename</span>
     <span class="k">if</span> <span class="n">dst</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="o">==</span> <span class="n">src</span><span class="o">.</span><span class="n">resolve</span><span class="p">():</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">src</span><span class="si">}</span><span class="s2"> is already a current-format product name"</span><span class="p">)</span>
     <span class="n">add_step</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="s2">"convert"</span><span class="p">,</span> <span class="n">input_file</span><span class="o">=</span><span class="n">src</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="p">{</span><span class="s2">"source_layout"</span><span class="p">:</span> <span class="n">source_layout</span><span class="p">(</span><span class="n">src</span><span class="p">)})</span>
