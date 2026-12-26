@@ -50,6 +50,8 @@ def _calibration_files(params: CaptureParams, coeff_type: str, version, coeff_fi
     selected["fwhm"] = files.get("fwhm")
     selected["crop_modes"] = files.get("crop_modes") or {}
     selected["calibrated_from_column"] = files.get("calibrated_from_column")
+    selected["wavelength_scale"] = files.get("wavelength_scale")
+    selected["wavelength_scale_status"] = files.get("wavelength_scale_status")
     selected["capture_type_files_skipped"] = files.get("capture_type_files_skipped") or []
     if spec is not None:
         return experimental.apply(spec, selected, files.get("selection"))
@@ -169,6 +171,7 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
         # including the full-frame file used when a pre-made one is for another area, is cropped and binned.
         crop_modes = files.pop("crop_modes", {})
     calibrated_from_column = files.pop("calibrated_from_column", None)
+    wavelength_scale = {name: files.pop(name, None) for name in ("wavelength_scale", "wavelength_scale_status")}
     skipped = files.pop("capture_type_files_skipped", [])
     rad_coeffs = _load(files["radiometric"], "radiometric", params,
                        crop_mode=crop_modes.get("radiometric", "crop_and_bin"))
@@ -227,6 +230,9 @@ def l1a_to_l1b(tree: xr.DataTree, coeff_type: str = None, version=None, coeff_fi
     out.attrs["processing_level"] = "L1B"
     for kind in _FILE_KINDS:
         out.attrs[f"{kind}_file"] = str(Path(files[kind]).name) if files[kind] is not None else "None"
+    if wavelength_scale["wavelength_scale"] is not None:
+        # the band wavelengths' scale as the spectral calibration states it (no conversion: see the catalog)
+        out.attrs.update({k: str(v) for k, v in wavelength_scale.items() if v is not None})
 
     # metadata/corrections: the coefficients applied, kept with the product.
     if rad_coeffs is not None:

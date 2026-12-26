@@ -292,6 +292,42 @@ from 449 nm, OC-SMART from 434 nm), so only the 400 nm output band changes.
 mask_uncalibrated=False)``) keeps the old behaviour. Products made before the
 change keep the diluted band until they are reprocessed.
 
+Wavelength scale (air or vacuum)
+--------------------------------
+
+A wavelength in air is shorter than the same light's wavelength in vacuum by
+the refractive index of air: over the HYPSO bands the vacuum wavelength is
+0.11 to 0.22 nm longer. No calibration file says which of the two its band
+wavelengths are. The package treats every band centre as a vacuum wavelength:
+F0 and the spectral response functions are built on the TSIS-1 solar spectrum,
+which is a vacuum spectrum. If a calibration's band centres were air
+wavelengths, F0 would be off by up to 0.72 % (HYPSO-2 band 5, 396.7 nm, at the
+Ca II H solar line; median band 0.055 %), and TOA reflectance by the same with
+the opposite sign (coupled-rt-gpu ``docs/WAVELENGTH_SCALE.md``).
+
+The catalog's spectral entries may state the scale (``wavelength_scale``,
+``vacuum`` or ``air``, with ``wavelength_scale_status`` saying how certain):
+
+* HYPSO-2 V2 and V3 (every release except V1): **likely vacuum, not
+  confirmed** (decision 2026-12-26). V3 was fitted in orbit and takes the scale
+  of its reference spectrum; solar references such as TSIS-1 are vacuum. V2's
+  origin is not recorded, but it lies 1.1 to 1.2 nm from the lab calibration,
+  more than any air-vacuum difference, so it is taken as fitted in orbit too.
+* HYPSO-2 V1 (the lab calibration): not stated yet. The lab labelled its lamp
+  lines with air wavelengths, right for an instrument in air; in orbit, with
+  the spectrograph in vacuum, the grating sends vacuum wavelength L to the
+  pixel that saw air wavelength L in the lab, to first order (the lenses'
+  change in vacuum has not been estimated).
+* HYPSO-1: not stated.
+
+L1B copies the stated scale into the global attributes ``wavelength_scale``
+and ``wavelength_scale_status``, which later levels keep. They are absent when
+the spectral calibration states none (also for custom files and experimental
+spectral files) and in products made with hypso 26.12.9 or older; for those,
+``spectral_version`` in ``metadata/processing/l1b`` names the calibration.
+Nothing is converted, so no product changes: a calibration labelled ``air``
+would need its band centres converted to vacuum before F0 and the SRFs.
+
 What gets recorded
 ------------------
 

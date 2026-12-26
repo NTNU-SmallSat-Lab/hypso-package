@@ -38,7 +38,8 @@ From :doc:`cal202408`: spectral V2 instead of the lab smile's row 608. Radiometr
 Known issues
 ------------
 
-As :doc:`cal202408`.
+As :doc:`cal202408`, except the wavelength scale: the V2 band wavelengths are likely vacuum wavelengths, not
+confirmed, as in :doc:`cal202502`.
 
 Used by
 -------

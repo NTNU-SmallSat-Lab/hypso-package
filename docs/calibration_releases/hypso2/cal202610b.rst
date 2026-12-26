@@ -41,7 +41,7 @@ From :doc:`cal202610`: spectral V2 instead of V3 (band centres 0.3 to 1.7 nm low
 Known issues
 ------------
 
-As :doc:`cal202610`. The band names are V2's while the smile is V3's, so the stated band wavelengths are up to 1.7 nm off; acceptable for OC-SMART, which is trained on these names.
+As :doc:`cal202610`. The band names are V2's while the smile is V3's, so the stated band wavelengths are up to 1.7 nm off; acceptable for OC-SMART, which is trained on these names. The V2 band wavelengths are likely vacuum wavelengths, not confirmed, as in :doc:`cal202502`.
 
 Used by
 -------
