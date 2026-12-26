@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Products and files &#8212; hypso 26.12.8-9-g52563f2e</title>
+    <title>Products and files &#8212; hypso 26.12.9-2-g8555732f</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=2c08924c"></script>
+    <script src="_static/documentation_options.js?v=3ace4c60"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'products';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Quick start" href="quickstart.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.8" />
+  <meta name="docsearch:version" content="26.12.9" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.8-9-g52563f2e</p>
+    <p class="title logo__title">hypso 26.12.9-2-g8555732f</p>
   
 </a></div>
     
@@ -687,7 +687,8 @@ default (netCDF BitRound: at most 3.1e-5 relative error, far below the sensor
 noise, about 40% smaller files; values stay float32 and NaN is kept; the
 <code class="docutils literal notranslate"><span class="pre">band_quantization</span></code> attribute says so); <code class="docutils literal notranslate"><span class="pre">write(significant_bits=None)</span></code>
 writes them lossless. Uncertainties keep 7 bits (0.4%). <code class="docutils literal notranslate"><span class="pre">product.write(datacube=True)</span></code> writes the cube as one 3D
-variable instead of one variable per band.</p>
+variable instead of one variable per band, with the band centres, FWHM and <code class="docutils literal notranslate"><span class="pre">band_index</span></code> as attributes with one
+value per band.</p>
 </section>
 <section id="band-subsets">
 <h2>Band subsets<a class="headerlink" href="#band-subsets" title="Link to this heading">#</a></h2>

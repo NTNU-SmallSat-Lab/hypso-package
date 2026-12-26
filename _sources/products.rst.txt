@@ -119,7 +119,8 @@ default (netCDF BitRound: at most 3.1e-5 relative error, far below the sensor
 noise, about 40% smaller files; values stay float32 and NaN is kept; the
 ``band_quantization`` attribute says so); ``write(significant_bits=None)``
 writes them lossless. Uncertainties keep 7 bits (0.4%). ``product.write(datacube=True)`` writes the cube as one 3D
-variable instead of one variable per band.
+variable instead of one variable per band, with the band centres, FWHM and ``band_index`` as attributes with one
+value per band.
 
 Band subsets
 ------------
