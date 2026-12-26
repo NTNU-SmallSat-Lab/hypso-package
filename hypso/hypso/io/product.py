@@ -283,16 +283,25 @@ def _product_from_bands(ds: xr.Dataset, names: list):
     return prefix, xr.DataArray(cube, dims=product_dims(ds), coords=coords)
 
 
-def _product_from_cube(name: str, var: xr.DataArray, wavelengths, sat_id: str):
-    wavelengths = np.asarray(wavelengths, dtype=float)
-    if "fwhm" in var.attrs and np.size(var.attrs["fwhm"]) == wavelengths.size:
-        fwhm = np.asarray(var.attrs["fwhm"], dtype=float)
-    else:
+def _product_from_cube(name: str, var: xr.DataArray, wavelengths, sat_id: str, dims: tuple):
+    def per_band(attr):
+        # atleast_1d: netCDF returns a one-band cube's attributes as scalars.
+        values = np.atleast_1d(var.attrs[attr]) if attr in var.attrs else None
+        return values if values is not None and values.size == var.shape[-1] else None
+
+    wavelengths = np.atleast_1d(np.asarray(wavelengths, dtype=float))
+    # files written before radiation_wavelengths and band_index were stored have neither
+    precise = per_band("radiation_wavelengths")
+    fwhm = per_band("fwhm")
+    if fwhm is None:
         fwhm = _fwhm_from_profile(sat_id, wavelengths)
     coords = {"wavelength": ("bands", np.around(wavelengths, 1)),
-              "radiation_wavelength": ("bands", wavelengths),
-              "fwhm": ("bands", fwhm)}
-    return name, xr.DataArray(var.values, dims=SPATIAL_DIMS + ("bands",), coords=coords)
+              "radiation_wavelength": ("bands", wavelengths if precise is None else precise.astype(float)),
+              "fwhm": ("bands", fwhm.astype(float))}
+    indices = per_band(BAND_INDEX)
+    if indices is not None:
+        coords[BAND_INDEX] = ("bands", indices.astype(int))
+    return name, xr.DataArray(var.values, dims=dims + ("bands",), coords=coords)
 
 
 def source_layout(path) -> str:
@@ -374,7 +383,7 @@ def read_product(path, wavelength_range=None, wavelengths=None, indices=None) ->
             wavelengths = var.attrs.get("wavelengths")
             if wavelengths is None or np.size(wavelengths) != var.shape[-1]:
                 wavelengths = _l1a_wavelengths(raw)
-            prefix, cube = _product_from_cube(cubes[0], var, wavelengths, sat_id)
+            prefix, cube = _product_from_cube(cubes[0], var, wavelengths, sat_id, spatial_dims(products))
             if prefix == "Lt" and root.attrs.get("processing_level") == "L1A" and np.issubdtype(var.dtype, np.integer):
                 prefix = "dn"       # the old ground software's L1A calls its raw counts Lt
 
@@ -509,7 +518,9 @@ def _root_dataset(tree: xr.DataTree, datacube: bool, significant_bits=SIGNIFICAN
     elif datacube:
         attrs = {"units": units, "long_name": long_name, "wavelength_units": "nanometers",
                  **({"standard_name": standard_name} if standard_name else {}),
-                 "fwhm": cube["fwhm"].values, "wavelengths": cube["wavelength"].values}
+                 "fwhm": cube["fwhm"].values, "wavelengths": cube["wavelength"].values,
+                 "radiation_wavelengths": cube["radiation_wavelength"].values,
+                 BAND_INDEX: band_indices(cube).astype(np.int32)}
         if has_geometry:
             attrs.update(geolocation)
         out[prefix] = xr.Variable(dims + ("bands",), cube.values, attrs)

@@ -102,6 +102,43 @@ def test_round_trip_is_exact(tmp_path):
     assert_same_file(first, second)
 
 
+def _on_grid(tree):
+    """The tree on a made-up UTM grid of the same shape."""
+    from pyproj import CRS
+    root = tree.to_dataset(inherit=False).rename({"lines": "y", "samples": "x"})
+    root = root.assign_coords(x=np.arange(SAMPLES) * 100.0, y=np.arange(LINES) * -100.0)
+    root["crs"] = ((), np.int32(0), CRS.from_epsg(32633).to_cf())
+    root.attrs.update(grid="utm33n_100m", grid_resolution=100.0, grid_resolution_x=100.0, grid_resolution_y=100.0)
+    return xr.DataTree(root)
+
+
+@pytest.mark.parametrize("gridded", [False, True])
+@pytest.mark.parametrize("bands", [None, [1, 2, 4], [2]])
+def test_datacube_reads_back_as_per_band_file(tmp_path, bands, gridded):
+    from hypso.processing.bands import select_bands
+    tree = _on_grid(_tree()) if gridded else _tree()
+    if bands:
+        tree = select_bands(tree, indices=bands)
+    write_product(tree, tmp_path / "cube.nc", datacube=True)
+    write_product(tree, tmp_path / "bands.nc")
+    cube, per_band = (read_product(tmp_path / f"{name}.nc").dataset["Lt"] for name in ("cube", "bands"))
+    xr.testing.assert_identical(cube, per_band)
+    np.testing.assert_array_equal(cube["radiation_wavelength"], WAVELENGTHS[bands or slice(None)])
+    np.testing.assert_array_equal(cube["band_index"], bands or np.arange(BANDS))
+
+
+def test_datacube_without_band_index(tmp_path):
+    """Files written before the cube stored band_index and radiation_wavelengths."""
+    path = tmp_path / "cube.nc"
+    write_product(_tree(), path, datacube=True)
+    with nc.Dataset(path, "a") as f:
+        f["Lt"].delncattr("band_index")
+        f["Lt"].delncattr("radiation_wavelengths")
+    cube = read_product(path).dataset["Lt"]
+    assert "band_index" not in cube.coords
+    np.testing.assert_array_equal(cube["radiation_wavelength"], np.around(WAVELENGTHS, 1))
+
+
 def test_written_layout(tmp_path):
     path = tmp_path / "a.nc"
     write_product(_tree(), path)
