@@ -110,6 +110,9 @@ Global attributes
    ``product_format_version`` (``3.0``; files without it are format 1;
    opening a file with a newer format than the installed package's warns),
    ``georeferenced`` (L1B: ``true`` or ``false``),
+   ``wavelength_scale`` and ``wavelength_scale_status`` (L1B and later, when
+   the spectral calibration states whether its band wavelengths are air or
+   vacuum wavelengths; :doc:`calibration`),
    ``date_created``, geographic bounds, and ``history`` with one line per
    processing step.
 

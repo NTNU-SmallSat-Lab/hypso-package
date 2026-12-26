@@ -55,6 +55,10 @@ Known issues
   coefficients are noisier.
 * Band wavelengths are exact only for windows centred on detector row 608.
 * Band 6 (about 400 nm) is diluted by zero columns and set to 0 in L1B since 2026-12-13.
+* **Wavelength scale not stated** (no decision yet). The lab labelled its lamp lines with air wavelengths, right for an
+  instrument in air. In orbit, with the spectrograph in vacuum, the grating sends vacuum wavelength L to the pixel
+  that saw air wavelength L in the lab, to first order; the lenses' change in vacuum has not been estimated. The
+  catalog states no ``wavelength_scale`` for V1, so L1B records none (:doc:`/calibration`, wavelength scale).
 
 Used by
 -------

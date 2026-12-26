@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>cal202408 (HYPSO-2 V1) &#8212; hypso 26.12.9-2-g8555732f</title>
+    <title>cal202408 (HYPSO-2 V1) &#8212; hypso 26.12.9-4-g5a2db5ab</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=3ace4c60"></script>
+    <script src="../../_static/documentation_options.js?v=e59deb96"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'calibration_releases/hypso2/cal202408';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-2-g8555732f</p>
+    <p class="title logo__title">hypso 26.12.9-4-g5a2db5ab</p>
   
 </a></div>
     
@@ -637,6 +637,10 @@ detector row 608 for wide captures), user decision 2026-10-28. In the package si
 coefficients are noisier.</p></li>
 <li><p>Band wavelengths are exact only for windows centred on detector row 608.</p></li>
 <li><p>Band 6 (about 400 nm) is diluted by zero columns and set to 0 in L1B since 2026-12-13.</p></li>
+<li><p><strong>Wavelength scale not stated</strong> (no decision yet). The lab labelled its lamp lines with air wavelengths, right for an
+instrument in air. In orbit, with the spectrograph in vacuum, the grating sends vacuum wavelength L to the pixel
+that saw air wavelength L in the lab, to first order; the lenses’ change in vacuum has not been estimated. The
+catalog states no <code class="docutils literal notranslate"><span class="pre">wavelength_scale</span></code> for V1, so L1B records none (<a class="reference internal" href="../../calibration.html"><span class="doc">Calibration coefficients</span></a>, wavelength scale).</p></li>
 </ul>
 </section>
 <section id="used-by">

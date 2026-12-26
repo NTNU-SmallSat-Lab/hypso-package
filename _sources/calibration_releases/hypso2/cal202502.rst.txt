@@ -50,6 +50,12 @@ Known issues
 * The V2 smile matrix has 1172 rows and is cropped as if it had 1216, so it is applied about 27 rows off (effect at
   most 0.17 nm, median 0.06 nm).
 * Release date not known exactly (assumed February 2025).
+* **Wavelength scale: likely vacuum, not confirmed** (decision 2026-12-26). No calibration file says whether the band
+  wavelengths are air or vacuum wavelengths (they differ by 0.11 to 0.22 nm over the bands). V2's origin is not
+  recorded, but its band centres lie 1.1 to 1.2 nm from the lab calibration's, more than any air-vacuum difference, so
+  it is taken as fitted in orbit, which takes the scale of the reference spectrum (solar references such as TSIS-1
+  are vacuum). The catalog states ``wavelength_scale: vacuum``, and L1B records it (hypso newer than 26.12.9). No
+  numbers change (:doc:`/calibration`, wavelength scale).
 
 Used by
 -------

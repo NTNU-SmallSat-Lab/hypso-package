@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Calibration coefficients &#8212; hypso 26.12.9-2-g8555732f</title>
+    <title>Calibration coefficients &#8212; hypso 26.12.9-4-g5a2db5ab</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=3ace4c60"></script>
+    <script src="_static/documentation_options.js?v=e59deb96"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'calibration';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-2-g8555732f</p>
+    <p class="title logo__title">hypso 26.12.9-4-g5a2db5ab</p>
   
 </a></div>
     
@@ -944,6 +944,40 @@ from 449 nm, OC-SMART from 434 nm), so only the 400 nm output band changes.</p>
 <span class="pre">mask_uncalibrated=False)</span></code>) keeps the old behaviour. Products made before the
 change keep the diluted band until they are reprocessed.</p>
 </section>
+<section id="wavelength-scale-air-or-vacuum">
+<h2>Wavelength scale (air or vacuum)<a class="headerlink" href="#wavelength-scale-air-or-vacuum" title="Link to this heading">#</a></h2>
+<p>A wavelength in air is shorter than the same light’s wavelength in vacuum by
+the refractive index of air: over the HYPSO bands the vacuum wavelength is
+0.11 to 0.22 nm longer. No calibration file says which of the two its band
+wavelengths are. The package treats every band centre as a vacuum wavelength:
+F0 and the spectral response functions are built on the TSIS-1 solar spectrum,
+which is a vacuum spectrum. If a calibration’s band centres were air
+wavelengths, F0 would be off by up to 0.72 % (HYPSO-2 band 5, 396.7 nm, at the
+Ca II H solar line; median band 0.055 %), and TOA reflectance by the same with
+the opposite sign (coupled-rt-gpu <code class="docutils literal notranslate"><span class="pre">docs/WAVELENGTH_SCALE.md</span></code>).</p>
+<p>The catalog’s spectral entries may state the scale (<code class="docutils literal notranslate"><span class="pre">wavelength_scale</span></code>,
+<code class="docutils literal notranslate"><span class="pre">vacuum</span></code> or <code class="docutils literal notranslate"><span class="pre">air</span></code>, with <code class="docutils literal notranslate"><span class="pre">wavelength_scale_status</span></code> saying how certain):</p>
+<ul class="simple">
+<li><p>HYPSO-2 V2 and V3 (every release except V1): <strong>likely vacuum, not
+confirmed</strong> (decision 2026-12-26). V3 was fitted in orbit and takes the scale
+of its reference spectrum; solar references such as TSIS-1 are vacuum. V2’s
+origin is not recorded, but it lies 1.1 to 1.2 nm from the lab calibration,
+more than any air-vacuum difference, so it is taken as fitted in orbit too.</p></li>
+<li><p>HYPSO-2 V1 (the lab calibration): not stated yet. The lab labelled its lamp
+lines with air wavelengths, right for an instrument in air; in orbit, with
+the spectrograph in vacuum, the grating sends vacuum wavelength L to the
+pixel that saw air wavelength L in the lab, to first order (the lenses’
+change in vacuum has not been estimated).</p></li>
+<li><p>HYPSO-1: not stated.</p></li>
+</ul>
+<p>L1B copies the stated scale into the global attributes <code class="docutils literal notranslate"><span class="pre">wavelength_scale</span></code>
+and <code class="docutils literal notranslate"><span class="pre">wavelength_scale_status</span></code>, which later levels keep. They are absent when
+the spectral calibration states none (also for custom files and experimental
+spectral files) and in products made with hypso 26.12.9 or older; for those,
+<code class="docutils literal notranslate"><span class="pre">spectral_version</span></code> in <code class="docutils literal notranslate"><span class="pre">metadata/processing/l1b</span></code> names the calibration.
+Nothing is converted, so no product changes: a calibration labelled <code class="docutils literal notranslate"><span class="pre">air</span></code>
+would need its band centres converted to vacuum before F0 and the SRFs.</p>
+</section>
 <section id="what-gets-recorded">
 <h2>What gets recorded<a class="headerlink" href="#what-gets-recorded" title="Link to this heading">#</a></h2>
 <p>Each L1B (and every later level) records in <code class="docutils literal notranslate"><span class="pre">metadata/processing/l1b</span></code>:
@@ -1045,6 +1079,7 @@ What it is and where it came from: <a class="reference internal" href="coefficie
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pre-made-files-and-the-detector-area">Pre-made files and the detector area</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mixing-versions">Mixing versions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bands-the-radiometric-matrix-does-not-cover">Bands the radiometric matrix does not cover</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wavelength-scale-air-or-vacuum">Wavelength scale (air or vacuum)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-gets-recorded">What gets recorded</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#adding-coefficients">Adding coefficients</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#keystone-optional-unreviewed">Keystone (optional, unreviewed)</a></li>

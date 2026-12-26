@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Products and files &#8212; hypso 26.12.9-2-g8555732f</title>
+    <title>Products and files &#8212; hypso 26.12.9-4-g5a2db5ab</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=3ace4c60"></script>
+    <script src="_static/documentation_options.js?v=e59deb96"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'products';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-2-g8555732f</p>
+    <p class="title logo__title">hypso 26.12.9-4-g5a2db5ab</p>
   
 </a></div>
     
@@ -677,6 +677,9 @@ used, ground control points, spectral response functions (L1C and L2A,
 <code class="docutils literal notranslate"><span class="pre">product_format_version</span></code> (<code class="docutils literal notranslate"><span class="pre">3.0</span></code>; files without it are format 1;
 opening a file with a newer format than the installed package’s warns),
 <code class="docutils literal notranslate"><span class="pre">georeferenced</span></code> (L1B: <code class="docutils literal notranslate"><span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">false</span></code>),
+<code class="docutils literal notranslate"><span class="pre">wavelength_scale</span></code> and <code class="docutils literal notranslate"><span class="pre">wavelength_scale_status</span></code> (L1B and later, when
+the spectral calibration states whether its band wavelengths are air or
+vacuum wavelengths; <a class="reference internal" href="calibration.html"><span class="doc">Calibration coefficients</span></a>),
 <code class="docutils literal notranslate"><span class="pre">date_created</span></code>, geographic bounds, and <code class="docutils literal notranslate"><span class="pre">history</span></code> with one line per
 processing step.</p>
 </dd>

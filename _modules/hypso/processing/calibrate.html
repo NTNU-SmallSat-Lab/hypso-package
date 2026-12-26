@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.calibrate &#8212; hypso 26.12.9-2-g8555732f</title>
+    <title>hypso.processing.calibrate &#8212; hypso 26.12.9-4-g5a2db5ab</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=3ace4c60"></script>
+    <script src="../../../_static/documentation_options.js?v=e59deb96"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/calibrate';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-2-g8555732f</p>
+    <p class="title logo__title">hypso 26.12.9-4-g5a2db5ab</p>
   
 </a></div>
     
@@ -587,6 +587,8 @@
     <span class="n">selected</span><span class="p">[</span><span class="s2">"fwhm"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fwhm"</span><span class="p">)</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"crop_modes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"crop_modes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"calibrated_from_column"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"calibrated_from_column"</span><span class="p">)</span>
+    <span class="n">selected</span><span class="p">[</span><span class="s2">"wavelength_scale"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wavelength_scale"</span><span class="p">)</span>
+    <span class="n">selected</span><span class="p">[</span><span class="s2">"wavelength_scale_status"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wavelength_scale_status"</span><span class="p">)</span>
     <span class="n">selected</span><span class="p">[</span><span class="s2">"capture_type_files_skipped"</span><span class="p">]</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"capture_type_files_skipped"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="n">spec</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">experimental</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">selected</span><span class="p">,</span> <span class="n">files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"selection"</span><span class="p">))</span>
@@ -714,6 +716,7 @@
         <span class="c1"># including the full-frame file used when a pre-made one is for another area, is cropped and binned.</span>
         <span class="n">crop_modes</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"crop_modes"</span><span class="p">,</span> <span class="p">{})</span>
     <span class="n">calibrated_from_column</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"calibrated_from_column"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">wavelength_scale</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"wavelength_scale"</span><span class="p">,</span> <span class="s2">"wavelength_scale_status"</span><span class="p">)}</span>
     <span class="n">skipped</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"capture_type_files_skipped"</span><span class="p">,</span> <span class="p">[])</span>
     <span class="n">rad_coeffs</span> <span class="o">=</span> <span class="n">_load</span><span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="s2">"radiometric"</span><span class="p">],</span> <span class="s2">"radiometric"</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span>
                        <span class="n">crop_mode</span><span class="o">=</span><span class="n">crop_modes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"radiometric"</span><span class="p">,</span> <span class="s2">"crop_and_bin"</span><span class="p">))</span>
@@ -772,6 +775,9 @@
     <span class="n">out</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"processing_level"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"L1B"</span>
     <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_FILE_KINDS</span><span class="p">:</span>
         <span class="n">out</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">_file"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="n">kind</span><span class="p">])</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="k">if</span> <span class="n">files</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"None"</span>
+    <span class="k">if</span> <span class="n">wavelength_scale</span><span class="p">[</span><span class="s2">"wavelength_scale"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># the band wavelengths' scale as the spectral calibration states it (no conversion: see the catalog)</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">wavelength_scale</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">})</span>
 
     <span class="c1"># metadata/corrections: the coefficients applied, kept with the product.</span>
     <span class="k">if</span> <span class="n">rad_coeffs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
