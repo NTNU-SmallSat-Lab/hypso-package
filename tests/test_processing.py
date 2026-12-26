@@ -261,3 +261,19 @@ def test_experimental_calibration_end_to_end(l1a, tmp_path):
     release = l1a_to_l1b(l1a.tree, "abs", version="V3.1")["metadata/processing/l1b"].attrs
     assert release["calibration_release"] == "cal202610" and release["calibration_release_date"] == "2026-10-29"
     assert "calibration_experimental" not in release
+
+
+def test_wavelength_scale_recorded(products, l1a, tmp_path):
+    # L1B states the spectral calibration's wavelength scale (V2 here, likely vacuum), the later levels and the file
+    # keep it; the lab calibration and an experimental spectral file state none
+    from hypso.calibration import catalog
+    from hypso.io.product import read_product, write_product
+    for level in ("l1b_raw", "l1b", "l1c"):
+        assert products[level].tree.attrs["wavelength_scale"] == "vacuum", level
+        assert products[level].tree.attrs["wavelength_scale_status"].startswith("likely, not confirmed")
+    write_product(products["l1c"].tree, tmp_path / "l1c.nc")
+    assert read_product(tmp_path / "l1c.nc").attrs["wavelength_scale"] == "vacuum"
+    assert "wavelength_scale" not in l1a_to_l1b(l1a.tree, "lab", version="V1").attrs
+    spectral = catalog.calibration_files("hypso2", version="V3.1")["spectral"]
+    spec = {"id": "exp-spectral", "base": "cal202610", "spectral": str(spectral), "note": "V3 spectral as a file, a test"}
+    assert "wavelength_scale" not in l1a_to_l1b(l1a.tree, "abs", version=spec).attrs

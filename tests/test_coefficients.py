@@ -17,7 +17,8 @@ CATALOG = catalog.load("hypso2")
 
 def _names(files):
     return {k: (Path(str(v)).name if v is not None else None) for k, v in files.items()
-            if k not in ("selection", "crop_modes", "calibrated_from_column", "capture_type_files_skipped")}
+            if k not in ("selection", "crop_modes", "calibrated_from_column", "wavelength_scale",
+                         "wavelength_scale_status", "capture_type_files_skipped")}
 
 
 def test_default_is_abs_v31():
@@ -143,6 +144,26 @@ def test_wide_captures_use_the_wide_v31_abs_matrix():
         assert "wide" not in _names(files)["radiometric"] and files["crop_modes"] == {}
 
 
+@pytest.mark.parametrize("coeff_type, version", [("abs", "V3.1"), ("abs", "V3.1v2spec"), ("abs", "V2"),
+                                                  ("lab", "V1v2spec")])
+def test_wavelength_scale_of_v2_and_later(coeff_type, version):
+    """The V2 and V3 spectral calibrations: likely vacuum, not confirmed (user decision 2026-12-26)."""
+    files = get_hypso2_calibration_files(coeff_type=coeff_type, version=version)
+    assert files["wavelength_scale"] == "vacuum"
+    assert files["wavelength_scale_status"].startswith("likely, not confirmed (user decision 2026-12-26)")
+
+
+def test_wavelength_scale_not_stated():
+    """The lab calibration (V1) and HYPSO-1 state no scale yet; a stated one is vacuum or air, with a status."""
+    lab = get_hypso2_calibration_files(coeff_type="lab", version="V1")
+    assert lab["wavelength_scale"] is None and lab["wavelength_scale_status"] is None
+    assert catalog.calibration_files("hypso1", "wide")["wavelength_scale"] is None
+    for sensor in ("hypso1", "hypso2"):
+        for entry in catalog.load(sensor)["spectral"].values():
+            if "wavelength_scale" in entry:
+                assert entry["wavelength_scale"] in ("vacuum", "air") and entry["wavelength_scale_status"]
+
+
 def test_calibrated_from_column():
     # first detector column calibrated on every slit row (zero share of the matrices, 2026-12-13)
     assert get_hypso2_calibration_files()["calibrated_from_column"] == 493
@@ -170,7 +191,9 @@ def test_hypso1_versions_and_names():
     assert resolve1("moved") == {"coeff_type": "moved", "release": "V2", "release_id": "cal202502", "release_date": "2025-02",
                                  "radiometric": "V2/moved", "smile": "V1",
                                  "destriping": "V1", "spectral": "V2", "spectral_full_frame": "V2", "fwhm": None}
-    names = lambda f: {k: (Path(str(v)).name if v else None) for k, v in f.items() if k not in ("crop_modes", "selection", "calibrated_from_column", "capture_type_files_skipped")}
+    names = lambda f: {k: (Path(str(v)).name if v else None) for k, v in f.items()
+                       if k not in ("crop_modes", "selection", "calibrated_from_column", "wavelength_scale",
+                                    "wavelength_scale_status", "capture_type_files_skipped")}
     v31 = get_hypso1_calibration_files("wide")
     assert names(v31)["radiometric"] == "radiometric_calibration_matrix_HYPSO-1_wide_v31.npz"
     assert names(v31)["smile"] == "smile_correction_matrix_HYPSO-1_full_sobel_v3.npz"

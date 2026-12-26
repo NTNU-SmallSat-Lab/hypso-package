@@ -161,6 +161,8 @@ def calibration_files(sensor: str, capture_type=None, coeff_type=None, version=N
     their FWHM; None: use the sensor profile's), "crop_modes": {kind: crop} for
     capture-type files that declare one, "calibrated_from_column": the
     radiometric entry's first fully calibrated detector column or None,
+    "wavelength_scale" and "wavelength_scale_status": the spectral entry's
+    ("vacuum" or "air", and how certain), or None where it states none,
     "capture_type_files_skipped": the corrections whose capture-type file was
     not used because its area is not the capture's, "selection": resolve(...)
     (plus "radiometric_capture_type" when a capture-type radiometric file was
@@ -171,6 +173,7 @@ def calibration_files(sensor: str, capture_type=None, coeff_type=None, version=N
     known = catalog.get("known_capture_types")
     if known is not None and capture_type not in known:
         return {**{c: None for c in CORRECTIONS}, "crop_modes": {}, "calibrated_from_column": None,
+                "wavelength_scale": None, "wavelength_scale_status": None,
                 "capture_type_files_skipped": [], "selection": selection}
     radiometric_version, variant = selection["radiometric"].split("/")
     crop_modes = {}
@@ -216,6 +219,9 @@ def calibration_files(sensor: str, capture_type=None, coeff_type=None, version=N
     out["capture_type_files_skipped"] = skipped
     override = capture_type_entry("radiometric", radiometric) or {}
     out["calibrated_from_column"] = override.get("calibrated_from_column", radiometric.get("calibrated_from_column"))
+    spectral = catalog["spectral"][selection["spectral"]] if selection.get("spectral") else {}
+    out["wavelength_scale"] = spectral.get("wavelength_scale")
+    out["wavelength_scale_status"] = spectral.get("wavelength_scale_status")
     out["selection"] = selection
     logger.debug("%s coefficients: %s", sensor, selection)
     return out

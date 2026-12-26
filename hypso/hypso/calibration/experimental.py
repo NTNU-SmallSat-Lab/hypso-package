@@ -87,6 +87,8 @@ def apply(spec: dict, files: dict, selection: dict | None) -> tuple[dict, dict]:
     out["capture_type_files_skipped"] = [k for k in out.get("capture_type_files_skipped") or [] if k not in spec]
     if "radiometric" in spec:          # the base matrix's first calibrated column says nothing about another matrix
         out["calibrated_from_column"] = None
+    if "spectral" in spec:             # nor the base wavelengths' scale about other wavelengths
+        out["wavelength_scale"] = out["wavelength_scale_status"] = None
     sel = dict(base)
     sel.update({"release": "experimental", "release_id": spec["id"], "release_date": str(spec.get("date", "") or ""),
                 "base_release": base.get("release_id", base.get("release", "")), "note": str(spec.get("note", "") or "")})

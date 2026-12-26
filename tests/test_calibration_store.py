@@ -69,7 +69,8 @@ def test_release_files_cover_the_selection():
                 for coeff_type in variants:
                     chosen = catalog.calibration_files(sensor, capture_type, coeff_type, release, fetch=False)
                     used = {str(p.relative_to(store.checkout_dir(sensor))) for k, p in chosen.items()
-                            if k not in ("selection", "crop_modes", "calibrated_from_column", "capture_type_files_skipped")
+                            if k not in ("selection", "crop_modes", "calibrated_from_column", "wavelength_scale",
+                                         "wavelength_scale_status", "capture_type_files_skipped")
                             and p is not None}
                     assert used <= listed, (sensor, release, capture_type, coeff_type)
 

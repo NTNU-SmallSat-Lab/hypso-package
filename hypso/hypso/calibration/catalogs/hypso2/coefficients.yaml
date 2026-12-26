@@ -30,6 +30,14 @@
 # area, declared in `aoi` with capture_config's names (aoi_x, aoi_y,
 # column_count, row_count, bin_factor). A capture of that type whose area
 # differs gets the entry's full-frame `file` instead, cropped to its area.
+#
+# wavelength_scale (spectral, optional): "vacuum" or "air", the scale of the
+# band wavelengths, with wavelength_scale_status saying how certain it is.
+# L1B writes both as global attributes; an entry without it states no scale.
+# Nothing is converted: the package treats every band centre as a vacuum
+# wavelength (the TSIS-1 solar spectrum that F0 and the SRFs are built on is a
+# vacuum spectrum), so a calibration labelled "air" would need converting
+# first. No calibration file says which scale it uses (2026-12-26).
 
 default_coeff_type: abs
 default_release: V3.1
@@ -90,12 +98,23 @@ smile:
 spectral:
   V3:
     file: spectral/spectral_array_calibrated_poly_full_v3.npz
+    wavelength_scale: vacuum
+    wavelength_scale_status: >-
+      likely, not confirmed (user decision 2026-12-26): fitted in orbit, so it
+      takes the scale of its reference spectrum; solar references such as
+      TSIS-1 are vacuum. No calibration file states its scale.
     description: >-
       Shifts band centres by +0.3 to +1.7 nm relative to V2, which renames the
       integer-wavelength bands (Lt_<nm>, rhot_<nm>) that OC-SMART's HYPSO band
       table and POLYMER band settings select by name.
   V2:
     file: spectral/spectral_array_calibrated_poly_full_v2.npz
+    wavelength_scale: vacuum
+    wavelength_scale_status: >-
+      likely, not confirmed (user decision 2026-12-26): its origin is not
+      recorded, but it lies 1.1-1.2 nm below the lab calibration (V1), more
+      than any air-vacuum difference (0.11-0.22 nm), so it is taken as fitted
+      in orbit. No calibration file states its scale.
     description: Polynomial fit over the whole spectrum (was spectral_array_calibrated_poly_full.npz).
   V1:
     file: spectral/h2_spectral_array_lab_smile_row608.npz
@@ -106,6 +125,12 @@ spectral:
       wavelengths there (user decision 2026-10-28; production polymer_v1
       2b560445). Exact only for windows centred on row 608. The lab polynomial
       is 0.13 nm below it (median), the old lab centre row 0.06 nm.
+      Wavelength scale not stated (no decision yet): the lab labelled its lamp
+      lines with air wavelengths (FWHM_LOOKUP_WL in hypso.sensors.hypso2),
+      right for an instrument in air. In orbit, with the spectrograph in
+      vacuum, the grating sends vacuum wavelength L to the pixel that saw air
+      wavelength L in the lab, to first order; how the lenses change in vacuum
+      has not been estimated.
 
 # No destriping coefficients for HYPSO-2 in any version.
 
