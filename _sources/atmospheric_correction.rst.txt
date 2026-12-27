@@ -57,6 +57,9 @@ from it, so ``ncdump -h``, Panoply or SNAP show them:
                        ``unknown: ...`` when it cannot be told. POLYMER and
                        OC-SMART stop without ancillary data, so never ``none``.
                        Not written by MACHI and DPS
+``ac_author``          toybox only: its author, Cameron Louis Penne
+``ac_reference``       toybox only: how to cite it (as its README and
+                       CITATION.cff give it)
 =====================  ==========================================================
 
 Every method produces one of two quantities, named in the file name

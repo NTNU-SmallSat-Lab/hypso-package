@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.atmospheric &#8212; hypso 26.12.9-4-g5a2db5ab</title>
+    <title>hypso.processing.atmospheric &#8212; hypso 26.12.9-6-gd9fc8f2c</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=e59deb96"></script>
+    <script src="../../../_static/documentation_options.js?v=78910e97"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/atmospheric';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-4-g5a2db5ab</p>
+    <p class="title logo__title">hypso 26.12.9-6-gd9fc8f2c</p>
   
 </a></div>
     
@@ -1318,6 +1318,12 @@
 <span class="c1">#: toybox's model bundle unless the configuration or the call names another. Its reader checks the satellite,</span>
 <span class="c1">#: calibration release and SRFs against the bundle, so _REQUIRED_RELEASES has no entry.</span>
 <span class="n">TOYBOX_BUNDLE</span> <span class="o">=</span> <span class="s2">"toybox-hypso2-v31-202611-ssa-aw"</span>
+<span class="c1">#: toybox's author and how to cite it (its README and CITATION.cff, toybox-ac PR #44), in every toybox file's global</span>
+<span class="c1">#: attributes (ac_author, ac_reference).</span>
+<span class="n">TOYBOX_AUTHOR</span> <span class="o">=</span> <span class="s2">"Cameron Louis Penne"</span>
+<span class="n">TOYBOX_REFERENCE</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Penne, C. L. (2026). Toybox: atmospheric correction for HYPSO-2 by neural networks trained on radiative "</span>
+                    <span class="s2">"transfer simulations [Computer software, not published]. NTNU SmallSat Lab, Norwegian University of "</span>
+                    <span class="s2">"Science and Technology."</span><span class="p">)</span>
 <span class="c1">#: toybox_flags bits: toybox's ood_flag, with its fill value 255 turned into a bit of its own.</span>
 <span class="n">TOYBOX_FLAGS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"rho_rc_residual"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"mahalanobis"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"geometry"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">"glint_risk"</span><span class="p">:</span> <span class="mi">8</span><span class="p">,</span> <span class="s2">"land"</span><span class="p">:</span> <span class="mi">16</span><span class="p">,</span> <span class="s2">"cloud"</span><span class="p">:</span> <span class="mi">32</span><span class="p">,</span>
                 <span class="s2">"aot_out_of_range"</span><span class="p">:</span> <span class="mi">64</span><span class="p">,</span> <span class="s2">"not_processed"</span><span class="p">:</span> <span class="mi">128</span><span class="p">,</span> <span class="s2">"muddy_chlorophyll_unreliable"</span><span class="p">:</span> <span class="mi">256</span><span class="p">}</span>
@@ -1486,6 +1492,7 @@
                                       <span class="s2">"ancillary"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"ancillary"</span><span class="p">]},</span>
                   <span class="n">settings_user</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
     <span class="n">ac</span><span class="p">[</span><span class="s2">"ac_ancillary"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ancillary_label</span><span class="p">(</span><span class="n">anc</span><span class="p">)</span>
+    <span class="n">ac</span><span class="p">[</span><span class="s2">"ac_author"</span><span class="p">],</span> <span class="n">ac</span><span class="p">[</span><span class="s2">"ac_reference"</span><span class="p">]</span> <span class="o">=</span> <span class="n">TOYBOX_AUTHOR</span><span class="p">,</span> <span class="n">TOYBOX_REFERENCE</span>
     <span class="k">return</span> <span class="n">_l2a_tree</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="s2">"toybox"</span><span class="p">,</span> <span class="s2">"Rrs"</span><span class="p">,</span> <span class="n">cube</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="n">ac</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">intermediates</span><span class="o">=</span><span class="n">aux</span><span class="p">)</span>
 
 
