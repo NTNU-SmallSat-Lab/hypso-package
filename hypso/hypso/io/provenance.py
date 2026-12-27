@@ -119,8 +119,9 @@ def calibration_attrs(sensor: str, files: dict) -> dict:
 #: metadata/processing: ac_tool, ac_version, ac_git_commit, ac_git_dirty and any other ac_*_git_commit /
 #: ac_*_git_dirty / ac_*_version component (e.g. POLYMER's eoread reader). ac_ancillary: where the ancillary values
 #: came from ("<source>; <details>"), "none: ..." when the method used fixed values, "unknown: ..." when it cannot be
-#: told (toybox, ACOLITE, POLYMER, OC-SMART).
-AC_GLOBAL_ATTRS = ("ac_tool", "ac_version", "ac_git_commit", "ac_git_dirty", "ac_ancillary")
+#: told (toybox, ACOLITE, POLYMER, OC-SMART). ac_author and ac_reference: who made the method and how to cite it
+#: (toybox).
+AC_GLOBAL_ATTRS = ("ac_tool", "ac_version", "ac_git_commit", "ac_git_dirty", "ac_ancillary", "ac_author", "ac_reference")
 
 
 def ac_global_attrs(ac: dict) -> dict:

@@ -179,9 +179,10 @@ def test_toybox_without_ancillary(stub, l1c, tmp_path):
     assert settings["mode"] == "onboard" and settings["mode_asked"] == "ancillary" and "no ancillary files" in settings["ancillary"]["fallback"]
     (tmp_path / "out").mkdir()
     l2a.write(out_dir=tmp_path / "out")
-    for path in (tmp_path / "out").iterdir():                   # every toybox file carries it
+    for path in (tmp_path / "out").iterdir():                   # every toybox file carries it, and its author
         with netCDF4.Dataset(path) as f:
             assert f.ac_ancillary.startswith("none:"), path.name
+            assert f.ac_author == "Cameron Louis Penne" and f.ac_reference.startswith("Penne, C. L. (2026). Toybox"), path.name
     asked = l1c.correct_atmosphere("toybox", config=stub, mode="onboard").tree.dataset.attrs["ac_ancillary"]
     assert asked == "none: fixed values (onboard)"
     with_values = l1c.correct_atmosphere("toybox", config=stub).tree.dataset.attrs["ac_ancillary"]
