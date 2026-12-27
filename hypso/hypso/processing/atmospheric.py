@@ -775,6 +775,12 @@ def _capture_id(tree: xr.DataTree) -> str:
 #: toybox's model bundle unless the configuration or the call names another. Its reader checks the satellite,
 #: calibration release and SRFs against the bundle, so _REQUIRED_RELEASES has no entry.
 TOYBOX_BUNDLE = "toybox-hypso2-v31-202611-ssa-aw"
+#: toybox's author and how to cite it (its README and CITATION.cff, toybox-ac PR #44), in every toybox file's global
+#: attributes (ac_author, ac_reference).
+TOYBOX_AUTHOR = "Cameron Louis Penne"
+TOYBOX_REFERENCE = ("Penne, C. L. (2026). Toybox: atmospheric correction for HYPSO-2 by neural networks trained on radiative "
+                    "transfer simulations [Computer software, not published]. NTNU SmallSat Lab, Norwegian University of "
+                    "Science and Technology.")
 #: toybox_flags bits: toybox's ood_flag, with its fill value 255 turned into a bit of its own.
 TOYBOX_FLAGS = {"rho_rc_residual": 1, "mahalanobis": 2, "geometry": 4, "glint_risk": 8, "land": 16, "cloud": 32,
                 "aot_out_of_range": 64, "not_processed": 128, "muddy_chlorophyll_unreliable": 256}
@@ -943,6 +949,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
                                       "ancillary": result["ancillary"]},
                   settings_user=options)
     ac["ac_ancillary"] = ancillary_label(anc)
+    ac["ac_author"], ac["ac_reference"] = TOYBOX_AUTHOR, TOYBOX_REFERENCE
     return _l2a_tree(tree, "toybox", "Rrs", cube, parameters, ac, variables, intermediates=aux)
 
 
