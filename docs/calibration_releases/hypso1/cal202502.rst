@@ -44,6 +44,8 @@ From :doc:`cal202309`: ``moved`` gains (shifted coefficients that fixed the stri
 Known issues
 ------------
 
+Since 2026-12-28 L1B zeroes the bands this release's matrices do not calibrate fully (``calibrated_from_column`` 468 for both the abs and moved sets, :doc:`/calibration`): band 3 on a standard AOI (detector column 428, bin 9).
+
 Release date not known exactly.
 
 Its smile and destriping are V1's: see :doc:`cal202309` for the four wide captures that start at detector row 0.

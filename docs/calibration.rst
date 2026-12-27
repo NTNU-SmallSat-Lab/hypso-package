@@ -282,15 +282,26 @@ wavelength is below 400 nm, which band 6 is not (400.4 nm on the smile grid).
 Since 2026-12-13, L1B sets to 0 every band whose centre detector column lies
 before the radiometric entry's ``calibrated_from_column`` in the catalog: the
 first full-frame column whose coefficient is non-zero on every slit row
-(V3.1 and V3: 493, V2: 488, V1: 491; HYPSO-1 has none, so nothing changes
-there). The mask is applied after smile and destriping. Zeroing before smile
+(V3.1 and V3: 493, V2: 488, V1: 491). The mask is applied after smile and destriping. Zeroing before smile
 would change band 7 by up to 5% at the swath edges, through the spline. No
 atmospheric correction fits on band 6 (ACOLITE's DSF uses 450-800 nm, POLYMER
 from 449 nm, OC-SMART from 434 nm), so only the 400 nm output band changes.
 
+HYPSO-1 since 2026-12-28 (until then it had no ``calibrated_from_column``):
+V3.1 462, V2 468, V1 465, by the same rule. On a nominal, wide or custom AOI
+(x 428, bin 9) that zeroes band 3 (401 nm): 18 % of its V3.1 coefficients are
+zero, and nominal L1C read 401/408 nm about 0.90 where the Rayleigh slope gives
+about 1.05. The pre-binned wide V3.1 file has its own value, 473, which also
+zeroes band 4 (404 nm): that file's bands 3 and 4 are 0.71 and 0.75 x the full
+V3.1 matrix binned on the same area (bands 5 and 6: 0.993 and 0.999), and in 36
+wide L1C 401/408 nm and 404/408 nm read 0.64 and 0.80 (median), against 0.90 and
+1.05-1.06 in nominal and custom captures. Bands 5 to 119 are unchanged (checked
+bit for bit on a wide and a nominal capture). No atmospheric correction in the
+package fits on these bands.
+
 ``l1a_to_l1b(..., mask_uncalibrated=False)`` (or ``calibrate(...,
 mask_uncalibrated=False)``) keeps the old behaviour. Products made before the
-change keep the diluted band until they are reprocessed.
+change keep the diluted band(s) until they are reprocessed.
 
 Wavelength scale (air or vacuum)
 --------------------------------

@@ -43,6 +43,8 @@ From :doc:`cal202610`: spectral V2 instead of V3.
 Known issues
 ------------
 
+Since 2026-12-28 L1B zeroes the bands the V3.1 radiometric matrices do not calibrate fully, as for :doc:`cal202610` (band 3 on nominal and custom captures; bands 3 and 4 on wide captures, whose pre-binned file has them 25-30 % low).
+
 As :doc:`cal202610`.
 
 Used by

@@ -180,6 +180,37 @@ def test_calibrated_from_column():
         assert full[0] == entry["calibrated_from_column"], (version, variant)
 
 
+def test_hypso1_calibrated_from_column():
+    # 2026-12-28: HYPSO-1 as HYPSO-2 (first column non-zero on every slit row), and the pre-binned wide V3.1 file's own
+    # value: its bands 3 and 4 (401, 404 nm) are 0.71 and 0.75 x the full matrix binned on the same area
+    files = partial(catalog.calibration_files, "hypso1")
+    cat = catalog.load("hypso1")
+    assert files("nominal")["calibrated_from_column"] == 462
+    assert files("custom")["calibrated_from_column"] == 462
+    assert files("wide")["calibrated_from_column"] == 473
+    assert files("moon")["calibrated_from_column"] == 462                                  # inherited
+    assert files("wide", version="V2")["calibrated_from_column"] == 468                     # no pre-binned V2 file
+    assert files("nominal", coeff_type="lab", version="V1")["calibrated_from_column"] == 465
+    for version, variant in (("V3.1", "abs"), ("V2", "abs"), ("V2", "moved"), ("V1", "lab")):
+        entry = cat["radiometric"][version][variant]
+        m = np.load(checkout_dir("hypso1") / entry["file"])
+        m = np.asarray(m[m.files[0]], dtype=float)
+        slit = m[(m > 0).any(axis=1)]
+        full = np.flatnonzero((slit > 0).all(axis=0))
+        assert full[0] == entry["calibrated_from_column"], (version, variant)
+    wide = cat["radiometric"]["V3.1"]["abs"]["capture_types"]["wide"]
+    w = np.load(checkout_dir("hypso1") / wide["file"])
+    w = np.asarray(w[w.files[0]], dtype=float)
+    f = np.load(checkout_dir("hypso1") / cat["radiometric"]["V3.1"]["abs"]["file"])
+    f = np.asarray(f[f.files[0]], dtype=float)
+    a = wide["aoi"]
+    binned = f[a["aoi_y"]:a["aoi_y"] + a["row_count"], a["aoi_x"]:a["aoi_x"] + a["column_count"]].reshape(
+        a["row_count"], -1, a["bin_factor"]).mean(axis=2)
+    ratio = np.median(w[:, 3:7] / binned[:, 3:7], axis=0)
+    assert (ratio[:2] < 0.8).all() and (np.abs(ratio[2:] - 1) < 0.01).all(), ratio
+    assert wide["calibrated_from_column"] == a["aoi_x"] + 5 * a["bin_factor"]                 # band 5 is the first kept
+
+
 def test_hypso1_versions_and_names():
     # HYPSO-1 on HYPSO-2's scheme (REFACTOR_PROGRESS.md ×69): V3.1 (default, ×92) / V2 / V1;
     # a variant without a version takes the newest release that has it (moved -> V2, lab -> V1).
