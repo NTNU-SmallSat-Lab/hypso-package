@@ -504,6 +504,27 @@ unlike `/home/camerop/AC/hypso-package` (production), which is **read-only**.
    so papers and products can cite the exact coefficients. The download would then try Zenodo when GitHub fails
    (same files, same SHA-256 in the manifest). Zenodo's GitHub integration archives a repository release
    automatically; check whether it keeps the release assets, or upload them with its API.
+4aa. **HYPSO-2 cross-track gain correction** (user, 2026-12-27: "add todo in hypso package to add the cross track
+   gradient correction"). The known issue of V3.1 (`docs/calibration_releases/hypso2/cal202610.rst`, "Cross-track
+   gain error"): relative to the image mean, about 9 % low at the left edge and 3 to 4 % high right of the centre,
+   nearly the same in every band, present since the laboratory calibration (V1 to V3.1). Today only toybox corrects
+   it, on its own input (`toybox.hypso2_input`, the toybox adapter's `input_correction: true`, default false and not
+   set in production). In the package it belongs in L1A -> L1B, so that every product and every AC method gets it.
+   - Start from the uncommitted work in `~/hypso_prod/hypso-package-wt-flat` (left there by the user's decision of
+     2026-12-18): `hypso/calibration/cross_track.py` and `l1a_to_l1b(..., cross_track=False)`, which divides Lt by
+     (1 + pattern) after smile and destriping, the pattern an optional catalog model shipped disabled (as keystone,
+     4f). It is based on 3ed11b52, before the calibration download (4y) and the release IDs, so rebase it.
+   - Ship it as an experimental calibration first (`hypso.calibration.experimental`, `id: exp-...`, base
+     cal202610, with its `note`), then as a release `calYYYYMM` with its page (`docs/calibration_releases`).
+   - The level: only the shape is measured. toybox's version takes the frame mean as right, which lowers TOA at the
+     AERONET-OC stations (detector samples about 641-724) by about 3.5 %. The alternative is to anchor the pattern
+     at the stations' samples, so that the station validation does not change. To be decided with the calibration
+     team's answer (toybox-ac `docs/calibration_note_202612`).
+   - Data corrected in the package must not get toybox's `input_correction` on top (it would correct twice); the
+     far-red step (about 1.3e-3 above 719 nm) is a separate issue.
+   - Off by default until reviewed; paper 2 stays on uncorrected V3.1 (user, 2026-12-16).
+   - Pattern source: `~/HYPSO/toybox/hypso2_rtm/closure/hypso_gap_20261216/xtrack` (`build.py`, `corr120.pkl`);
+     toybox-ac `data/hypso2_input_202612/cross_track.npz` (ratio, 1092 full-frame samples x 120 bands).
 4f. **Keystone review** (×77, for the calibration team): HYPSO-2's distortion model (`h2_distortion_model_v1.npz`,
    `optional: keystone` in coefficients.yaml, `enabled: false`) is applied only with `calibrate(keystone=True)`,
    with a warning. Questions: is B_hat valid for the flight model; is the sample axis oriented as the detector
