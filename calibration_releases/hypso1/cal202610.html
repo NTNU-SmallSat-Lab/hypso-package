@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>cal202610 (HYPSO-1 V3.1) &#8212; hypso 26.12.9-8-g95e7ec3d</title>
+    <title>cal202610 (HYPSO-1 V3.1) &#8212; hypso 26.12.9-10-g5ff48f19</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=308371e5"></script>
+    <script src="../../_static/documentation_options.js?v=51d185d6"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'calibration_releases/hypso1/cal202610';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-8-g95e7ec3d</p>
+    <p class="title logo__title">hypso 26.12.9-10-g5ff48f19</p>
   
 </a></div>
     
@@ -642,6 +642,7 @@
 </section>
 <section id="known-issues">
 <h2>Known issues<a class="headerlink" href="#known-issues" title="Link to this heading">#</a></h2>
+<p>Since 2026-12-28 L1B zeroes the bands this release does not calibrate fully (<code class="docutils literal notranslate"><span class="pre">calibrated_from_column</span></code>, <a class="reference internal" href="../../calibration.html"><span class="doc">Calibration coefficients</span></a>): band 3 (401 nm; full-frame matrix: first column 462) on nominal and custom captures (moon captures inherit 462), bands 3 and 4 (401 and 404 nm) on wide captures. The pre-binned wide file’s bands 3 and 4 are 0.71 and 0.75 x the full-frame matrix binned on the same area, so wide L1C made before then read 401 and 404 nm about 30 % and 25 % low (401/408 nm 0.64 and 404/408 nm 0.80 in 36 wide captures, against 0.90 and 1.05-1.06 in nominal ones); its other bands match the full-frame matrix (bands 5 and 6: 0.993 and 0.999). Products made before 2026-12-28 keep these bands until reprocessed.</p>
 <p>HYPSO-1 does not show the HYPSO-2 cross-track error (checked in 117 water and 53 land scenes). HYPSO-1 re-entered on 2026-11-02, so no new captures will test this release.</p>
 <p>The wide gains and the V1 destriping matrices are pre-made for the standard windows (wide: row 62). Until 2026-12-22 hypso-package also used them for the four wide captures that start at detector row 0 (frohavet 2023-05-22, trondheim 2023-06-07, baotau 2023-08-21 and fredrikstad 2023-08-18): gains for rows 62 lower down the slit, off by more than 2 % in 90 % of pixels. Since then those get the full-frame V3.1 gains, cropped, and no destriping (<a class="reference internal" href="../../calibration.html"><span class="doc">Calibration coefficients</span></a>, pre-made files and the detector area).</p>
 </section>

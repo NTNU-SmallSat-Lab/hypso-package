@@ -44,6 +44,8 @@ From :doc:`cal202502`: V3 x 0.972 gains, the V3 Sobel smile, V3 band wavelengths
 Known issues
 ------------
 
+Since 2026-12-28 L1B zeroes the bands this release does not calibrate fully (``calibrated_from_column``, :doc:`/calibration`): band 3 (401 nm; full-frame matrix: first column 462) on nominal and custom captures (moon captures inherit 462), bands 3 and 4 (401 and 404 nm) on wide captures. The pre-binned wide file's bands 3 and 4 are 0.71 and 0.75 x the full-frame matrix binned on the same area, so wide L1C made before then read 401 and 404 nm about 30 % and 25 % low (401/408 nm 0.64 and 404/408 nm 0.80 in 36 wide captures, against 0.90 and 1.05-1.06 in nominal ones); its other bands match the full-frame matrix (bands 5 and 6: 0.993 and 0.999). Products made before 2026-12-28 keep these bands until reprocessed.
+
 HYPSO-1 does not show the HYPSO-2 cross-track error (checked in 117 water and 53 land scenes). HYPSO-1 re-entered on 2026-11-02, so no new captures will test this release.
 
 The wide gains and the V1 destriping matrices are pre-made for the standard windows (wide: row 62). Until 2026-12-22 hypso-package also used them for the four wide captures that start at detector row 0 (frohavet 2023-05-22, trondheim 2023-06-07, baotau 2023-08-21 and fredrikstad 2023-08-18): gains for rows 62 lower down the slit, off by more than 2 % in 90 % of pixels. Since then those get the full-frame V3.1 gains, cropped, and no destriping (:doc:`/calibration`, pre-made files and the detector area).
