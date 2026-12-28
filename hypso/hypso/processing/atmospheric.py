@@ -776,7 +776,9 @@ def _capture_id(tree: xr.DataTree) -> str:
 #: another: one bundle (id or path) for every satellite, or such a mapping. Its reader checks the satellite, calibration
 #: release and SRFs against the bundle, so _REQUIRED_RELEASES has no entry. HYPSO-1 (2026-12-28) needs toybox-ac from
 #: its main after PR #47: the HYPSO-2 mask networks run on HYPSO-1 by transfer, and the reader of older HYPSO-1 L1C.
-TOYBOX_BUNDLES = {"hypso2": "toybox-hypso2-v31-202611-ssa-aw", "hypso1": "toybox-hypso1-v31-202612-ssa-aw-haze-brdf"}
+#: Both trained with the haze coupling table and the off-nadir water term (Rrs for a nadir view at the scene's sun); HYPSO-2
+#: until 2026-12-28: toybox-hypso2-v31-202611-ssa-aw (Rrs as seen).
+TOYBOX_BUNDLES = {"hypso2": "toybox-hypso2-v31-202612-ssa-aw-haze-brdf", "hypso1": "toybox-hypso1-v31-202612-ssa-aw-haze-brdf"}
 TOYBOX_BUNDLE = TOYBOX_BUNDLES["hypso2"]
 #: toybox's author and how to cite it (its README and CITATION.cff, toybox-ac PR #44), in every toybox file's global
 #: attributes (ac_author, ac_reference).
@@ -920,6 +922,12 @@ def _toybox_bundle(tree, chosen=None) -> str:
     return str(chosen[sat])
 
 
+def _toybox_rrs_geometry(rrs_view) -> str:
+    """settings_effective rrs_geometry from the bundle's outputs.Rrs_view: bundles trained with the off-nadir water term
+    give Rrs for a nadir view at the scene's sun; older ones (and drivers that do not say) Rrs as seen."""
+    return "nadir view, scene sun" if str(rrs_view or "").startswith("nadir") else "observed"
+
+
 def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     cfg = tool_config("toybox", config, options)
     unknown = sorted(set(cfg) - {"path", "python", "data_path", "bundle", "mode", "offline", "input_correction", "adjust",
@@ -968,7 +976,8 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
                                       "input_correction": bool(cfg.get("input_correction", False)),
                                       "adjust": str(cfg.get("adjust") or ""),
                                       "masks": result.get("masks") or {},
-                                      "rrs_geometry": "observed", "nadir": bool(cfg.get("nadir", True)),
+                                      "rrs_geometry": _toybox_rrs_geometry(result.get("rrs_view")),
+                                      "nadir": bool(cfg.get("nadir", True)),
                                       "ancillary": result["ancillary"]},
                   settings_user=options)
     ac["ac_ancillary"] = ancillary_label(anc)

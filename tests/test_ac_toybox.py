@@ -125,6 +125,8 @@ def test_toybox_bundle_per_satellite(stub, tmp_path):
     h1, h2 = (SimpleNamespace(attrs={"sat_id": s}) for s in ("HYPSO-1", "HYPSO-2"))
     assert atmospheric._toybox_bundle(h1) == atmospheric.TOYBOX_BUNDLES["hypso1"] != atmospheric._toybox_bundle(h2)
     assert atmospheric._toybox_bundle(h2) == atmospheric.TOYBOX_BUNDLE
+    assert atmospheric._toybox_rrs_geometry("nadir: trained with ...") == "nadir view, scene sun"
+    assert atmospheric._toybox_rrs_geometry(None) == atmospheric._toybox_rrs_geometry("lambertian: ...") == "observed"
     assert atmospheric._toybox_bundle(h1, "/some/bundle") == "/some/bundle"
     assert atmospheric._toybox_bundle(h1, {"HYPSO-1": "a", "hypso2": "b"}) == "a"
     assert atmospheric._toybox_bundle(h1, {"hypso2": "b"}) == atmospheric.TOYBOX_BUNDLES["hypso1"]

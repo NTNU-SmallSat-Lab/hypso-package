@@ -181,8 +181,10 @@ limit.
 
 A model belongs to one satellite, calibration release and set of SRFs. The
 default bundle follows the satellite (``TOYBOX_BUNDLES``), both with release
-``V3.1``: ``toybox-hypso2-v31-202611-ssa-aw`` for HYPSO-2 and
-``toybox-hypso1-v31-202612-ssa-aw-haze-brdf`` for HYPSO-1. ``bundle`` in the
+``V3.1``: ``toybox-hypso2-v31-202612-ssa-aw-haze-brdf`` for HYPSO-2 (since
+2026-12-28; before, ``toybox-hypso2-v31-202611-ssa-aw``) and
+``toybox-hypso1-v31-202612-ssa-aw-haze-brdf`` for HYPSO-1, both trained with the
+haze coupling table and the off-nadir water term. ``bundle`` in the
 configuration or the call names one bundle (id or path) for every satellite, or
 one per satellite (``{hypso1: ..., hypso2: ...}``; a satellite left out keeps
 its default). A bundle of another satellite, release or SRFs is an error.
@@ -217,13 +219,18 @@ training range), ``not_processed`` (no value), ``muddy_chlorophyll_unreliable``
 (red water reflectance above 0.05, where blue-green chlorophyll formulas respond
 to sediment too; the values are kept).
 
-``Rrs`` is as seen: it belongs to the sun and view angles of the image. PACE,
-AERONET-OC, OC-SMART and POLYMER give ``Rrs`` for a view from above with the sun
-overhead. The L2A.AUX file therefore also has ``Rrs_nadir_<nm>``, converted with
-Morel's f/Q (2002) and the pixel's own OC4 chlorophyll. Use it to compare with them;
-the difference depends on the angles, from about 2 % to more
-than 10 %. It is less certain in turbid water.
-``nadir=False`` leaves it out. The L2B files use ``Rrs`` as seen.
+``Rrs`` is for a view from above at the image's sun: both default bundles were
+trained with the change of the water's reflectance with the view direction
+(SCIATRAN, 7 m/s wind), so the view angle is taken out. Older bundles (HYPSO-2
+``toybox-hypso2-v31-202611-ssa-aw``, the default until 2026-12-28) give ``Rrs`` as
+seen; ``settings_effective`` says which (``rrs_geometry``: ``nadir view, scene
+sun`` or ``observed``). PACE, AERONET-OC, OC-SMART and POLYMER give ``Rrs`` for a
+view from above with the sun overhead. The L2A.AUX file therefore also has
+``Rrs_nadir_<nm>``, converted with Morel's f/Q (2002) and the pixel's own OC4
+chlorophyll (for the default bundles the sun part only). Use it to compare with
+them; the difference depends on the angles, from about 2 % to more than 10 %. It
+is less certain in turbid water. ``nadir=False`` leaves it out. The L2B files use
+``Rrs``.
 
 Two small networks of their own find clouds and the surface, and write what they
 found as flags; no value is removed. ``toybox_masks`` in the L2A has ``cloud``,
@@ -298,7 +305,7 @@ use are needed:
      path: /path/to/toybox-ac
      data_path: ~/HYPSO/toybox              # optional: model bundles and ancillary files
      bundle:                                # optional; default TOYBOX_BUNDLES, one per satellite
-       hypso2: toybox-hypso2-v31-202611-ssa-aw  # a satellite left out keeps its default
+       hypso2: toybox-hypso2-v31-202612-ssa-aw-haze-brdf  # a satellite left out keeps its default
 
 Any key can be overridden for one call, for example
 ``correct_atmosphere("polymer", settings={"band_cloudmask": 790})``;
