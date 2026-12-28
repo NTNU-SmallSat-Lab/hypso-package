@@ -490,6 +490,10 @@ def _acolite(tree, masked, mask_flags, work_dir, config=None, output="l2w", reus
 
     data = (load_acolite_l2w_nc if output == "l2w" else load_acolite_l2r_nc)(existing[0])[variable]
     cube, n_bands = _onto_bands(tree, data.values, data["band"].values)
+    # ACOLITE corrects a band with no input too and returns minus its path reflectance (Rrs about -0.12 to -0.15
+    # below 405 nm, 2026-12-28); POLYMER and OC-SMART return NaN there.
+    empty = _bands_without_input(tree)
+    cube[..., empty] = np.nan
     # L2W carries ACOLITE's water products (chlorophyll, SPM, NDCI, ... - the
     # set depends on l2w_parameters) and l2_flags.
     variables = {}
@@ -501,7 +505,8 @@ def _acolite(tree, masked, mask_flags, work_dir, config=None, output="l2w", reus
 
     parameters = {"masked": masked, "mask_flags": list(mask_flags) if mask_flags else "all" if masked else "",
                   "input_level": tree.attrs["processing_level"], "output": output, "output_file": existing[0].name,
-                  "bands_returned": n_bands, "reused_output": bool(reuse_output and existing)}
+                  "bands_returned": n_bands, "reused_output": bool(reuse_output and existing),
+                  "bands_without_input": [int(i) for i in empty]}
     settings_file = cfg.get("settings_file")
     commit, dirty = _git_identity(cfg.get("path"))
     ac = ac_attrs("acolite", version=_acolite_version(cfg.get("path")), git_commit=commit, git_dirty=dirty,
@@ -513,6 +518,14 @@ def _acolite(tree, masked, mask_flags, work_dir, config=None, output="l2w", reus
                                  **{k: v for k, v in options.items() if k != "settings"}})
     ac["ac_ancillary"] = ancillary
     return _l2a_tree(tree, f"acolite_{output}", variable, cube, parameters, ac, variables)
+
+
+def _bands_without_input(tree) -> np.ndarray:
+    """Indices of the bands whose input has no positive value anywhere: those the radiometric matrix leaves at zero and
+    those the L1B zeroes (hypso.processing.calibrate.uncalibrated_bands)."""
+    values = tree.dataset[product_name(tree)].values
+    with np.errstate(invalid="ignore"):
+        return np.flatnonzero(~(values > 0).any(axis=(0, 1)))
 
 
 def acolite_ancillary_label(l2r) -> str:
