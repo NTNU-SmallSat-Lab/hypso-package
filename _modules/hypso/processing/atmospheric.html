@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.atmospheric &#8212; hypso 26.12.9-13-g59c7d870</title>
+    <title>hypso.processing.atmospheric &#8212; hypso 26.12.9-15-g004a2234</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=786a7d52"></script>
+    <script src="../../../_static/documentation_options.js?v=6d7c127c"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/atmospheric';</script>
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-13-g59c7d870</p>
+    <p class="title logo__title">hypso 26.12.9-15-g004a2234</p>
   
 </a></div>
     
@@ -1027,6 +1027,10 @@
 
     <span class="n">data</span> <span class="o">=</span> <span class="p">(</span><span class="n">load_acolite_l2w_nc</span> <span class="k">if</span> <span class="n">output</span> <span class="o">==</span> <span class="s2">"l2w"</span> <span class="k">else</span> <span class="n">load_acolite_l2r_nc</span><span class="p">)(</span><span class="n">existing</span><span class="p">[</span><span class="mi">0</span><span class="p">])[</span><span class="n">variable</span><span class="p">]</span>
     <span class="n">cube</span><span class="p">,</span> <span class="n">n_bands</span> <span class="o">=</span> <span class="n">_onto_bands</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s2">"band"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+    <span class="c1"># ACOLITE corrects a band with no input too and returns minus its path reflectance (Rrs about -0.12 to -0.15</span>
+    <span class="c1"># below 405 nm, 2026-12-28); POLYMER and OC-SMART return NaN there.</span>
+    <span class="n">empty</span> <span class="o">=</span> <span class="n">_bands_without_input</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
+    <span class="n">cube</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">empty</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
     <span class="c1"># L2W carries ACOLITE's water products (chlorophyll, SPM, NDCI, ... - the</span>
     <span class="c1"># set depends on l2w_parameters) and l2_flags.</span>
     <span class="n">variables</span> <span class="o">=</span> <span class="p">{}</span>
@@ -1038,7 +1042,8 @@
 
     <span class="n">parameters</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"masked"</span><span class="p">:</span> <span class="n">masked</span><span class="p">,</span> <span class="s2">"mask_flags"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">mask_flags</span><span class="p">)</span> <span class="k">if</span> <span class="n">mask_flags</span> <span class="k">else</span> <span class="s2">"all"</span> <span class="k">if</span> <span class="n">masked</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
                   <span class="s2">"input_level"</span><span class="p">:</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"processing_level"</span><span class="p">],</span> <span class="s2">"output"</span><span class="p">:</span> <span class="n">output</span><span class="p">,</span> <span class="s2">"output_file"</span><span class="p">:</span> <span class="n">existing</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                  <span class="s2">"bands_returned"</span><span class="p">:</span> <span class="n">n_bands</span><span class="p">,</span> <span class="s2">"reused_output"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">reuse_output</span> <span class="ow">and</span> <span class="n">existing</span><span class="p">)}</span>
+                  <span class="s2">"bands_returned"</span><span class="p">:</span> <span class="n">n_bands</span><span class="p">,</span> <span class="s2">"reused_output"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">reuse_output</span> <span class="ow">and</span> <span class="n">existing</span><span class="p">),</span>
+                  <span class="s2">"bands_without_input"</span><span class="p">:</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">empty</span><span class="p">]}</span>
     <span class="n">settings_file</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"settings_file"</span><span class="p">)</span>
     <span class="n">commit</span><span class="p">,</span> <span class="n">dirty</span> <span class="o">=</span> <span class="n">_git_identity</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"path"</span><span class="p">))</span>
     <span class="n">ac</span> <span class="o">=</span> <span class="n">ac_attrs</span><span class="p">(</span><span class="s2">"acolite"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">_acolite_version</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"path"</span><span class="p">)),</span> <span class="n">git_commit</span><span class="o">=</span><span class="n">commit</span><span class="p">,</span> <span class="n">git_dirty</span><span class="o">=</span><span class="n">dirty</span><span class="p">,</span>
@@ -1050,6 +1055,14 @@
                                  <span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"settings"</span><span class="p">}})</span>
     <span class="n">ac</span><span class="p">[</span><span class="s2">"ac_ancillary"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ancillary</span>
     <span class="k">return</span> <span class="n">_l2a_tree</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"acolite_</span><span class="si">{</span><span class="n">output</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">variable</span><span class="p">,</span> <span class="n">cube</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="n">ac</span><span class="p">,</span> <span class="n">variables</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_bands_without_input</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Indices of the bands whose input has no positive value anywhere: those the radiometric matrix leaves at zero and</span>
+<span class="sd">    those the L1B zeroes (hypso.processing.calibrate.uncalibrated_bands)."""</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">dataset</span><span class="p">[</span><span class="n">product_name</span><span class="p">(</span><span class="n">tree</span><span class="p">)]</span><span class="o">.</span><span class="n">values</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="o">~</span><span class="p">(</span><span class="n">values</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)))</span>
 
 
 <div class="viewcode-block" id="acolite_ancillary_label">
