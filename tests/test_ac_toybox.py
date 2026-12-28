@@ -134,6 +134,12 @@ def test_toybox_bundle_per_satellite(stub, tmp_path):
         atmospheric._toybox_bundle(SimpleNamespace(attrs={"sat_id": "HYPSO-3"}))
     with pytest.raises(ValueError, match="input_correction"):
         atmospheric._toybox(h1, False, None, tmp_path, config=stub, input_correction=True)
+    ic = atmospheric._toybox_input_correction
+    assert ic(h2, True) and not ic(h2, None) and not ic(h2, False) and not ic(h1, False)
+    assert ic(h2, {"hypso2": True}) and ic(h2, {"HYPSO-2": True}) and not ic(h1, {"hypso2": True})
+    assert not ic(h2, {"hypso1": False})
+    with pytest.raises(ValueError, match="input_correction"):
+        ic(h1, {"hypso1": True})
 
 
 def test_toybox_masks_transfer(tmp_path):
