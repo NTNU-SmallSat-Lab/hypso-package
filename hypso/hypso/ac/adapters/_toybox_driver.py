@@ -23,7 +23,8 @@ config.json keys:
         that correct in mode "onboard" instead of failing ("ancillary" then has mode "onboard" and "fallback").
         False: an error instead, climatology included.
 
-result.json: {"status": "ok", "output_file": ..., "bundle_id": ..., "model_sha256": ..., "ancillary": {...}} or
+result.json: {"status": "ok", "output_file": ..., "bundle_id": ..., "rrs_view": the bundle's outputs.Rrs_view,
+"model_sha256": ..., "ancillary": {...}} or
 {"status": "error", "error_type": ..., "message": ..., "traceback": ...}.
 """
 import json
@@ -100,6 +101,7 @@ def main(config_path: str, result_path: str) -> int:
                 f.createVariable("rho_rc_wavelength", "f8", ("input_band",))[:] = bundle.band_centers[used]
                 f.createVariable("rho_rc", "f4", ("y", "x", "input_band"), fill_value=float("nan"))[:] = out["rho_rc"][..., used]
         result = {"status": "ok", "output_file": config["output_file"], "bundle_id": bundle.id, "mode": mode,
+                  "rrs_view": str(bundle.manifest.get("outputs", {}).get("Rrs_view", "")),
                   "model_sha256": bundle.manifest["files"]["model.npz"], "ancillary": out["ancillary"],
                   "masks": {"networks": masks["networks"], "limits": masks["limits"]} if masks else {}}
         Path(result_path).write_text(json.dumps(result, default=str))

@@ -29,7 +29,7 @@ Methods:
   on one installation wait for each other.
 
 - "toybox": toybox, NTNU's neural correction trained on simulated HYPSO-2
-  spectra, in a subprocess (hypso.ac.adapters._toybox_driver), from L1C; Rrs
+  spectra (and HYPSO-1, its own bundle), in a subprocess (hypso.ac.adapters._toybox_driver), from L1C; Rrs
   with its uncertainty per pixel and band. Experimental.
 
 The product variable is ``Rrs`` or ``rhos`` and gives the quantity field of
@@ -772,9 +772,14 @@ def _capture_id(tree: xr.DataTree) -> str:
     return make_name(tree.attrs.get("sat_id"), time, tree.attrs.get("location_description"), "L1C").capture_id
 
 
-#: toybox's model bundle unless the configuration or the call names another. Its reader checks the satellite,
-#: calibration release and SRFs against the bundle, so _REQUIRED_RELEASES has no entry.
-TOYBOX_BUNDLE = "toybox-hypso2-v31-202611-ssa-aw"
+#: toybox's model bundle per satellite (sat_id without the dash, lower case) unless the configuration or the call names
+#: another: one bundle (id or path) for every satellite, or such a mapping. Its reader checks the satellite, calibration
+#: release and SRFs against the bundle, so _REQUIRED_RELEASES has no entry. HYPSO-1 (2026-12-28) needs toybox-ac from
+#: its main after PR #47: the HYPSO-2 mask networks run on HYPSO-1 by transfer, and the reader of older HYPSO-1 L1C.
+#: Both trained with the haze coupling table and the off-nadir water term (Rrs for a nadir view at the scene's sun); HYPSO-2
+#: until 2026-12-28: toybox-hypso2-v31-202611-ssa-aw (Rrs as seen).
+TOYBOX_BUNDLES = {"hypso2": "toybox-hypso2-v31-202612-ssa-aw-haze-brdf", "hypso1": "toybox-hypso1-v31-202612-ssa-aw-haze-brdf"}
+TOYBOX_BUNDLE = TOYBOX_BUNDLES["hypso2"]
 #: toybox's author and how to cite it (its README and CITATION.cff, toybox-ac PR #44), in every toybox file's global
 #: attributes (ac_author, ac_reference).
 TOYBOX_AUTHOR = "Cameron Louis Penne"
@@ -862,7 +867,9 @@ def _toybox_masks(f, variables, aux) -> None:
     v = f["mask_flags"]
     variables["toybox_masks"] = (np.ma.getdata(v[:]).astype(np.int16), {
         "long_name": "cloud and surface masks (toybox's mask networks)", "source_variable": "mask_flags",
-        **keep(v, "flag_masks", "flag_meanings", "hide_by_default", "networks", "limits", "comment")})
+        **keep(v, "flag_masks", "flag_meanings", "hide_by_default", "networks", "limits", "comment"),
+        # networks of another satellite (HYPSO-2's on HYPSO-1): toybox says so
+        **({"transfer": v.getncattr("transfer")} if "transfer" in v.ncattrs() else {})})
     for name, text in (("cloud_class", "cloud class"), ("surface_class", "surface class")):
         if name in f.variables:
             v = f[name]
@@ -901,6 +908,26 @@ def _toybox_products(rrs, wavelengths) -> tuple:
     return variables, muddy
 
 
+def _toybox_bundle(tree, chosen=None) -> str:
+    """The bundle (id or path) for the capture's satellite: ``chosen`` as given, or its entry when it is a mapping
+    ({hypso1: ..., hypso2: ...}; HYPSO-1 and HYPSO-2 work as keys too; a satellite it leaves out keeps its
+    TOYBOX_BUNDLES entry), TOYBOX_BUNDLES when None."""
+    sat = str(tree.attrs.get("sat_id", "")).replace("-", "").lower()      # HYPSO-1 -> hypso1
+    chosen = {} if chosen is None else chosen
+    if not isinstance(chosen, dict):
+        return str(chosen)
+    chosen = {**TOYBOX_BUNDLES, **{str(k).replace("-", "").lower(): v for k, v in chosen.items()}}
+    if sat not in chosen:
+        raise ValueError(f"no toybox bundle for {tree.attrs.get('sat_id')!r}: bundles for {', '.join(sorted(chosen))}")
+    return str(chosen[sat])
+
+
+def _toybox_rrs_geometry(rrs_view) -> str:
+    """settings_effective rrs_geometry from the bundle's outputs.Rrs_view: bundles trained with the off-nadir water term
+    give Rrs for a nadir view at the scene's sun; older ones (and drivers that do not say) Rrs as seen."""
+    return "nadir view, scene sun" if str(rrs_view or "").startswith("nadir") else "observed"
+
+
 def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     cfg = tool_config("toybox", config, options)
     unknown = sorted(set(cfg) - {"path", "python", "data_path", "bundle", "mode", "offline", "input_correction", "adjust",
@@ -910,6 +937,10 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     mode = cfg.get("mode", "ancillary")
     if mode not in ("ancillary", "onboard"):
         raise ValueError(f"toybox mode must be 'ancillary' or 'onboard', got {mode!r}")
+    bundle = _toybox_bundle(tree, cfg.get("bundle"))
+    if cfg.get("input_correction") and str(tree.attrs.get("sat_id", "")) != "HYPSO-2":
+        raise ValueError("toybox input_correction is its correction for HYPSO-2 (cross-track pattern, far-red step); "
+                         f"not for {tree.attrs.get('sat_id')!r}")
     masks = cfg.get("masks", True)
     masks = list(TOYBOX_MASKS) if masks is True else [masks] if isinstance(masks, str) else list(masks or [])
     input_file = _stage_input(tree, masked, mask_flags, work_dir)
@@ -917,7 +948,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     result = run_subprocess_driver(
         python_path=cfg.get("python") or sys.executable, driver_module="hypso.ac.adapters._toybox_driver",
         config={"toybox_path": cfg.get("path"), "data_path": cfg.get("data_path"),
-                "bundle": cfg.get("bundle", TOYBOX_BUNDLE), "input_file": str(input_file.absolute()),
+                "bundle": bundle, "input_file": str(input_file.absolute()),
                 "output_file": str(output_file), "mode": mode, "offline": bool(cfg.get("offline", False)),
                 "ancillary_fallback": bool(cfg.get("ancillary_fallback", True)),
                 "input_correction": bool(cfg.get("input_correction", False)), "adjust": cfg.get("adjust"),
@@ -945,7 +976,8 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
                                       "input_correction": bool(cfg.get("input_correction", False)),
                                       "adjust": str(cfg.get("adjust") or ""),
                                       "masks": result.get("masks") or {},
-                                      "rrs_geometry": "observed", "nadir": bool(cfg.get("nadir", True)),
+                                      "rrs_geometry": _toybox_rrs_geometry(result.get("rrs_view")),
+                                      "nadir": bool(cfg.get("nadir", True)),
                                       "ancillary": result["ancillary"]},
                   settings_user=options)
     ac["ac_ancillary"] = ancillary_label(anc)

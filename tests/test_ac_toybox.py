@@ -75,7 +75,7 @@ def stub(tmp_path, l1c):
     package.mkdir(parents=True)
     for name, text in STUB.items():
         (package / name).write_text(textwrap.dedent(text).replace("WAVELENGTHS", repr([float(x) for x in wavelengths])))
-    for name in (atmospheric.TOYBOX_BUNDLE, *atmospheric.TOYBOX_MASKS):
+    for name in (*atmospheric.TOYBOX_BUNDLES.values(), *atmospheric.TOYBOX_MASKS):
         (tmp_path / "data" / "bundles" / name).mkdir(parents=True)
     return {"toybox": {"path": str(tmp_path / "install"), "data_path": str(tmp_path / "data")}}
 
@@ -116,6 +116,40 @@ def test_toybox_masks(stub, l1c, tmp_path):
     assert atmospheric.TOYBOX_MASKS[0] not in one["toybox_masks"].attrs["networks"]
     with pytest.raises(ACRunError, match="no toybox mask bundle"):
         l1c.correct_atmosphere("toybox", config=stub, masks="other")
+
+
+def test_toybox_bundle_per_satellite(stub, tmp_path):
+    """The default bundle follows the satellite; one bundle or a mapping from the configuration; HYPSO-1 has no
+    input_correction (it is HYPSO-2's)."""
+    from types import SimpleNamespace
+    h1, h2 = (SimpleNamespace(attrs={"sat_id": s}) for s in ("HYPSO-1", "HYPSO-2"))
+    assert atmospheric._toybox_bundle(h1) == atmospheric.TOYBOX_BUNDLES["hypso1"] != atmospheric._toybox_bundle(h2)
+    assert atmospheric._toybox_bundle(h2) == atmospheric.TOYBOX_BUNDLE
+    assert atmospheric._toybox_rrs_geometry("nadir: trained with ...") == "nadir view, scene sun"
+    assert atmospheric._toybox_rrs_geometry(None) == atmospheric._toybox_rrs_geometry("lambertian: ...") == "observed"
+    assert atmospheric._toybox_bundle(h1, "/some/bundle") == "/some/bundle"
+    assert atmospheric._toybox_bundle(h1, {"HYPSO-1": "a", "hypso2": "b"}) == "a"
+    assert atmospheric._toybox_bundle(h1, {"hypso2": "b"}) == atmospheric.TOYBOX_BUNDLES["hypso1"]
+    with pytest.raises(ValueError, match="no toybox bundle for 'HYPSO-3'"):
+        atmospheric._toybox_bundle(SimpleNamespace(attrs={"sat_id": "HYPSO-3"}))
+    with pytest.raises(ValueError, match="input_correction"):
+        atmospheric._toybox(h1, False, None, tmp_path, config=stub, input_correction=True)
+
+
+def test_toybox_masks_transfer(tmp_path):
+    """The mask networks' transfer note (HYPSO-2 networks on HYPSO-1) goes with toybox_masks; absent, nothing."""
+    for transfer in ("hypso2 V3.1 networks on hypso1 V3.1", None):
+        path = tmp_path / f"m{transfer is None}.nc"
+        with netCDF4.Dataset(path, "w") as n:
+            n.createDimension("y", 1)
+            v = n.createVariable("mask_flags", "i2", ("y",))
+            v[:] = 4
+            v.setncatts(dict(flag_masks=np.array([4], "i2"), flag_meanings="land", hide_by_default="land", networks="{}",
+                             limits="{}", comment="", **({"transfer": transfer} if transfer else {})))
+        variables, aux = {}, {}
+        with netCDF4.Dataset(path) as f:
+            atmospheric._toybox_masks(f, variables, aux)
+        assert variables["toybox_masks"][1].get("transfer") == transfer
 
 
 def test_toybox_products():
