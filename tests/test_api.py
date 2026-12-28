@@ -119,9 +119,15 @@ def _production_l2a(method):
     return hypso.open(REPROCESS_DIR / f"aeronetvenice_2025-03-04T10-38-05Z-moved_unmasked-l2a-{method}.nc")
 
 
-def _assert_same_cube(l2a, production, scale=1.0):
+def _assert_same_cube(l2a, production, scale=1.0, without=()):
+    """without: bands NaN in l2a and left out of the comparison (ACOLITE's bands without input, NaN since 2026-12-28)."""
     np.testing.assert_array_equal(l2a.wavelengths, production.wavelengths)
-    np.testing.assert_allclose(l2a.cube.values, production.cube.values * scale, rtol=1e-6, equal_nan=True)
+    expected = production.cube.values * scale
+    if len(without):
+        assert np.isnan(l2a.cube.values[..., without]).all()
+        expected = expected.copy()
+        expected[..., without] = np.nan
+    np.testing.assert_allclose(l2a.cube.values, expected, rtol=1e-6, equal_nan=True)
 
 
 def test_quantization(l1c, tmp_path):
@@ -349,6 +355,7 @@ ACOLITE_CONFIG = {"acolite": {"path": "/opt/acolite", "settings": {"dsf_aot_esti
 @requires_ac_outputs
 def test_acolite_mocked(l1b, monkeypatch, tmp_path):
     import netCDF4 as nc
+    import hypso.processing.atmospheric as atmospheric
     calls = []
     _fake_acolite(monkeypatch, calls)
     work = tmp_path / "work"
@@ -358,7 +365,9 @@ def test_acolite_mocked(l1b, monkeypatch, tmp_path):
     assert config["settings_overrides"]["dsf_aot_estimate"] == "tiled"        # config settings applied
     assert config["settings_overrides"]["l2w_parameters"][0] == "Rrs_*"       # adapter defaults kept
     assert l2w.cube.name == "Rrs" and l2w.atmospheric_correction == "acolite_l2w"
-    _assert_same_cube(l2w, _production_l2a("acolite_l2w"))
+    empty = atmospheric._bands_without_input(l1b.tree)          # zero radiance: below the calibrated columns, band 6
+    assert len(empty) and l2w.provenance[-1]["bands_without_input"]
+    _assert_same_cube(l2w, _production_l2a("acolite_l2w"), without=empty)
     step = l2w.provenance[-1]
     assert step["step"] == "l2a_acolite_l2w" and step["ac_tool"] == "acolite" and step["ac_version"] == "git checkout"
     assert '"dsf_wave_range": "450,800"' in step["settings_effective"]        # what ACOLITE reported
@@ -383,7 +392,7 @@ def test_acolite_mocked(l1b, monkeypatch, tmp_path):
     l2r = l1b.correct_atmosphere("acolite", output="l2r", config=ACOLITE_CONFIG, work_dir=work, reuse_output=True)
     assert len(calls) == 1
     assert l2r.cube.name == "rhos" and l2r.atmospheric_correction == "acolite_l2r"
-    _assert_same_cube(l2r, _production_l2a("acolite_l2r"))
+    _assert_same_cube(l2r, _production_l2a("acolite_l2r"), without=empty)
     assert l2r.provenance[-1]["reused_output"] == "true"
     assert l2r.filename().endswith(".L2A.RHOS.acolite.nc")
     with pytest.raises(ValueError, match="output must be"):
