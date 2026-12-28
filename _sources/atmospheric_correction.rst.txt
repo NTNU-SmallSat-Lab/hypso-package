@@ -195,7 +195,7 @@ or the radiometric matrices do not calibrate fully (:doc:`calibration`); its
 after PR #47: the mask networks are HYPSO-2's, run on HYPSO-1 with the HYPSO-1
 bundle's own tables and bands and no input correction, and the attribute
 ``transfer`` of ``toybox_masks`` says so. ``input_correction`` is for HYPSO-2
-only.
+only (a mapping sets it per satellite, below).
 
 ``mode="ancillary"`` (default) uses ozone, water vapour, pressure and wind from
 NASA's GMAO files, which toybox downloads itself (machine
@@ -255,7 +255,10 @@ Two options change the reflectance before the network, both off by default:
 ``input_correction=True`` applies toybox's empirical correction for HYPSO-2 with
 release ``V3.1`` (cross-track pattern and a step above 719 nm), which the bundles
 of 2026-12 were tested with; ``adjust="file.csv"`` applies a gain and an offset
-per wavelength.
+per wavelength. ``input_correction`` may be a mapping per satellite, as
+``bundle``: ``{hypso2: true}`` corrects HYPSO-2 and leaves HYPSO-1 as it is
+(``true`` alone is refused for HYPSO-1). The mask networks see the uncorrected
+reflectance. ``settings_effective`` records the value used.
 
 Masked input
 ------------

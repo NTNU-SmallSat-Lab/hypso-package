@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.9-15-g004a2234</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.9-17-g39f8bfbc</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=6d7c127c"></script>
+    <script src="_static/documentation_options.js?v=706fbe0e"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-15-g004a2234</p>
+    <p class="title logo__title">hypso 26.12.9-17-g39f8bfbc</p>
   
 </a></div>
     
@@ -808,7 +808,7 @@ or the radiometric matrices do not calibrate fully (<a class="reference internal
 after PR #47: the mask networks are HYPSO-2’s, run on HYPSO-1 with the HYPSO-1
 bundle’s own tables and bands and no input correction, and the attribute
 <code class="docutils literal notranslate"><span class="pre">transfer</span></code> of <code class="docutils literal notranslate"><span class="pre">toybox_masks</span></code> says so. <code class="docutils literal notranslate"><span class="pre">input_correction</span></code> is for HYPSO-2
-only.</p>
+only (a mapping sets it per satellite, below).</p>
 <p><code class="docutils literal notranslate"><span class="pre">mode=&quot;ancillary&quot;</span></code> (default) uses ozone, water vapour, pressure and wind from
 NASA’s GMAO files, which toybox downloads itself (machine
 <code class="docutils literal notranslate"><span class="pre">urs.earthdata.nasa.gov</span></code> in <code class="docutils literal notranslate"><span class="pre">~/.netrc</span></code>): MERRA-2, else the near-real-time
@@ -861,7 +861,10 @@ L1 product’s own flags.</p>
 <code class="docutils literal notranslate"><span class="pre">input_correction=True</span></code> applies toybox’s empirical correction for HYPSO-2 with
 release <code class="docutils literal notranslate"><span class="pre">V3.1</span></code> (cross-track pattern and a step above 719 nm), which the bundles
 of 2026-12 were tested with; <code class="docutils literal notranslate"><span class="pre">adjust=&quot;file.csv&quot;</span></code> applies a gain and an offset
-per wavelength.</p>
+per wavelength. <code class="docutils literal notranslate"><span class="pre">input_correction</span></code> may be a mapping per satellite, as
+<code class="docutils literal notranslate"><span class="pre">bundle</span></code>: <code class="docutils literal notranslate"><span class="pre">{hypso2:</span> <span class="pre">true}</span></code> corrects HYPSO-2 and leaves HYPSO-1 as it is
+(<code class="docutils literal notranslate"><span class="pre">true</span></code> alone is refused for HYPSO-1). The mask networks see the uncorrected
+reflectance. <code class="docutils literal notranslate"><span class="pre">settings_effective</span></code> records the value used.</p>
 </section>
 <section id="masked-input">
 <h2>Masked input<a class="headerlink" href="#masked-input" title="Link to this heading">#</a></h2>
