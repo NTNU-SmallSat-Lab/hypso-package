@@ -935,6 +935,21 @@ def _toybox_bundle(tree, chosen=None) -> str:
     return str(chosen[sat])
 
 
+def _toybox_input_correction(tree, chosen=None) -> bool:
+    """Whether toybox's input correction (toybox.hypso2_input) applies to the capture: ``chosen`` as given (true or
+    false: every satellite), or its entry when it is a mapping ({hypso2: true}; HYPSO-2 works as a key too; a satellite it
+    leaves out: off). Only HYPSO-2 has one: on for another satellite is an error."""
+    sat = str(tree.attrs.get("sat_id", "")).replace("-", "").lower()      # HYPSO-2 -> hypso2
+    if isinstance(chosen, dict):
+        on = bool({str(k).replace("-", "").lower(): v for k, v in chosen.items()}.get(sat, False))
+    else:
+        on = bool(chosen)
+    if on and sat != "hypso2":
+        raise ValueError("toybox input_correction is its correction for HYPSO-2 (cross-track pattern, far-red step); "
+                         f"not for {tree.attrs.get('sat_id')!r} (a mapping such as {{hypso2: true}} sets it per satellite)")
+    return on
+
+
 def _toybox_rrs_geometry(rrs_view) -> str:
     """settings_effective rrs_geometry from the bundle's outputs.Rrs_view: bundles trained with the off-nadir water term
     give Rrs for a nadir view at the scene's sun; older ones (and drivers that do not say) Rrs as seen."""
@@ -951,9 +966,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     if mode not in ("ancillary", "onboard"):
         raise ValueError(f"toybox mode must be 'ancillary' or 'onboard', got {mode!r}")
     bundle = _toybox_bundle(tree, cfg.get("bundle"))
-    if cfg.get("input_correction") and str(tree.attrs.get("sat_id", "")) != "HYPSO-2":
-        raise ValueError("toybox input_correction is its correction for HYPSO-2 (cross-track pattern, far-red step); "
-                         f"not for {tree.attrs.get('sat_id')!r}")
+    input_correction = _toybox_input_correction(tree, cfg.get("input_correction"))
     masks = cfg.get("masks", True)
     masks = list(TOYBOX_MASKS) if masks is True else [masks] if isinstance(masks, str) else list(masks or [])
     input_file = _stage_input(tree, masked, mask_flags, work_dir)
@@ -964,7 +977,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
                 "bundle": bundle, "input_file": str(input_file.absolute()),
                 "output_file": str(output_file), "mode": mode, "offline": bool(cfg.get("offline", False)),
                 "ancillary_fallback": bool(cfg.get("ancillary_fallback", True)),
-                "input_correction": bool(cfg.get("input_correction", False)), "adjust": cfg.get("adjust"),
+                "input_correction": input_correction, "adjust": cfg.get("adjust"),
                 "masks": masks, "nadir": bool(cfg.get("nadir", True))},
         tool_name="toybox")
     tool_cube, tool_wavelengths, variables, aux = _toybox_output(output_file, tree)
@@ -986,7 +999,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     ac = ac_attrs("toybox", version=result["bundle_id"], git_commit=commit, git_dirty=dirty,
                   install_path=cfg.get("path"),
                   settings_effective={"mode": used, "mode_asked": mode, "bundle": result["bundle_id"], "model_sha256": result["model_sha256"],
-                                      "input_correction": bool(cfg.get("input_correction", False)),
+                                      "input_correction": input_correction,
                                       "adjust": str(cfg.get("adjust") or ""),
                                       "masks": result.get("masks") or {},
                                       "rrs_geometry": _toybox_rrs_geometry(result.get("rrs_view")),
