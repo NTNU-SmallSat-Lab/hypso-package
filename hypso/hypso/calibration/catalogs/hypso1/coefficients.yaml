@@ -25,6 +25,17 @@
 # rows: four 2023 wide captures that start at detector row 0, not 62, got
 # gains, smile and destriping for rows 62 lower down the slit.
 
+# calibrated_from_column (radiometric, optional): the first full-frame detector
+# column whose coefficient is non-zero on every detector row of the slit, as
+# for HYPSO-2 (2026-12-13). The HYPSO-1 matrices are zero below about 400 nm
+# with a diagonal edge across the rows; band 3 (401 nm on a nominal or wide
+# AOI, x 428, bin 9) is binned across it (18 % of its V3.1 coefficients over
+# the wide rows are zero; nominal L1C reads 401/408 nm about 0.90 where the
+# Rayleigh slope gives about 1.05). L1B sets to 0 every band whose centre column lies
+# before it. A capture-type file inherits the value of its variant unless it
+# declares its own (the pre-binned wide V3.1 file: 473, see there). Added
+# 2026-12-28; until then HYPSO-1 had none.
+
 # Any other capture type gets no files (as before the catalog).
 known_capture_types: [nominal, wide, custom, moon]
 
@@ -36,6 +47,7 @@ radiometric:
   V3.1:
     abs:
       file: radiometric/radiometric_calibration_matrix_HYPSO-1_full_v31.npz
+      calibrated_from_column: 462
       description: >-
         V3.1 (2026-10-29): x0.972 of aria's HYPSO-1 V3. From production
         polymer_v3 c390ca27.
@@ -44,26 +56,36 @@ radiometric:
           file: radiometric/radiometric_calibration_matrix_HYPSO-1_wide_v31.npz
           crop: as_is
           aoi: {aoi_x: 428, aoi_y: 62, column_count: 1080, row_count: 1092, bin_factor: 9}
+          calibrated_from_column: 473
           description: >-
             Wide captures, pre-binned for the wide AOI (1092 x 120); used as is.
             Its area: it matches the full V3.1 matrix cut at rows 62-1153 and
             columns 428-1507 (median |difference| 0.06 %; one row or column
-            off, 0.2-0.4 %; 2026-12-22).
+            off, 0.2-0.4 %; 2026-12-22), except bands 3 and 4 (401 and 404 nm):
+            0.71 and 0.75 x the full matrix binned on the same area (median over
+            rows; band 5 0.993, band 6 0.999; 2026-12-28). In L1C (rhot 0.02-0.3,
+            60 random library captures): 401/408 nm median 0.64 and 404/408 nm
+            0.80 in 36 wide captures, against 0.90 and 1.05-1.06 in 7 nominal
+            and custom ones. calibrated_from_column 473 (the first column of
+            band 5 on this AOI) zeroes both bands.
         moon: {file: radiometric/radiometric_calibration_matrix_HYPSO-1_moon.npz}
   V2:
     abs:
       file: radiometric/radiometric_calibration_matrix_HYPSO-1_full_v1_adjusted_v11.npz
+      calibrated_from_column: 468
       description: The pre-catalog "adjusted" set.
       capture_types:
         moon: {file: radiometric/radiometric_calibration_matrix_HYPSO-1_moon.npz}
     moved:
       file: radiometric/h1_radiometric_calibration_matrix_full_moved.npz
+      calibrated_from_column: 468
       description: The "moved" set (the default).
       capture_types:
         moon: {file: radiometric/radiometric_calibration_matrix_HYPSO-1_moon.npz}
   V1:
     lab:
       file: radiometric/radiometric_calibration_matrix_HYPSO-1_full_v1.npz
+      calibrated_from_column: 465
       description: Lab coefficients, the pre-catalog "original" set.
       capture_types:
         moon: {file: radiometric/radiometric_calibration_matrix_HYPSO-1_moon.npz}
