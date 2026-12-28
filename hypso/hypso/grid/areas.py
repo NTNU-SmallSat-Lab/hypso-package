@@ -75,8 +75,11 @@ def utm_crs(latitudes, longitudes) -> pyproj.CRS:
     pyproj.CRS
     """
     lat = float(np.nanmean(latitudes))
-    lon = float(np.nanmean(longitudes))
-    zone = min(int((lon + 180) // 6) + 1, 60)
+    longitudes = np.asarray(longitudes, dtype=float)
+    if np.nanmax(longitudes) - np.nanmin(longitudes) > 180:          # across the antimeridian: 0-360
+        longitudes = np.mod(longitudes, 360.0)
+    lon = (float(np.nanmean(longitudes)) + 180) % 360                # degrees east of 180 W
+    zone = min(int(lon // 6) + 1, 60)
     return pyproj.CRS.from_epsg((32600 if lat >= 0 else 32700) + zone)
 
 
