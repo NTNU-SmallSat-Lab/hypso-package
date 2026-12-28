@@ -36,7 +36,7 @@ hypso.processing.atmospheric
      on one installation wait for each other.
 
    - "toybox": toybox, NTNU's neural correction trained on simulated HYPSO-2
-     spectra, in a subprocess (hypso.ac.adapters._toybox_driver), from L1C; Rrs
+     spectra (and HYPSO-1, its own bundle), in a subprocess (hypso.ac.adapters._toybox_driver), from L1C; Rrs
      with its uncertainty per pixel and band. Experimental.
 
    The product variable is ``Rrs`` or ``rhos`` and gives the quantity field of

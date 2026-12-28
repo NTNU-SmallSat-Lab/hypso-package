@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing.atmospheric &#8212; hypso 26.12.9-10-g5ff48f19</title>
+    <title>hypso.processing.atmospheric &#8212; hypso 26.12.9-13-g59c7d870</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=51d185d6"></script>
+    <script src="../../../../_static/documentation_options.js?v=786a7d52"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/atmospheric/index';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-10-g5ff48f19</p>
+    <p class="title logo__title">hypso 26.12.9-13-g59c7d870</p>
   
 </a></div>
     
@@ -640,7 +640,7 @@ in that directory: the file is written and restored under the same lock
 hypso-processing-pipeline uses (.OCSMART_Input.lock), so concurrent runs
 on one installation wait for each other.</p></li>
 <li><p>“toybox”: toybox, NTNU’s neural correction trained on simulated HYPSO-2
-spectra, in a subprocess (hypso.ac.adapters._toybox_driver), from L1C; Rrs
+spectra (and HYPSO-1, its own bundle), in a subprocess (hypso.ac.adapters._toybox_driver), from L1C; Rrs
 with its uncertainty per pixel and band. Experimental.</p></li>
 </ul>
 <p>The product variable is <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> or <code class="docutils literal notranslate"><span class="pre">rhos</span></code> and gives the quantity field of

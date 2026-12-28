@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.9-10-g5ff48f19</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.9-13-g59c7d870</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=51d185d6"></script>
+    <script src="_static/documentation_options.js?v=786a7d52"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-10-g5ff48f19</p>
+    <p class="title logo__title">hypso 26.12.9-13-g59c7d870</p>
   
 </a></div>
     
@@ -781,7 +781,8 @@ it needs the expected minimum reflectance. Its output is surface reflectance
 <section id="toybox">
 <h2>toybox<a class="headerlink" href="#toybox" title="Link to this heading">#</a></h2>
 <p>toybox is NTNU’s neural atmospheric correction, trained on simulated HYPSO-2
-spectra. It is experimental: its validation against AERONET-OC is still in
+spectra, and since 2026-12-28 on simulated HYPSO-1 spectra (one model per
+satellite). It is experimental: its validation against AERONET-OC is still in
 progress. It returns <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> with its uncertainty per pixel and band, and the
 aerosol optical thickness at 550 nm. The uncertainty <code class="docutils literal notranslate"><span class="pre">unc_Rrs_&lt;nm&gt;</span></code> (1 sigma)
 is the square root of the summed squares of an aleatoric part (noise and
@@ -792,8 +793,22 @@ limit.</p>
 <span class="n">l2a</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"toybox"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s2">"ac_tools.yaml"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"onboard"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>A model belongs to one satellite, calibration release and set of SRFs; the
-default bundle is for HYPSO-2 with release <code class="docutils literal notranslate"><span class="pre">V3.1</span></code>. Anything else is an error.</p>
+<p>A model belongs to one satellite, calibration release and set of SRFs. The
+default bundle follows the satellite (<code class="docutils literal notranslate"><span class="pre">TOYBOX_BUNDLES</span></code>), both with release
+<code class="docutils literal notranslate"><span class="pre">V3.1</span></code>: <code class="docutils literal notranslate"><span class="pre">toybox-hypso2-v31-202612-ssa-aw-haze-brdf</span></code> for HYPSO-2 (since
+2026-12-28; before, <code class="docutils literal notranslate"><span class="pre">toybox-hypso2-v31-202611-ssa-aw</span></code>) and
+<code class="docutils literal notranslate"><span class="pre">toybox-hypso1-v31-202612-ssa-aw-haze-brdf</span></code> for HYPSO-1, both trained with the
+haze coupling table and the off-nadir water term. <code class="docutils literal notranslate"><span class="pre">bundle</span></code> in the
+configuration or the call names one bundle (id or path) for every satellite, or
+one per satellite (<code class="docutils literal notranslate"><span class="pre">{hypso1:</span> <span class="pre">...,</span> <span class="pre">hypso2:</span> <span class="pre">...}</span></code>; a satellite left out keeps
+its default). A bundle of another satellite, release or SRFs is an error.</p>
+<p>The HYPSO-1 bundle leaves 399-406 nm out of its input, the bands the L1C zeroes
+or the radiometric matrices do not calibrate fully (<a class="reference internal" href="calibration.html"><span class="doc">Calibration coefficients</span></a>); its
+<code class="docutils literal notranslate"><span class="pre">Rrs</span></code> there is inferred from the other bands. It needs toybox-ac from its main
+after PR #47: the mask networks are HYPSO-2’s, run on HYPSO-1 with the HYPSO-1
+bundle’s own tables and bands and no input correction, and the attribute
+<code class="docutils literal notranslate"><span class="pre">transfer</span></code> of <code class="docutils literal notranslate"><span class="pre">toybox_masks</span></code> says so. <code class="docutils literal notranslate"><span class="pre">input_correction</span></code> is for HYPSO-2
+only.</p>
 <p><code class="docutils literal notranslate"><span class="pre">mode=&quot;ancillary&quot;</span></code> (default) uses ozone, water vapour, pressure and wind from
 NASA’s GMAO files, which toybox downloads itself (machine
 <code class="docutils literal notranslate"><span class="pre">urs.earthdata.nasa.gov</span></code> in <code class="docutils literal notranslate"><span class="pre">~/.netrc</span></code>): MERRA-2, else the near-real-time
@@ -814,13 +829,18 @@ with <code class="docutils literal notranslate"><span class="pre">none:</span></
 training range), <code class="docutils literal notranslate"><span class="pre">not_processed</span></code> (no value), <code class="docutils literal notranslate"><span class="pre">muddy_chlorophyll_unreliable</span></code>
 (red water reflectance above 0.05, where blue-green chlorophyll formulas respond
 to sediment too; the values are kept).</p>
-<p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code> is as seen: it belongs to the sun and view angles of the image. PACE,
-AERONET-OC, OC-SMART and POLYMER give <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> for a view from above with the sun
-overhead. The L2A.AUX file therefore also has <code class="docutils literal notranslate"><span class="pre">Rrs_nadir_&lt;nm&gt;</span></code>, converted with
-Morel’s f/Q (2002) and the pixel’s own OC4 chlorophyll. Use it to compare with them;
-the difference depends on the angles, from about 2 % to more
-than 10 %. It is less certain in turbid water.
-<code class="docutils literal notranslate"><span class="pre">nadir=False</span></code> leaves it out. The L2B files use <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> as seen.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code> is for a view from above at the image’s sun: both default bundles were
+trained with the change of the water’s reflectance with the view direction
+(SCIATRAN, 7 m/s wind), so the view angle is taken out. Older bundles (HYPSO-2
+<code class="docutils literal notranslate"><span class="pre">toybox-hypso2-v31-202611-ssa-aw</span></code>, the default until 2026-12-28) give <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> as
+seen; <code class="docutils literal notranslate"><span class="pre">settings_effective</span></code> says which (<code class="docutils literal notranslate"><span class="pre">rrs_geometry</span></code>: <code class="docutils literal notranslate"><span class="pre">nadir</span> <span class="pre">view,</span> <span class="pre">scene</span>
+<span class="pre">sun</span></code> or <code class="docutils literal notranslate"><span class="pre">observed</span></code>). PACE, AERONET-OC, OC-SMART and POLYMER give <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> for a
+view from above with the sun overhead. The L2A.AUX file therefore also has
+<code class="docutils literal notranslate"><span class="pre">Rrs_nadir_&lt;nm&gt;</span></code>, converted with Morel’s f/Q (2002) and the pixel’s own OC4
+chlorophyll (for the default bundles the sun part only). Use it to compare with
+them; the difference depends on the angles, from about 2 % to more than 10 %. It
+is less certain in turbid water. <code class="docutils literal notranslate"><span class="pre">nadir=False</span></code> leaves it out. The L2B files use
+<code class="docutils literal notranslate"><span class="pre">Rrs</span></code>.</p>
 <p>Two small networks of their own find clouds and the surface, and write what they
 found as flags; no value is removed. <code class="docutils literal notranslate"><span class="pre">toybox_masks</span></code> in the L2A has <code class="docutils literal notranslate"><span class="pre">cloud</span></code>,
 <code class="docutils literal notranslate"><span class="pre">snow_ice</span></code> and <code class="docutils literal notranslate"><span class="pre">land</span></code> where the network is at least 90 % sure, the flags to leave
@@ -884,6 +904,8 @@ use are needed:</p>
 <span class="nt">toybox</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/toybox-ac</span>
 <span class="w">  </span><span class="nt">data_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/HYPSO/toybox</span><span class="w">              </span><span class="c1"># optional: model bundles and ancillary files</span>
+<span class="w">  </span><span class="nt">bundle</span><span class="p">:</span><span class="w">                                </span><span class="c1"># optional; default TOYBOX_BUNDLES, one per satellite</span>
+<span class="w">    </span><span class="nt">hypso2</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">toybox-hypso2-v31-202612-ssa-aw-haze-brdf</span><span class="w">  </span><span class="c1"># a satellite left out keeps its default</span>
 </pre></div>
 </div>
 <p>Any key can be overridden for one call, for example
