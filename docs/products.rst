@@ -246,32 +246,32 @@ own algorithms run on an L2A, mostly on ``Rrs`` (an ``L2A.RRS`` product):
    iop = l2a.derive("IOP")                 # ...L2B.IOP.qaa.nc: a_, bbp_, Kd_<nm> at 443 ... 665 nm
    vi = l1c.correct_atmosphere("srem").derive("LANDVI")   # ...L2B.LANDVI.srem.nc: ndvi, evi, savi
 
-=====  ==============  ==================================================================
-Group  Algorithm       Products and reference
-=====  ==============  ==================================================================
-BGC    ``oci``         ``chlor_a``: NASA's blend of the colour index (Hu et al. 2012,
-       (default)       coefficients 2019) below 0.25 mg m-3 and OC4 above 0.35;
-                       also ``chl_oc4``, ``chl_ci``
-BGC    ``oc4``         ``chl_oc4``: OC4 band ratio, OLCI coefficients (O'Reilly and
-                       Werdell 2019)
-BGC    ``ci``          ``chl_ci``: colour index only
-BGC    ``ndci``        ``chl_ndci``, ``ndci``: Mishra and Mishra 2012 (turbid and
-                       eutrophic waters only; no validity mask)
-BGC    ``nechad2010``  ``spm_nechad2010_665`` (g m-3): Nechad et al. 2010 at 665 nm,
-                       NaN where rhow >= 0.5 C
-BGC    ``nechad_``     ``spm_nechad_665_740`` (g m-3): the same at 665 nm, at 740 nm in
-       ``switching``   muddy water (red rhow above 0.07; mixed from 0.05). The two
-                       wavelengths do not agree yet: 740 nm gave 20 to 35 % less than
-                       665 nm in two test images and more in a third
-IOP    ``qaa``         ``a_<nm>``, ``bbp_<nm>`` (m-1) at 443, 490, 560, 665 nm: Lee's QAA
-       (default)       v6, v5 where Rrs665 < 0.0015, as implemented in ACOLITE;
-                       ``Kd_<nm>`` (m-1) from a and bbp, Lee et al. 2005 (30 degree sun)
-LANDVI ``broad``       ``ndvi``, ``evi``, ``savi`` (L = 0.5), from surface reflectance
-       ``band``        (``rhos``), with the formulas of Bilal et al. 2019 (SREM, Eqs.
-       (default)       14-16), on blue 450-510 and red 640-670 nm (Landsat 8 OLI bands
-                       2 and 4, USGS) and NIR 775-790 nm: each the mean of the spectrum
-                       over the range
-=====  ==============  ==================================================================
+======  ==============  ==================================================================
+Group   Algorithm       Products and reference
+======  ==============  ==================================================================
+BGC     ``oci``         ``chlor_a``: NASA's blend of the colour index (Hu et al. 2012,
+        (default)       coefficients 2019) below 0.25 mg m-3 and OC4 above 0.35;
+                        also ``chl_oc4``, ``chl_ci``
+BGC     ``oc4``         ``chl_oc4``: OC4 band ratio, OLCI coefficients (O'Reilly and
+                        Werdell 2019)
+BGC     ``ci``          ``chl_ci``: colour index only
+BGC     ``ndci``        ``chl_ndci``, ``ndci``: Mishra and Mishra 2012 (turbid and
+                        eutrophic waters only; no validity mask)
+BGC     ``nechad2010``  ``spm_nechad2010_665`` (g m-3): Nechad et al. 2010 at 665 nm,
+                        NaN where rhow >= 0.5 C
+BGC     ``nechad_``     ``spm_nechad_665_740`` (g m-3): the same at 665 nm, at 740 nm in
+        ``switching``   muddy water (red rhow above 0.07; mixed from 0.05). The two
+                        wavelengths do not agree yet: 740 nm gave 20 to 35 % less than
+                        665 nm in two test images and more in a third
+IOP     ``qaa``         ``a_<nm>``, ``bbp_<nm>`` (m-1) at 443, 490, 560, 665 nm: Lee's QAA
+        (default)       v6, v5 where Rrs665 < 0.0015, as implemented in ACOLITE;
+                        ``Kd_<nm>`` (m-1) from a and bbp, Lee et al. 2005 (30 degree sun)
+LANDVI  ``broadband``   ``ndvi``, ``evi``, ``savi`` (L = 0.5), from surface reflectance
+        (default)       (``rhos``), with the formulas of Bilal et al. 2019 (SREM, Eqs.
+                        14-16), on blue 450-510 and red 640-670 nm (Landsat 8 OLI bands
+                        2 and 4, USGS) and NIR 775-790 nm: each the mean of the spectrum
+                        over the range
+======  ==============  ==================================================================
 
 LANDVI follows PACE OCI's land vegetation index suite (``PACE_OCI_L2_LANDVI``:
 ``ndvi``, ``evi`` and eight more; SAVI is not one of them). Its files are named
