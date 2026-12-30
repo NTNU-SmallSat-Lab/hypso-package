@@ -282,7 +282,10 @@ algorithm is in the file. A band average needs finite input over 95 % of its
 range, otherwise NaN. OLI's NIR band (850-880 nm) is beyond HYPSO's bands
 (HYPSO-2 ends at 791 nm, HYPSO-1 at 803 nm): 775-790 nm is past the oxygen A
 band and on vegetation's NIR plateau. The indices are therefore not
-Landsat's: their NIR band is shorter.
+Landsat's: their NIR band is shorter. Only the bands inside the three ranges
+are used: the bands without input (below 404 nm on HYPSO-2, below 405 or 409
+nm on HYPSO-1, :doc:`atmospheric_correction`), the oxygen A band (760 nm) and
+everything past 790 nm do not enter.
 
 Rrs at each algorithm's wavelength is interpolated between the two nearest
 bands. Coefficients follow the tables in ACOLITE (``data/Shared/algorithms``)

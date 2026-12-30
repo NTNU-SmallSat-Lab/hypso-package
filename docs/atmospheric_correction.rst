@@ -63,6 +63,22 @@ from it, so ``ncdump -h``, Panoply or SNAP show them:
                        CITATION.cff give it)
 =====================  ==========================================================
 
+The first bands have no input: L1B sets to 0 the bands whose detector columns
+the radiometric calibration does not cover (:doc:`calibration`). MACHI, SREM,
+ACOLITE, POLYMER and OC-SMART give NaN there, and SREM and ACOLITE list the
+band indices in ``bands_without_input`` (``metadata/processing/l2a_<method>``).
+DPS gives 0 there (the band's darkest value, 0, subtracted from 0). The list is
+taken from the data (the bands with no positive value anywhere). With the V3.1
+calibration:
+
+====================================  ===========  ===================  ===============
+Capture                               Bands        Band centres         First band kept
+====================================  ===========  ===================  ===============
+HYPSO-2                               0 to 6       379.1 to 400.2 nm    403.7 nm
+HYPSO-1 nominal and custom            0 to 3       390.8 to 401.4 nm    404.9 nm
+HYPSO-1 wide (pre-binned file)        0 to 4       390.8 to 404.9 nm    408.4 nm
+====================================  ===========  ===================  ===============
+
 Every method produces one of two quantities, named in the file name
 (:doc:`products`): ``Rrs`` (``L2A.RRS.<method>``), remote-sensing reflectance
 in sr-1 (CF standard name
@@ -149,9 +165,7 @@ result over dark water shifts by several percent. On the reference capture:
 16                     2.7 s    0.8 GB       about 7e-5 (0.3% of dark water)
 =====================  =======  ===========  ====================================
 
-Bands without signal
-(HYPSO's smile correction leaves the bands below 400 nm at zero) are not fitted
-and come out NaN.
+The bands without input (the table above) are not fitted and come out NaN.
 
 It is fast and needs no tools, which makes it the default, but treat it as a
 first look rather than a validated water product (upstream's own list): little
@@ -214,8 +228,9 @@ vapour around 720 nm, ozone across the visible), adjacency and sun glint. It was
 developed and validated for Landsat TM, ETM+ and OLI over land. Over water its
 result is not a water-leaving reflectance: use it for land.
 
-Bands without input (no positive ``rhot`` anywhere: on HYPSO-2 those below
-about 400 nm) are NaN and listed as ``bands_without_input``, as for ACOLITE.
+The bands without input (see above: HYPSO-2 bands 0 to 6, 379 to 400 nm;
+HYPSO-1 bands 0 to 3, or 0 to 4 in wide captures) are NaN and listed as
+``bands_without_input``, as for ACOLITE.
 Land vegetation indices from it: ``l2a.derive("LANDVI")`` (:doc:`products`).
 
 toybox
