@@ -805,24 +805,29 @@ class Product:
         Parameters
         ----------
         group : str
-            ``"BGC"`` (chlorophyll-a, suspended matter) or ``"IOP"``
-            (absorption, backscattering, Kd).
+            ``"BGC"`` (chlorophyll-a, suspended matter), ``"IOP"``
+            (absorption, backscattering, Kd) or ``"LANDVI"`` (land
+            vegetation indices, from an L2A.RHOS product).
         algorithm : str, optional
             BGC: ``"oci"`` (default; NASA's chlor_a, CI and OC4 blend),
             ``"oc4"``, ``"ci"``, ``"ndci"`` (turbid/eutrophic waters),
-            ``"nechad2010"``, ``"nechad_switching"`` (suspended matter); IOP: ``"qaa"`` (default).
+            ``"nechad2010"``, ``"nechad_switching"`` (suspended matter); IOP: ``"qaa"`` (default);
+            LANDVI: ``"broadband"`` (default; NDVI, EVI, SAVI on blue and red
+            Landsat 8 OLI bands and NIR 775-790 nm).
             See :mod:`hypso.processing.l2b_algorithms`.
 
         Returns
         -------
         Product
-            Level L2B, e.g. ``...L2B.BGC.oci.nc``.
+            Level L2B, e.g. ``...L2B.BGC.oci.nc``; LANDVI is named after the
+            L2A's correction, e.g. ``...L2B.LANDVI.srem.nc``.
 
         Examples
         --------
         >>> chl = l2a.derive("BGC")                 # from an L2A.RRS product
         >>> chl.variables["chlor_a"]
         >>> tsm = l2a.derive("BGC", "nechad2010")
+        >>> vi = l1c.correct_atmosphere("srem").derive("LANDVI")   # ndvi, evi, savi
         """
         from hypso.processing.l2b import derive
         return Product(derive(self._tree, group, algorithm))

@@ -35,6 +35,19 @@ ATBDs:
   (m-1), and ``Kd_<nm>`` from a and bbp with Lee et al. 2005's
   model for a 30 degree sun (m-1). No split of absorption into phytoplankton
   and CDOM/detritus (QAA steps 7-10) yet.
+
+- ``broadband`` (LANDVI group, on surface reflectance ``rhos``): the
+  vegetation indices the SREM paper evaluates (Bilal et al. 2019, Remote Sens.
+  11, 1344, Eqs. 14-16) on three broad bands: blue and red as Landsat 8 OLI's
+  bands 2 and 4 (0.45-0.51 and 0.64-0.67 um, as USGS gives them), and NIR at
+  775-790 nm. OLI's NIR band (0.85-0.88 um) is beyond HYPSO's range (HYPSO-2
+  to 791 nm, HYPSO-1 to 803 nm); 775-790 nm is the stretch both satellites
+  cover past the oxygen A band (760 nm), on vegetation's NIR plateau. Each band
+  is the mean of the spectrum over its range (a boxcar response; the spectrum
+  linear between band centres). NDVI = (NIR - Red) / (NIR + Red),
+  EVI = 2.5 (NIR - Red) / (NIR + 6 Red - 7.5 Blue + 1),
+  SAVI = 1.5 (NIR - Red) / (NIR + Red + 0.5). The names follow PACE OCI's
+  LANDVI suite (``ndvi``, ``evi``); SAVI is not in it.
 """
 import numpy as np
 
@@ -54,6 +67,46 @@ NECHAD_740 = {"wavelength": 740.0, "halfwidth": 6.0, "A": 1517.00, "C": 0.19736,
 MUDDY_RHOW_RED = (0.05, 0.07)
 
 _CHL = {"units": "mg m-3", "standard_name": cf.CHLA_STANDARD_NAME}
+
+#: Broad bands of the LANDVI indices, nm: blue and red are Landsat 8 OLI bands 2 and 4 as USGS gives them
+#: (https://www.usgs.gov/faqs/what-are-band-designations-landsat-satellites, and the OLI section of
+#: https://www.usgs.gov/landsat-missions/landsat-8). NIR: OLI's band 5 (850-880 nm) is beyond HYPSO's bands, so
+#: 775-790 nm, inside both satellites' range and past the oxygen A band.
+VI_BANDS = {"blue": (450.0, 510.0), "red": (640.0, 670.0), "nir": (775.0, 790.0)}
+#: Minimum share of a band range covered by finite input (otherwise NaN), as hypso-calval's band averages.
+MIN_COVERAGE = 0.95
+
+
+def band_mean(cube: np.ndarray, wavelengths, low: float, high: float, step: float = 0.1,
+              min_coverage: float = MIN_COVERAGE) -> np.ndarray:
+    """Mean of the cube's spectrum over ``low``-``high`` nm (a boxcar band), the spectrum taken linear between
+    band centres. Per pixel over the bands that are finite; NaN where they cover less than ``min_coverage`` of the
+    range.
+
+    Raises
+    ------
+    ValueError
+        If the range is not inside the product's bands.
+    """
+    wavelengths = np.asarray(wavelengths, float)
+    order = np.argsort(wavelengths)
+    wl = wavelengths[order]
+    if low < wl[0] or high > wl[-1]:
+        raise ValueError(f"{low:g}-{high:g} nm is outside the product's bands ({wl[0]:.0f}-{wl[-1]:.0f} nm)")
+    grid = np.arange(low, high + step / 2, step)
+    upper = np.clip(np.searchsorted(wl, grid, side="right"), 1, wl.size - 1)
+    t = (grid - wl[upper - 1]) / (wl[upper] - wl[upper - 1])
+    weights = np.zeros(wl.size)                              # each band's share of the range
+    np.add.at(weights, upper - 1, 1 - t)
+    np.add.at(weights, upper, t)
+    used = np.flatnonzero(weights)
+    x = np.asarray(cube)[..., order[used]].astype(np.float64)
+    w = weights[used]
+    finite = np.isfinite(x)
+    covered = finite @ w
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mean = np.where(finite, x, 0.0) @ w / covered
+    return np.where(covered >= min_coverage * weights.sum(), mean, np.nan)
 
 
 def band_at(cube: np.ndarray, wavelengths, target: float, max_gap: float = 10.0) -> np.ndarray:
@@ -210,6 +263,18 @@ def _qaa_iop(rrs, wavelengths):
 
 
 #: (group, algorithm) -> (function, cube variables it accepts, reference, default for the group)
+def _landvi_broadband(rhos, wavelengths):
+    blue, red, nir = (band_mean(rhos, wavelengths, *VI_BANDS[b]) for b in ("blue", "red", "nir"))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ndvi = (nir - red) / (nir + red)
+        evi = 2.5 * (nir - red) / (nir + 6.0 * red - 7.5 * blue + 1.0)
+        savi = 1.5 * (nir - red) / (nir + red + 0.5)
+    bands = "blue 450-510, red 640-670, NIR 775-790 nm"
+    return {"ndvi": (ndvi, {"units": "1", "long_name": f"Normalized Difference Vegetation Index ({bands})"}),
+            "evi": (evi, {"units": "1", "long_name": f"Enhanced Vegetation Index ({bands})"}),
+            "savi": (savi, {"units": "1", "long_name": f"Soil Adjusted Vegetation Index, L = 0.5 ({bands})"})}
+
+
 ALGORITHMS = {
     ("BGC", "oci"): (_oci, ("Rrs",), "NASA OCI: Hu et al. 2012/2019 CI and O'Reilly and Werdell 2019 OC4", True),
     ("BGC", "oc4"): (_oc4, ("Rrs",), "O'Reilly and Werdell 2019 (OLCI OC4)", False),
@@ -219,6 +284,9 @@ ALGORITHMS = {
     ("BGC", "nechad_switching"): (_nechad_switching, ("Rrs",), "Nechad et al. 2010; switching limits of Dogliotti et "
                                                                "al. 2015", False),
     ("IOP", "qaa"): (_qaa_iop, ("Rrs",), _QAA_REF, True),
+    ("LANDVI", "broadband"): (_landvi_broadband, ("rhos",), "NDVI, EVI, SAVI as in Bilal et al. 2019 (Remote Sens. "
+                                                           "11, 1344) Eqs. 14-16; blue and red Landsat 8 OLI bands "
+                                                           "2 and 4 (USGS), NIR 775-790 nm", True),
 }
 
 

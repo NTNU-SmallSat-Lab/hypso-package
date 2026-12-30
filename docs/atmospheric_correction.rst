@@ -209,10 +209,14 @@ pressure term, and that is the default. The L2A records the optical depths used
 (``metadata/processing/l2a_srem``).
 
 What SREM leaves in: aerosol scattering (the blue comes out too bright under
-haze), all gas absorption (the oxygen band at 760 nm, water vapour around 720,
-820 and 940 nm, ozone across the visible), adjacency and sun glint. It was
+haze), all gas absorption (in HYPSO's range: the oxygen A band at 760 nm, water
+vapour around 720 nm, ozone across the visible), adjacency and sun glint. It was
 developed and validated for Landsat TM, ETM+ and OLI over land. Over water its
 result is not a water-leaving reflectance: use it for land.
+
+Bands without input (no positive ``rhot`` anywhere: on HYPSO-2 those below
+about 400 nm) are NaN and listed as ``bands_without_input``, as for ACOLITE.
+Land vegetation indices from it: ``l2a.derive("LANDVI")`` (:doc:`products`).
 
 toybox
 ------

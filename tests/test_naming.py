@@ -139,7 +139,7 @@ def test_l2b_names():
     # L2B: product group and source in the quantity/method fields (TODO 4i, x87)
     # (x102: PACE-style groups BGC and IOP; the older one-product groups still parse)
     from hypso.io.naming import L2B_GROUPS
-    assert set(L2B_GROUPS) == {"BGC", "IOP"}
+    assert set(L2B_GROUPS) == {"BGC", "IOP", "LANDVI"}
     name = product_name("HYPSO-2", T, "aeronetvenice", "L2B", ac="oc4", quantity="BGC", grid="utm33n_880m")
     assert name.filename() == "HYPSO2_HSI.20250612T095802.aeronetvenice.L2B.BGC.oc4.utm33n_880m.nc"
     assert parse_product_name(name.filename()) == name
