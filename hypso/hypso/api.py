@@ -611,9 +611,10 @@ class Product:
 
         Parameters
         ----------
-        method : {"machi", "dps", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
-            MACHI or dark pixel subtraction (in this process), or an
-            external tool.
+        method : {"machi", "dps", "srem", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
+            MACHI, dark pixel subtraction or SREM (in this process), or an
+            external tool. ``"srem"`` (Bilal et al. 2019) removes Rayleigh
+            scattering only and is meant for land.
             ``"ocsmart"`` needs an L1C of calibration release ``"V3.1v2spec"``
             (``calibrate(version="V3.1v2spec")``): its band table has the V2
             band names. Any other release raises ValueError.
@@ -630,6 +631,7 @@ class Product:
             environment variable.
         **options
             Method-specific options, e.g. ``est_min_R=0.05`` for MACHI,
+            ``surface_pressure=850`` (hPa) for SREM,
             ``settings={...}`` overriding the configuration for Polymer or
             ACOLITE, ``output="l2r"`` for ACOLITE.
 

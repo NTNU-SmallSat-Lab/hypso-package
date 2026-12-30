@@ -13,6 +13,10 @@ Methods:
   fitted so corrected spectra are smooth; surface reflectance ``rhos``.
 - "dps": dark pixel subtraction, in-process on the L1C cube; surface
   reflectance ``rhos``.
+- "srem": SREM, Simplified and Robust Surface Reflectance Estimation Method
+  (hypso.ac.srem; Bilal et al. 2019), in-process on the L1C cube: Rayleigh
+  scattering removed per pixel from the sun and view angles, no aerosol, gas
+  or ancillary input; surface reflectance ``rhos``. For land.
 - "polymer": Polymer in a subprocess (hypso.ac.adapters._polymer_driver),
   from L1B (not ported yet); Polymer's water reflectance divided by pi, Rrs.
   Installation and settings come from the AC
@@ -63,7 +67,7 @@ from hypso.masks.flags import FLAGS_NAME, apply_flags, decode_flags, encode_flag
 
 logger = logging.getLogger(__name__)
 
-_INPUT_LEVELS = {"machi": ("L1C",), "dps": ("L1C",), "ocsmart": ("L1C",), "toybox": ("L1C",),
+_INPUT_LEVELS = {"machi": ("L1C",), "dps": ("L1C",), "srem": ("L1C",), "ocsmart": ("L1C",), "toybox": ("L1C",),
                  "polymer": ("L1B",), "acolite": ("L1B",)}
 #: Tools whose HYPSO readers do not know the levels of format 3.0 (none since the
 #: readers of POLYMER's eoread and of ACOLITE read format 3.0 only: their hypso-format-3 branches).
@@ -147,6 +151,40 @@ def _dps(tree, masked, mask_flags, statistic="min", percentile=None):
     return _l2a_tree(tree, "dps", "rhos", corrected, parameters,
                      ac_attrs("dps", version=f"hypso {version}", git_commit=commit, git_dirty=dirty,
                               settings_effective={"statistic": statistic, "percentile": percentile}))
+
+
+def _srem(tree, masked, mask_flags, surface_pressure=None):
+    # Bilal et al. (2019), hypso.ac.srem: the band centres are the calibrated ones (radiation_wavelength), the angles
+    # the product's own (indirect or direct georeferencing, whichever the L1C carries as its geometry).
+    from hypso.ac import srem
+    cube = _input_cube(tree, masked, mask_flags)
+    ds = tree.dataset
+    missing = [n for n in ("solar_zenith", "sensor_zenith", "relative_azimuth") if n not in ds]
+    if missing:
+        raise ValueError(f"srem needs the sun and sensor angles; the product has no {', '.join(missing)}")
+    if surface_pressure is not None and not np.isscalar(surface_pressure):
+        raise ValueError("surface_pressure must be one value in hPa for the whole capture (or None)")
+    wavelengths = cube["radiation_wavelength"].values
+    corrected = srem.surface_reflectance(cube.values, wavelengths, ds["solar_zenith"].values, ds["sensor_zenith"].values,
+                                         ds["relative_azimuth"].values, surface_pressure=surface_pressure)
+    # a band with no positive input anywhere (HYPSO-2 below about 400 nm: no calibrated signal) would come out as minus
+    # the Rayleigh reflectance over the transmittance: NaN, as for ACOLITE
+    empty = _bands_without_input(tree)
+    corrected[..., empty] = np.nan
+    settings = {"surface_pressure_hpa": surface_pressure, "rayleigh_optical_depth": "Hansen and Travis (1974)",
+                "phase_function": "Santer, OLCI Rayleigh-over-land ATBD Eq. 16"}
+    parameters = {"masked": masked, "mask_flags": list(mask_flags) if mask_flags else "all" if masked else "",
+                  "surface_pressure_hpa": "none (SREM: no pressure term)" if surface_pressure is None
+                  else float(surface_pressure),
+                  "aerosol": "not corrected (SREM)", "gas_absorption": "not corrected (SREM)",
+                  "bands_without_input": [int(i) for i in empty],
+                  "reference": "Bilal et al. 2019, Remote Sens. 11, 1344, doi:10.3390/rs11111344",
+                  "rayleigh_optical_depth": [float(v) for v in srem.rayleigh_optical_depth(
+                      wavelengths, 1.0 if surface_pressure is None else surface_pressure / srem.STANDARD_PRESSURE)]}
+    version, commit, dirty = _hypso_identity()
+    return _l2a_tree(tree, "srem", "rhos", corrected, parameters,
+                     ac_attrs("srem", version=f"hypso {version}", git_commit=commit, git_dirty=dirty,
+                              settings_effective=settings))
 
 
 def _machi(tree, masked, mask_flags, est_min_R=0.05, tol=0.01, approach_rate=1.0, fit_exclude_flags=None,
@@ -1022,7 +1060,7 @@ def ancillary_label(anc: dict) -> str:
             + (f"; {anc['fallback']}" if anc.get("fallback") else ""))
 
 
-_METHODS = {"machi": _machi, "dps": _dps, "polymer": _polymer, "acolite": _acolite, "ocsmart": _ocsmart,
+_METHODS = {"machi": _machi, "dps": _dps, "srem": _srem, "polymer": _polymer, "acolite": _acolite, "ocsmart": _ocsmart,
             "toybox": _toybox}
 _EXTERNAL = {"polymer", "acolite", "ocsmart", "toybox"}
 
@@ -1035,7 +1073,7 @@ def correct_atmosphere(tree: xr.DataTree, method: str = "machi", masked: bool = 
     ----------
     tree : xarray.DataTree
         L1C product tree in sensor geometry (not regridded).
-    method : {"machi", "dps", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
+    method : {"machi", "dps", "srem", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
         See the module description. polymer and acolite are not ported to the
         current levels yet and raise NotImplementedError.
     masked : bool, default False
@@ -1055,7 +1093,9 @@ def correct_atmosphere(tree: xr.DataTree, method: str = "machi", masked: bool = 
         (default 1), ``fit_exclude_flags`` (pixel_flags names left out of the
         fit; default none, all finite pixels), ``fit_subsample`` (fit on every
         Nth pixel plus each band's darkest; default 1, all). dps: ``statistic`` (``"min"`` or
-        ``"percentile"``), ``percentile``. toybox: ``mode`` (``"ancillary"``
+        ``"percentile"``), ``percentile``. srem: ``surface_pressure``
+        (hPa, one value; scales the Rayleigh optical depth by it / 1013.25,
+        which SREM itself does not; default none). toybox: ``mode`` (``"ancillary"``
         or ``"onboard"``), ``bundle``. polymer, acolite, ocsmart, toybox: any key
         of the tool's configuration section (e.g. ``settings={...}``),
         overriding it; acolite also ``output`` (``"l2w"`` or ``"l2r"``) and
