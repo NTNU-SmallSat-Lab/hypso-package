@@ -64,12 +64,12 @@ from it, so ``ncdump -h``, Panoply or SNAP show them:
 =====================  ==========================================================
 
 The first bands have no input: L1B sets to 0 the bands whose detector columns
-the radiometric calibration does not cover (:doc:`calibration`). MACHI, SREM,
-ACOLITE, POLYMER and OC-SMART give NaN there, and SREM and ACOLITE list the
-band indices in ``bands_without_input`` (``metadata/processing/l2a_<method>``).
-DPS gives 0 there (the band's darkest value, 0, subtracted from 0). The list is
-taken from the data (the bands with no positive value anywhere). With the V3.1
-calibration:
+the radiometric calibration does not cover (:doc:`calibration`). Every method
+gives NaN there, and DPS, SREM and ACOLITE list the band indices in
+``bands_without_input`` (``metadata/processing/l2a_<method>``). DPS products
+made with hypso 26.12.10 or older have 0 there instead (the band's darkest
+value, 0, subtracted from 0). The list is taken from the data (the bands with
+no positive value anywhere). With the V3.1 calibration:
 
 ====================================  ===========  ===================  ===============
 Capture                               Bands        Band centres         First band kept

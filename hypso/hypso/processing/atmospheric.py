@@ -143,8 +143,12 @@ def _dps(tree, masked, mask_flags, statistic="min", percentile=None):
     # surface reflectance, rhos (user decision 2026-10-28, reversing the
     # 2026-10-26 one that divided by pi and stored it as Rrs).
     corrected = np.clip(cube - dark_spectrum, 0, None)
+    # a band without input would come out 0 (0 minus its darkest value, 0): NaN, as for SREM and ACOLITE
+    empty = _bands_without_input(tree)
+    corrected[..., empty] = np.nan
     parameters = {"masked": masked, "mask_flags": list(mask_flags) if mask_flags else "all" if masked else "",
-                  "statistic": statistic, "dark_spectrum": [float(v) for v in dark_spectrum]}
+                  "statistic": statistic, "dark_spectrum": [float(v) for v in dark_spectrum],
+                  "bands_without_input": [int(i) for i in empty]}
     if percentile is not None:
         parameters["percentile"] = percentile
     version, commit, dirty = _hypso_identity()
