@@ -29,7 +29,9 @@ def _group_attrs(group, prefix=""):
 
 
 def _same(a, b):
-    return np.array_equal(np.asarray(a), np.asarray(b))
+    # NaN equals NaN (bands without input are NaN in L2A since DPS marks them too)
+    a, b = np.asarray(a), np.asarray(b)
+    return np.array_equal(a, b, equal_nan=a.dtype.kind in "fc" and b.dtype.kind in "fc")
 
 
 # Set fresh on every write.
