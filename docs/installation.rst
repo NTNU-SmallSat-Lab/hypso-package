@@ -57,7 +57,7 @@ readers for the product files.
 Atmospheric correction tools
 ----------------------------
 
-Dark pixel subtraction (``dps``) needs nothing more. Polymer, ACOLITE and
+MACHI, dark pixel subtraction (``dps``) and SREM (``srem``) need nothing more. Polymer, ACOLITE and
 OC-SMART are separate installations that the package runs in their own
 processes; tell it where they are in a YAML file
 (:doc:`atmospheric_correction`).

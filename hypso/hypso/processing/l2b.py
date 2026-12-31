@@ -198,6 +198,11 @@ def split_intermediates(tree: xr.DataTree) -> tuple:
     return rest, aux
 
 
+#: L2B groups of the package's algorithms whose files are named after the L2A's atmospheric correction, not the
+#: algorithm: land indices are made from several surface reflectances (SREM, MACHI, ...) of one capture.
+NAMED_BY_CORRECTION = {"LANDVI"}
+
+
 def derive(tree: xr.DataTree, group: str, algorithm: str = None) -> xr.DataTree:
     """An L2B tree from one of the package's algorithms on an L2A.
 
@@ -206,15 +211,17 @@ def derive(tree: xr.DataTree, group: str, algorithm: str = None) -> xr.DataTree:
     tree : xarray.DataTree
         An L2A tree; most algorithms need ``Rrs`` (``L2A.RRS.*``).
     group : str
-        L2B group, ``"BGC"`` or ``"IOP"``.
+        L2B group, ``"BGC"``, ``"IOP"`` or ``"LANDVI"``.
     algorithm : str, optional
         See :data:`hypso.processing.l2b_algorithms.ALGORITHMS`; default the
-        group's default (BGC: ``"oci"``, IOP: ``"qaa"``).
+        group's default (BGC: ``"oci"``, IOP: ``"qaa"``, LANDVI: ``"broadband"``).
 
     Returns
     -------
     xarray.DataTree
-        ``...L2B.<group>.<algorithm>``.
+        ``...L2B.<group>.<algorithm>``; LANDVI ``...L2B.LANDVI.<correction>`` (the L2A's
+        ``atmospheric_correction``, e.g. ``srem``), so indices from two corrections of one capture
+        get different names. The algorithm is recorded in the file either way.
     """
     from hypso.io.product import product_name
     from hypso.processing.l2b_algorithms import ALGORITHMS, default_algorithm
@@ -233,5 +240,10 @@ def derive(tree: xr.DataTree, group: str, algorithm: str = None) -> xr.DataTree:
     outputs = function(cube.values, cube["radiation_wavelength"].values)
     variables = {var: (values.astype(np.float32), {**attrs, "algorithm": algorithm, "reference": reference})
                  for var, (values, attrs) in outputs.items()}
-    return make_l2b(tree, group, algorithm, variables,
+    source = algorithm
+    if group in NAMED_BY_CORRECTION:
+        source = tree.attrs.get("atmospheric_correction")
+        if not source:
+            raise ValueError(f"{group} is named after the L2A's atmospheric correction, which this L2A does not record")
+    return make_l2b(tree, group, source, variables,
                     parameters={"algorithm": algorithm, "reference": reference, "input_variable": name})

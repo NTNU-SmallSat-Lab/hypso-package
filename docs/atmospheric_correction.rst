@@ -18,6 +18,7 @@ Method          Input        Product                         Runs
 ==============  ===========  ==============================  ============================
 ``machi``       L1C          ``rhos``                        in this process (default)
 ``dps``         L1C          ``rhos``                        in this process
+``srem``        L1C          ``rhos``                        in this process (land)
 ``polymer``     L1B [#f1]_   ``Rrs`` (Polymer's ``rho_w``    Polymer, in a subprocess
                              divided by pi)
 ``acolite``     L1B [#f1]_   ``Rrs`` (``output="l2w"``,      ACOLITE, in a subprocess
@@ -39,14 +40,14 @@ also global attributes of the L2A file and of the L2B and L2A.AUX files made
 from it, so ``ncdump -h``, Panoply or SNAP show them:
 
 =====================  ==========================================================
-``ac_tool``            ``machi``, ``dps``, ``polymer``, ``acolite_l2w``, ``ocsmart``,
+``ac_tool``            ``machi``, ``dps``, ``srem``, ``polymer``, ``acolite_l2w``, ``ocsmart``,
                        ``toybox``
 ``ac_version``         the tool's version (OC-SMART ``v2.6.3`` or ``git:<branch>``,
                        ACOLITE's ``config.txt`` version, POLYMER's configured
-                       version; toybox's model bundle; MACHI and DPS:
+                       version; toybox's model bundle; MACHI, DPS and SREM:
                        ``hypso <version>``)
 ``ac_git_commit``      commit of the tool's git checkout, empty for a release
-                       install; MACHI and DPS: the hypso package's commit
+                       install; MACHI, DPS and SREM: the hypso package's commit
 ``ac_git_dirty``       ``true`` when the checkout had uncommitted changes to
                        tracked files, ``false``, ``unknown``, or empty without a commit
 ``ac_eoread_git_*``    POLYMER only: the eoread checkout, which holds the HYPSO reader
@@ -56,11 +57,27 @@ from it, so ``ncdump -h``, Panoply or SNAP show them:
                        defaults uoz 0.3 / uwv 1.5, read from its L2R);
                        ``unknown: ...`` when it cannot be told. POLYMER and
                        OC-SMART stop without ancillary data, so never ``none``.
-                       Not written by MACHI and DPS
+                       Not written by MACHI, DPS and SREM (no ancillary input)
 ``ac_author``          toybox only: its author, Cameron Louis Penne
 ``ac_reference``       toybox only: how to cite it (as its README and
                        CITATION.cff give it)
 =====================  ==========================================================
+
+The first bands have no input: L1B sets to 0 the bands whose detector columns
+the radiometric calibration does not cover (:doc:`calibration`). Every method
+gives NaN there, and DPS, SREM and ACOLITE list the band indices in
+``bands_without_input`` (``metadata/processing/l2a_<method>``). DPS products
+made with hypso 26.12.10 or older have 0 there instead (the band's darkest
+value, 0, subtracted from 0). The list is taken from the data (the bands with
+no positive value anywhere). With the V3.1 calibration:
+
+====================================  ===========  ===================  ===============
+Capture                               Bands        Band centres         First band kept
+====================================  ===========  ===================  ===============
+HYPSO-2                               0 to 6       379.1 to 400.2 nm    403.7 nm
+HYPSO-1 nominal and custom            0 to 3       390.8 to 401.4 nm    404.9 nm
+HYPSO-1 wide (pre-binned file)        0 to 4       390.8 to 404.9 nm    408.4 nm
+====================================  ===========  ===================  ===============
 
 Every method produces one of two quantities, named in the file name
 (:doc:`products`): ``Rrs`` (``L2A.RRS.<method>``), remote-sensing reflectance
@@ -88,6 +105,7 @@ drops them. Which variable goes where:
 Method          Variables
 ==============  ==================================================================
 ``dps``         none
+``srem``        none
 ``polymer``     L2B BGC: ``chla`` (10**logchl, mg m-3), ``SPM``; L2A:
                 ``logfb``, ``Rgli``, ``Rnir``, ``polymer_flags`` (with Polymer's
                 flag table)
@@ -147,9 +165,7 @@ result over dark water shifts by several percent. On the reference capture:
 16                     2.7 s    0.8 GB       about 7e-5 (0.3% of dark water)
 =====================  =======  ===========  ====================================
 
-Bands without signal
-(HYPSO's smile correction leaves the bands below 400 nm at zero) are not fitted
-and come out NaN.
+The bands without input (the table above) are not fitted and come out NaN.
 
 It is fast and needs no tools, which makes it the default, but treat it as a
 first look rather than a validated water product (upstream's own list): little
@@ -160,6 +176,62 @@ smooth surface spectra; bands with nearly complete absorption are a problem; and
 it needs the expected minimum reflectance. Its output is surface reflectance
 ``rhos``, not water-leaving ``Rrs``. On the reference capture (598 x 1092 pixels,
 120 bands) it takes about 30 s and 4 GB of memory.
+
+SREM
+----
+
+SREM (Simplified and Robust Surface Reflectance Estimation Method; Bilal et
+al., *Remote Sens.* 2019, 11, 1344, `doi:10.3390/rs11111344
+<https://doi.org/10.3390/rs11111344>`_) is a land surface reflectance with
+Rayleigh scattering removed, computed in this process (``hypso.ac.srem``). It
+needs no aerosol, gas or ancillary input: per pixel and band, only the band
+centre (the calibrated ``radiation_wavelength``) and the sun and view angles of
+the product:
+
+.. code-block:: text
+
+   rho_s = (rhot - rho_R) / ((rhot - rho_R) S_atm + T_s T_v)          paper Eq. 4, 5
+   rho_R = P_R(Theta) (1 - exp(-M tau_r)) / (4 (mu_s + mu_v))          Eq. 7
+   M     = 1/mu_s + 1/mu_v                                             Eq. 8
+   S_atm = 0.92 tau_r exp(-tau_r)                                      Eq. 11
+   T     = exp(-tau_r/mu) + exp(-tau_r/mu) (exp(0.52 tau_r/mu) - 1)    Eq. 12, 13 (mu_s, mu_v)
+
+``rhot`` is the L1C TOA reflectance, pi L d^2 / (F0 mu_s), the paper's Eq. 6.
+Two terms follow the sources the paper cites rather than its typesetting:
+
+- Rayleigh optical depth (Eq. 9, from Hansen and Travis 1974):
+  ``tau_r = 0.008569 l^-4 (1 + 0.0113 l^-2 + 0.00013 l^-4)``, ``l`` in
+  micrometres. The paper prints 0.0013 for the last coefficient. Against the
+  Rayleigh optical thicknesses of the OLCI ATBD it cites (Santer, *OLCI Level 2
+  ATBD Rayleigh Correction Over Land*, S3-L2-SD-03-C15-LISE-ATBD, issue 2.1,
+  Table 1, 13 MERIS bands), 0.00013 is off by the same +0.53 % in every band;
+  0.0013 is off by +0.7 % at 885 nm and +4.3 % at 412.5 nm
+  (``tests/test_srem.py`` computes both).
+- Rayleigh phase function (Eq. 10): ``P_R = 3A (1 + cos^2 Theta) / 4 + B``,
+  ``A = 0.9587256``, ``B = 1 - A``, as the ATBD writes it (its Eq. 16, and its
+  Fourier terms in Eq. 8). The paper typesets ``3A / (4 + B)``, which averages
+  0.95 over the sphere instead of 1.
+
+The scattering angle, which the paper does not give, is
+``cos Theta = -mu_s mu_v - sin(theta_s) sin(theta_v) cos(phi)``, with ``phi``
+the product's ``relative_azimuth`` (both azimuths seen from the pixel, so 0
+with the sun behind the sensor is backscattering).
+
+The option ``surface_pressure`` (hPa, one value for the capture) scales
+``tau_r`` by it / 1013.25 hPa, as the ATBD does (its Eq. 18). SREM itself has no
+pressure term, and that is the default. The L2A records the optical depths used
+(``metadata/processing/l2a_srem``).
+
+What SREM leaves in: aerosol scattering (the blue comes out too bright under
+haze), all gas absorption (in HYPSO's range: the oxygen A band at 760 nm, water
+vapour around 720 nm, ozone across the visible), adjacency and sun glint. It was
+developed and validated for Landsat TM, ETM+ and OLI over land. Over water its
+result is not a water-leaving reflectance: use it for land.
+
+The bands without input (see above: HYPSO-2 bands 0 to 6, 379 to 400 nm;
+HYPSO-1 bands 0 to 3, or 0 to 4 in wide captures) are NaN and listed as
+``bands_without_input``, as for ACOLITE.
+Land vegetation indices from it: ``l2a.derive("LANDVI")`` (:doc:`products`).
 
 toybox
 ------

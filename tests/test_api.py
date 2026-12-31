@@ -162,7 +162,13 @@ def test_dps(l1c):
     # by pi and stored as Rrs).
     l2a = l1c.correct_atmosphere("dps")
     cube = l1c.cube.values
-    np.testing.assert_allclose(l2a.cube.values, np.clip(cube - cube.min(axis=(0, 1)), 0, None), rtol=1e-6)
+    expected = np.clip(cube - cube.min(axis=(0, 1)), 0, None)
+    # bands without input (no positive value anywhere, e.g. those L1B zeroes) are NaN, not 0
+    empty = np.flatnonzero(~(cube > 0).any(axis=(0, 1)))
+    assert empty.size and empty.max() < 10
+    expected[..., empty] = np.nan
+    np.testing.assert_allclose(l2a.cube.values, expected, rtol=1e-6)
+    assert json.loads(l2a.provenance[-1]["bands_without_input"]) == empty.tolist()
     assert l2a.level == "L2A" and l2a.cube.name == "rhos" and l2a.atmospheric_correction == "dps"
     assert l2a.filename() == "HYPSO2_HSI.20250304T103805.aeronetvenice.L2A.RHOS.dps.nc"
     assert l2a.tree.attrs["l2a_quantity"] == "RHOS"
@@ -181,9 +187,11 @@ def test_dps_masked_ignores_flagged_pixels(l1c):
     flagged = hypso.Product(tree)
     l2a = flagged.correct_atmosphere("dps", masked=True)
     assert np.isnan(l2a.cube.values[:100]).all()
-    assert not np.isnan(l2a.cube.values[100:]).any()
+    has_input = (l1c.cube.values > 0).any(axis=(0, 1))
+    assert not np.isnan(l2a.cube.values[100:][..., has_input]).any()
     dark = np.nanmin(np.where(land[..., None], np.nan, l1c.cube.values), axis=(0, 1))
-    np.testing.assert_allclose(l2a.cube.values[100:], np.clip(l1c.cube.values[100:] - dark, 0, None), rtol=1e-6)
+    np.testing.assert_allclose(l2a.cube.values[100:][..., has_input],
+                               np.clip(l1c.cube.values[100:] - dark, 0, None)[..., has_input], rtol=1e-6)
     with pytest.raises(ValueError, match="pixel_flags"):
         l1c.correct_atmosphere("dps", masked=True)
 

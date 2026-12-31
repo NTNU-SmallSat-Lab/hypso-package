@@ -59,7 +59,8 @@ AUX_QUANTITY = "AUX"
 #: file, as PACE OCI's OC_BGC and OC_IOP suites (the AOP suite, Rrs and aerosol
 #: optical depth, is the L2A.RRS file).
 L2B_GROUPS = {"BGC": "biogeochemical products: chlorophyll-a, suspended matter",
-              "IOP": "inherent optical properties (absorption, scattering, backscattering) and diffuse attenuation"}
+              "IOP": "inherent optical properties (absorption, scattering, backscattering) and diffuse attenuation",
+              "LANDVI": "land vegetation indices from surface reflectance (NDVI, EVI, ...), as PACE OCI's LANDVI suite"}
 #: Groups of L2B files written before 2026-11-06 (one per product: CHL, TSM, KD,
 #: AOT); their names still parse and name the product, new files use L2B_GROUPS.
 LEGACY_L2B_GROUPS = {"CHL": "chlorophyll-a concentration", "TSM": "total suspended matter",
