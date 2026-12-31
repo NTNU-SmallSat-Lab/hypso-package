@@ -48,13 +48,15 @@ Module Contents
 
    :param tree: An L2A tree; most algorithms need ``Rrs`` (``L2A.RRS.*``).
    :type tree: xarray.DataTree
-   :param group: L2B group, ``"BGC"`` or ``"IOP"``.
+   :param group: L2B group, ``"BGC"``, ``"IOP"`` or ``"LANDVI"``.
    :type group: str
    :param algorithm: See :data:`hypso.processing.l2b_algorithms.ALGORITHMS`; default the
-                     group's default (BGC: ``"oci"``, IOP: ``"qaa"``).
+                     group's default (BGC: ``"oci"``, IOP: ``"qaa"``, LANDVI: ``"broadband"``).
    :type algorithm: str, optional
 
-   :returns: ``...L2B.<group>.<algorithm>``.
+   :returns: ``...L2B.<group>.<algorithm>``; LANDVI ``...L2B.LANDVI.<correction>`` (the L2A's
+             ``atmospheric_correction``, e.g. ``srem``), so indices from two corrections of one capture
+             get different names. The algorithm is recorded in the file either way.
    :rtype: xarray.DataTree
 
 

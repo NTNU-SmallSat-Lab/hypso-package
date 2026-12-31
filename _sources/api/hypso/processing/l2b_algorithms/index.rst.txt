@@ -43,6 +43,19 @@ hypso.processing.l2b_algorithms
      model for a 30 degree sun (m-1). No split of absorption into phytoplankton
      and CDOM/detritus (QAA steps 7-10) yet.
 
+   - ``broadband`` (LANDVI group, on surface reflectance ``rhos``): the
+     vegetation indices the SREM paper evaluates (Bilal et al. 2019, Remote Sens.
+     11, 1344, Eqs. 14-16) on three broad bands: blue and red as Landsat 8 OLI's
+     bands 2 and 4 (0.45-0.51 and 0.64-0.67 um, as USGS gives them), and NIR at
+     775-790 nm. OLI's NIR band (0.85-0.88 um) is beyond HYPSO's range (HYPSO-2
+     to 791 nm, HYPSO-1 to 803 nm); 775-790 nm is the stretch both satellites
+     cover past the oxygen A band (760 nm), on vegetation's NIR plateau. Each band
+     is the mean of the spectrum over its range (a boxcar response; the spectrum
+     linear between band centres). NDVI = (NIR - Red) / (NIR + Red),
+     EVI = 2.5 (NIR - Red) / (NIR + 6 Red - 7.5 Blue + 1),
+     SAVI = 1.5 (NIR - Red) / (NIR + Red + 0.5). The names follow PACE OCI's
+     LANDVI suite (``ndvi``, ``evi``); SAVI is not in it.
+
 
 
 Functions
@@ -51,6 +64,7 @@ Functions
 .. autoapisummary::
 
    hypso.processing.l2b_algorithms.band_at
+   hypso.processing.l2b_algorithms.band_mean
    hypso.processing.l2b_algorithms.default_algorithm
    hypso.processing.l2b_algorithms.qaa
 
@@ -64,6 +78,15 @@ Module Contents
    bands below and above it.
 
    :raises ValueError: If ``target`` is outside the bands, or no band is within ``max_gap`` nm.
+
+
+.. py:function:: band_mean(cube, wavelengths, low, high, step = 0.1, min_coverage = MIN_COVERAGE)
+
+   Mean of the cube's spectrum over ``low``-``high`` nm (a boxcar band), the spectrum taken linear between
+   band centres. Per pixel over the bands that are finite; NaN where they cover less than ``min_coverage`` of the
+   range.
+
+   :raises ValueError: If the range is not inside the product's bands.
 
 
 .. py:function:: default_algorithm(group)

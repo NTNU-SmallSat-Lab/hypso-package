@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Products and files &#8212; hypso 26.12.9-19-g7bedffa6</title>
+    <title>Products and files &#8212; hypso 26.12.10-7-g8d1cb160</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=1029919a"></script>
+    <script src="_static/documentation_options.js?v=f5c0e9af"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'products';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Quick start" href="quickstart.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.9" />
+  <meta name="docsearch:version" content="26.12.10" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-19-g7bedffa6</p>
+    <p class="title logo__title">hypso 26.12.10-7-g8d1cb160</p>
   
 </a></div>
     
@@ -795,6 +795,7 @@ own algorithms run on an L2A, mostly on <code class="docutils literal notranslat
 <span class="n">tsm</span> <span class="o">=</span> <span class="n">l2a</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="s2">"BGC"</span><span class="p">,</span> <span class="s2">"nechad2010"</span><span class="p">)</span>   <span class="c1"># ...L2B.BGC.nechad2010.nc: spm_nechad2010_665</span>
 <span class="n">ndci</span> <span class="o">=</span> <span class="n">l2a</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="s2">"BGC"</span><span class="p">,</span> <span class="s2">"ndci"</span><span class="p">)</span>        <span class="c1"># red-edge, turbid/eutrophic waters; also from rhos</span>
 <span class="n">iop</span> <span class="o">=</span> <span class="n">l2a</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="s2">"IOP"</span><span class="p">)</span>                 <span class="c1"># ...L2B.IOP.qaa.nc: a_, bbp_, Kd_&lt;nm&gt; at 443 ... 665 nm</span>
+<span class="n">vi</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"srem"</span><span class="p">)</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="s2">"LANDVI"</span><span class="p">)</span>   <span class="c1"># ...L2B.LANDVI.srem.nc: ndvi, evi, savi</span>
 </pre></div>
 </div>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -846,9 +847,31 @@ wavelengths do not agree yet: 740 nm gave 20 to 35 % less than
 v6, v5 where Rrs665 &lt; 0.0015, as implemented in ACOLITE;
 <code class="docutils literal notranslate"><span class="pre">Kd_&lt;nm&gt;</span></code> (m-1) from a and bbp, Lee et al. 2005 (30 degree sun)</p></td>
 </tr>
+<tr class="row-odd"><td><p>LANDVI</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">broadband</span></code>
+(default)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ndvi</span></code>, <code class="docutils literal notranslate"><span class="pre">evi</span></code>, <code class="docutils literal notranslate"><span class="pre">savi</span></code> (L = 0.5), from surface reflectance
+(<code class="docutils literal notranslate"><span class="pre">rhos</span></code>), with the formulas of Bilal et al. 2019 (SREM, Eqs.
+14-16), on blue 450-510 and red 640-670 nm (Landsat 8 OLI bands
+2 and 4, USGS) and NIR 775-790 nm: each the mean of the spectrum
+over the range</p></td>
+</tr>
 </tbody>
 </table>
 </div>
+<p>LANDVI follows PACE OCI’s land vegetation index suite (<code class="docutils literal notranslate"><span class="pre">PACE_OCI_L2_LANDVI</span></code>:
+<code class="docutils literal notranslate"><span class="pre">ndvi</span></code>, <code class="docutils literal notranslate"><span class="pre">evi</span></code> and eight more; SAVI is not one of them). Its files are named
+after the L2A’s atmospheric correction, not the algorithm
+(<code class="docutils literal notranslate"><span class="pre">...L2B.LANDVI.srem.nc</span></code>, <code class="docutils literal notranslate"><span class="pre">...L2B.LANDVI.machi.nc</span></code>), so the indices from
+two surface reflectances of one capture do not overwrite each other; the
+algorithm is in the file. A band average needs finite input over 95 % of its
+range, otherwise NaN. OLI’s NIR band (850-880 nm) is beyond HYPSO’s bands
+(HYPSO-2 ends at 791 nm, HYPSO-1 at 803 nm): 775-790 nm is past the oxygen A
+band and on vegetation’s NIR plateau. The indices are therefore not
+Landsat’s: their NIR band is shorter. Only the bands inside the three ranges
+are used: the bands without input (below 404 nm on HYPSO-2, below 405 or 409
+nm on HYPSO-1, <a class="reference internal" href="atmospheric_correction.html"><span class="doc">Atmospheric correction</span></a>), the oxygen A band (760 nm) and
+everything past 790 nm do not enter.</p>
 <p>Rrs at each algorithm’s wavelength is interpolated between the two nearest
 bands. Coefficients follow the tables in ACOLITE (<code class="docutils literal notranslate"><span class="pre">data/Shared/algorithms</span></code>)
 and the cited papers. QAA does not yet split absorption into phytoplankton

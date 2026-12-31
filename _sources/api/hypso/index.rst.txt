@@ -104,12 +104,13 @@ Package Contents
 
       Atmospheric correction to L2A.
 
-      :param method: MACHI or dark pixel subtraction (in this process), or an
-                     external tool.
+      :param method: MACHI, dark pixel subtraction or SREM (in this process), or an
+                     external tool. ``"srem"`` (Bilal et al. 2019) removes Rayleigh
+                     scattering only and is meant for land.
                      ``"ocsmart"`` needs an L1C of calibration release ``"V3.1v2spec"``
                      (``calibrate(version="V3.1v2spec")``): its band table has the V2
                      band names. Any other release raises ValueError.
-      :type method: {"machi", "dps", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
+      :type method: {"machi", "dps", "srem", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
       :param masked: Give the method NaN where ``pixel_flags`` are set.
       :type masked: bool, default False
       :param mask_flags: Only these flags, with ``masked=True``.
@@ -122,6 +123,7 @@ Package Contents
                      environment variable.
       :type config: str, path or dict, optional
       :param \*\*options: Method-specific options, e.g. ``est_min_R=0.05`` for MACHI,
+                          ``surface_pressure=850`` (hPa) for SREM,
                           ``settings={...}`` overriding the configuration for Polymer or
                           ACOLITE, ``output="l2r"`` for ACOLITE.
 
@@ -137,16 +139,20 @@ Package Contents
 
       An L2B product from one of the package's algorithms (from L2A).
 
-      :param group: ``"BGC"`` (chlorophyll-a, suspended matter) or ``"IOP"``
-                    (absorption, backscattering, Kd).
+      :param group: ``"BGC"`` (chlorophyll-a, suspended matter), ``"IOP"``
+                    (absorption, backscattering, Kd) or ``"LANDVI"`` (land
+                    vegetation indices, from an L2A.RHOS product).
       :type group: str
       :param algorithm: BGC: ``"oci"`` (default; NASA's chlor_a, CI and OC4 blend),
                         ``"oc4"``, ``"ci"``, ``"ndci"`` (turbid/eutrophic waters),
-                        ``"nechad2010"``, ``"nechad_switching"`` (suspended matter); IOP: ``"qaa"`` (default).
+                        ``"nechad2010"``, ``"nechad_switching"`` (suspended matter); IOP: ``"qaa"`` (default);
+                        LANDVI: ``"broadband"`` (default; NDVI, EVI, SAVI on blue and red
+                        Landsat 8 OLI bands and NIR 775-790 nm).
                         See :mod:`hypso.processing.l2b_algorithms`.
       :type algorithm: str, optional
 
-      :returns: Level L2B, e.g. ``...L2B.BGC.oci.nc``.
+      :returns: Level L2B, e.g. ``...L2B.BGC.oci.nc``; LANDVI is named after the
+                L2A's correction, e.g. ``...L2B.LANDVI.srem.nc``.
       :rtype: Product
 
       .. rubric:: Examples
@@ -154,6 +160,7 @@ Package Contents
       >>> chl = l2a.derive("BGC")                 # from an L2A.RRS product
       >>> chl.variables["chlor_a"]
       >>> tsm = l2a.derive("BGC", "nechad2010")
+      >>> vi = l1c.correct_atmosphere("srem").derive("LANDVI")   # ndvi, evi, savi
 
 
 

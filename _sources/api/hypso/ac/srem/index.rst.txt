@@ -1,0 +1,116 @@
+hypso.ac.srem
+=============
+
+.. py:module:: hypso.ac.srem
+
+.. autoapi-nested-parse::
+
+   SREM - Simplified and Robust Surface Reflectance Estimation Method.
+
+   Bilal, M.; Nazeer, M.; Nichol, J.E.; Bleiweiss, M.P.; Qiu, Z.; Jäkel, E.; Campbell, J.R.; Atique, L.; Huang, X.;
+   Lolli, S. A Simplified and Robust Surface Reflectance Estimation Method (SREM) for Use over Diverse Land Surfaces Using
+   Multi-Sensor Data. Remote Sens. 2019, 11, 1344. https://doi.org/10.3390/rs11111344
+
+   A land surface reflectance from TOA reflectance with Rayleigh scattering removed and no aerosol, gas or ancillary input
+   (the paper's Section 3.1: rho_A = 0, Tg_OG = Tg_O3 = Tg_H2O = 1). Per band, from the band centre and the sun and view
+   angles only:
+
+       rho_s = (rho_TOA - rho_R) / ((rho_TOA - rho_R) S_atm + T_s T_v)                              (paper Eq. 4, 5)
+       rho_R = P_R(Theta) (1 - exp(-M tau_r)) / (4 (mu_s + mu_v)),  M = 1/mu_s + 1/mu_v              (Eq. 7, 8)
+       S_atm = 0.92 tau_r exp(-tau_r)                                                               (Eq. 11)
+       T_s   = exp(-tau_r/mu_s) + exp(-tau_r/mu_s) (exp(0.52 tau_r/mu_s) - 1), T_v the same with mu_v (Eq. 12, 13)
+
+   rho_TOA is pi L d^2 / (E_sun mu_s) (Eq. 6), the L1C ``rhot``.
+
+   Two terms follow the sources the paper cites, not its typesetting:
+
+   - Rayleigh optical depth (Eq. 9, after Hansen and Travis 1974): tau_r = 0.008569 l^-4 (1 + 0.0113 l^-2 + 0.00013 l^-4),
+     l in micrometres. The paper prints 0.0013 for the last coefficient. The Rayleigh optical thicknesses of the
+     OLCI Rayleigh-over-land ATBD it cites for Eqs. 6 to 8 and 10 (Santer, S3-L2-SD-03-C15-LISE-ATBD, issue 2.1, Table 1,
+     13 MERIS bands at 1012 hPa) are matched by 0.00013 to a constant +0.53 % in every band, and missed by 0.0013 by
+     +0.7 % (885 nm) to +4.3 % (412.5 nm).
+   - Rayleigh phase function (Eq. 10): P_R = 3A (1 + cos^2 Theta) / 4 + B, A = 0.9587256, B = 1 - A, as the ATBD writes it
+     (its Eq. 16; its Eq. 8 gives the same function's Fourier terms with 3A/4 and + B). The paper typesets 3A / (4 + B),
+     which is not normalised (mean over the sphere 0.95 instead of 1).
+
+   The scattering angle, which the paper does not give, is cos Theta = -mu_s mu_v - sin(theta_s) sin(theta_v) cos(phi),
+   with phi the relative azimuth between the sun and sensor azimuths both taken from the pixel (HYPSO's
+   ``relative_azimuth``, 0 to 180 degrees): phi = 0 with the sun behind the sensor is backscattering (Theta = 180 deg at
+   theta_s = theta_v).
+
+   Not in SREM, optional here: tau_r scaled by surface pressure / 1013.25 hPa, as the ATBD does (its Eq. 18). By default
+   (``surface_pressure=None``) the published method: the optical depth of Eq. 9 as it is.
+
+   SREM is meant for land. It removes no aerosol (too bright in the blue under haze) and corrects no gas absorption.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   hypso.ac.srem.backscattering_ratio
+   hypso.ac.srem.cos_scattering_angle
+   hypso.ac.srem.rayleigh_optical_depth
+   hypso.ac.srem.rayleigh_phase
+   hypso.ac.srem.rayleigh_reflectance
+   hypso.ac.srem.surface_reflectance
+   hypso.ac.srem.transmittance
+
+
+Module Contents
+---------------
+
+.. py:function:: backscattering_ratio(tau_r)
+
+   Atmospheric backscattering ratio S_atm (Eq. 11).
+
+
+.. py:function:: cos_scattering_angle(solar_zenith, sensor_zenith, relative_azimuth)
+
+   cos(Theta) from the angles in degrees; relative azimuth 0 = sun and sensor in the same direction from the
+   pixel (backscattering).
+
+
+.. py:function:: rayleigh_optical_depth(wavelength_nm, pressure_ratio=1.0)
+
+   Rayleigh optical depth at ``wavelength_nm`` (Eq. 9 with Hansen and Travis' coefficients), times
+   ``pressure_ratio`` (surface pressure / 1013.25 hPa; 1 in SREM itself).
+
+
+.. py:function:: rayleigh_phase(cos_theta)
+
+   Rayleigh phase function P_R(Theta) (Eq. 10 as in the cited ATBD, normalised to a mean of 1 over the sphere).
+
+
+.. py:function:: rayleigh_reflectance(tau_r, mu_s, mu_v, phase)
+
+   Rayleigh path reflectance (Eqs. 7, 8).
+
+
+.. py:function:: surface_reflectance(rho_toa, wavelength_nm, solar_zenith, sensor_zenith, relative_azimuth, surface_pressure=None)
+
+   SREM surface reflectance (Eq. 4).
+
+   :param rho_toa: TOA reflectance pi L d^2 / (E_sun cos(solar zenith)).
+   :type rho_toa: array_like, shape (lines, samples, bands)
+   :param wavelength_nm: Band centres, nm.
+   :type wavelength_nm: array_like, shape (bands,)
+   :param solar_zenith: Degrees; relative azimuth 0 to 180 with 0 = sun and sensor on the same side.
+   :type solar_zenith: array_like, shape (lines, samples)
+   :param sensor_zenith: Degrees; relative azimuth 0 to 180 with 0 = sun and sensor on the same side.
+   :type sensor_zenith: array_like, shape (lines, samples)
+   :param relative_azimuth: Degrees; relative azimuth 0 to 180 with 0 = sun and sensor on the same side.
+   :type relative_azimuth: array_like, shape (lines, samples)
+   :param surface_pressure: hPa. Scales the Rayleigh optical depth by surface_pressure / 1013.25 (not part of SREM). Default: none.
+   :type surface_pressure: float or array_like (lines, samples), optional
+
+   :rtype: numpy.ndarray, float32, the shape of ``rho_toa``. NaN where the input or the geometry is not finite.
+
+
+.. py:function:: transmittance(tau_r, mu)
+
+   Total (direct + diffuse) Rayleigh transmittance along one path (Eqs. 12, 13).
+
+

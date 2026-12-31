@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso &#8212; hypso 26.12.9-19-g7bedffa6</title>
+    <title>hypso &#8212; hypso 26.12.10-7-g8d1cb160</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=1029919a"></script>
+    <script src="../../_static/documentation_options.js?v=f5c0e9af"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="Documentation" href="../../documentation.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.9" />
+  <meta name="docsearch:version" content="26.12.10" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-19-g7bedffa6</p>
+    <p class="title logo__title">hypso 26.12.10-7-g8d1cb160</p>
   
 </a></div>
     
@@ -497,6 +497,7 @@
 </details></li>
 <li class="toctree-l2"><a class="reference internal" href="ac/config/index.html">hypso.ac.config</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ac/machi/index.html">hypso.ac.machi</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ac/srem/index.html">hypso.ac.srem</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="api/index.html">hypso.api</a></li>
@@ -726,8 +727,9 @@ does not fully cover, e.g. HYPSO-2 band 6 at 400 nm).</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>method</strong> (<em>{&quot;machi&quot;</em><em>, </em><em>&quot;dps&quot;</em><em>, </em><em>&quot;polymer&quot;</em><em>, </em><em>&quot;acolite&quot;</em><em>, </em><em>&quot;ocsmart&quot;</em><em>, </em><em>&quot;toybox&quot;}</em><em>, </em><em>default &quot;machi&quot;</em>) – MACHI or dark pixel subtraction (in this process), or an
-external tool.
+<li><p><strong>method</strong> (<em>{&quot;machi&quot;</em><em>, </em><em>&quot;dps&quot;</em><em>, </em><em>&quot;srem&quot;</em><em>, </em><em>&quot;polymer&quot;</em><em>, </em><em>&quot;acolite&quot;</em><em>, </em><em>&quot;ocsmart&quot;</em><em>, </em><em>&quot;toybox&quot;}</em><em>, </em><em>default &quot;machi&quot;</em>) – MACHI, dark pixel subtraction or SREM (in this process), or an
+external tool. <code class="docutils literal notranslate"><span class="pre">&quot;srem&quot;</span></code> (Bilal et al. 2019) removes Rayleigh
+scattering only and is meant for land.
 <code class="docutils literal notranslate"><span class="pre">&quot;ocsmart&quot;</span></code> needs an L1C of calibration release <code class="docutils literal notranslate"><span class="pre">&quot;V3.1v2spec&quot;</span></code>
 (<code class="docutils literal notranslate"><span class="pre">calibrate(version=&quot;V3.1v2spec&quot;)</span></code>): its band table has the V2
 band names. Any other release raises ValueError.</p></li>
@@ -739,6 +741,7 @@ default a temporary directory.</p></li>
 (<a class="reference internal" href="ac/config/index.html#module-hypso.ac.config" title="hypso.ac.config"><code class="xref py py-mod docutils literal notranslate"><span class="pre">hypso.ac.config</span></code></a>); default the <code class="docutils literal notranslate"><span class="pre">HYPSO_AC_CONFIG</span></code>
 environment variable.</p></li>
 <li><p><strong>**options</strong> – Method-specific options, e.g. <code class="docutils literal notranslate"><span class="pre">est_min_R=0.05</span></code> for MACHI,
+<code class="docutils literal notranslate"><span class="pre">surface_pressure=850</span></code> (hPa) for SREM,
 <code class="docutils literal notranslate"><span class="pre">settings={...}</span></code> overriding the configuration for Polymer or
 ACOLITE, <code class="docutils literal notranslate"><span class="pre">output=&quot;l2r&quot;</span></code> for ACOLITE.</p></li>
 </ul>
@@ -764,16 +767,20 @@ products and flags in <a class="reference internal" href="#hypso.Product.variabl
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>group</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – <code class="docutils literal notranslate"><span class="pre">&quot;BGC&quot;</span></code> (chlorophyll-a, suspended matter) or <code class="docutils literal notranslate"><span class="pre">&quot;IOP&quot;</span></code>
-(absorption, backscattering, Kd).</p></li>
+<li><p><strong>group</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – <code class="docutils literal notranslate"><span class="pre">&quot;BGC&quot;</span></code> (chlorophyll-a, suspended matter), <code class="docutils literal notranslate"><span class="pre">&quot;IOP&quot;</span></code>
+(absorption, backscattering, Kd) or <code class="docutils literal notranslate"><span class="pre">&quot;LANDVI&quot;</span></code> (land
+vegetation indices, from an L2A.RHOS product).</p></li>
 <li><p><strong>algorithm</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – BGC: <code class="docutils literal notranslate"><span class="pre">&quot;oci&quot;</span></code> (default; NASA’s chlor_a, CI and OC4 blend),
 <code class="docutils literal notranslate"><span class="pre">&quot;oc4&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;ci&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;ndci&quot;</span></code> (turbid/eutrophic waters),
-<code class="docutils literal notranslate"><span class="pre">&quot;nechad2010&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;nechad_switching&quot;</span></code> (suspended matter); IOP: <code class="docutils literal notranslate"><span class="pre">&quot;qaa&quot;</span></code> (default).
+<code class="docutils literal notranslate"><span class="pre">&quot;nechad2010&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;nechad_switching&quot;</span></code> (suspended matter); IOP: <code class="docutils literal notranslate"><span class="pre">&quot;qaa&quot;</span></code> (default);
+LANDVI: <code class="docutils literal notranslate"><span class="pre">&quot;broadband&quot;</span></code> (default; NDVI, EVI, SAVI on blue and red
+Landsat 8 OLI bands and NIR 775-790 nm).
 See <a class="reference internal" href="processing/l2b_algorithms/index.html#module-hypso.processing.l2b_algorithms" title="hypso.processing.l2b_algorithms"><code class="xref py py-mod docutils literal notranslate"><span class="pre">hypso.processing.l2b_algorithms</span></code></a>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Level L2B, e.g. <code class="docutils literal notranslate"><span class="pre">...L2B.BGC.oci.nc</span></code>.</p>
+<dd class="field-even"><p>Level L2B, e.g. <code class="docutils literal notranslate"><span class="pre">...L2B.BGC.oci.nc</span></code>; LANDVI is named after the
+L2A’s correction, e.g. <code class="docutils literal notranslate"><span class="pre">...L2B.LANDVI.srem.nc</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="#hypso.Product" title="hypso.Product">Product</a></p>
@@ -783,6 +790,7 @@ See <a class="reference internal" href="processing/l2b_algorithms/index.html#mod
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">chl</span> <span class="o">=</span> <span class="n">l2a</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="s2">"BGC"</span><span class="p">)</span>                 <span class="c1"># from an L2A.RRS product</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">chl</span><span class="o">.</span><span class="n">variables</span><span class="p">[</span><span class="s2">"chlor_a"</span><span class="p">]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">tsm</span> <span class="o">=</span> <span class="n">l2a</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="s2">"BGC"</span><span class="p">,</span> <span class="s2">"nechad2010"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">vi</span> <span class="o">=</span> <span class="n">l1c</span><span class="o">.</span><span class="n">correct_atmosphere</span><span class="p">(</span><span class="s2">"srem"</span><span class="p">)</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="s2">"LANDVI"</span><span class="p">)</span>   <span class="c1"># ndvi, evi, savi</span>
 </pre></div>
 </div>
 </dd></dl>

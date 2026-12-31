@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.atmospheric &#8212; hypso 26.12.9-19-g7bedffa6</title>
+    <title>hypso.processing.atmospheric &#8212; hypso 26.12.10-7-g8d1cb160</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=1029919a"></script>
+    <script src="../../../_static/documentation_options.js?v=f5c0e9af"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/atmospheric';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.9" />
+  <meta name="docsearch:version" content="26.12.10" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-19-g7bedffa6</p>
+    <p class="title logo__title">hypso 26.12.10-7-g8d1cb160</p>
   
 </a></div>
     
@@ -550,6 +550,10 @@
 <span class="sd">  fitted so corrected spectra are smooth; surface reflectance ``rhos``.</span>
 <span class="sd">- "dps": dark pixel subtraction, in-process on the L1C cube; surface</span>
 <span class="sd">  reflectance ``rhos``.</span>
+<span class="sd">- "srem": SREM, Simplified and Robust Surface Reflectance Estimation Method</span>
+<span class="sd">  (hypso.ac.srem; Bilal et al. 2019), in-process on the L1C cube: Rayleigh</span>
+<span class="sd">  scattering removed per pixel from the sun and view angles, no aerosol, gas</span>
+<span class="sd">  or ancillary input; surface reflectance ``rhos``. For land.</span>
 <span class="sd">- "polymer": Polymer in a subprocess (hypso.ac.adapters._polymer_driver),</span>
 <span class="sd">  from L1B (not ported yet); Polymer's water reflectance divided by pi, Rrs.</span>
 <span class="sd">  Installation and settings come from the AC</span>
@@ -600,7 +604,7 @@
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
-<span class="n">_INPUT_LEVELS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"machi"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"dps"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"ocsmart"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"toybox"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span>
+<span class="n">_INPUT_LEVELS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"machi"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"dps"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"srem"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"ocsmart"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span> <span class="s2">"toybox"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1C"</span><span class="p">,),</span>
                  <span class="s2">"polymer"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1B"</span><span class="p">,),</span> <span class="s2">"acolite"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"L1B"</span><span class="p">,)}</span>
 <span class="c1">#: Tools whose HYPSO readers do not know the levels of format 3.0 (none since the</span>
 <span class="c1">#: readers of POLYMER's eoread and of ACOLITE read format 3.0 only: their hypso-format-3 branches).</span>
@@ -676,14 +680,52 @@
     <span class="c1"># surface reflectance, rhos (user decision 2026-10-28, reversing the</span>
     <span class="c1"># 2026-10-26 one that divided by pi and stored it as Rrs).</span>
     <span class="n">corrected</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">cube</span> <span class="o">-</span> <span class="n">dark_spectrum</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="c1"># a band without input would come out 0 (0 minus its darkest value, 0): NaN, as for SREM and ACOLITE</span>
+    <span class="n">empty</span> <span class="o">=</span> <span class="n">_bands_without_input</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
+    <span class="n">corrected</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">empty</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
     <span class="n">parameters</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"masked"</span><span class="p">:</span> <span class="n">masked</span><span class="p">,</span> <span class="s2">"mask_flags"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">mask_flags</span><span class="p">)</span> <span class="k">if</span> <span class="n">mask_flags</span> <span class="k">else</span> <span class="s2">"all"</span> <span class="k">if</span> <span class="n">masked</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
-                  <span class="s2">"statistic"</span><span class="p">:</span> <span class="n">statistic</span><span class="p">,</span> <span class="s2">"dark_spectrum"</span><span class="p">:</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">dark_spectrum</span><span class="p">]}</span>
+                  <span class="s2">"statistic"</span><span class="p">:</span> <span class="n">statistic</span><span class="p">,</span> <span class="s2">"dark_spectrum"</span><span class="p">:</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">dark_spectrum</span><span class="p">],</span>
+                  <span class="s2">"bands_without_input"</span><span class="p">:</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">empty</span><span class="p">]}</span>
     <span class="k">if</span> <span class="n">percentile</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">parameters</span><span class="p">[</span><span class="s2">"percentile"</span><span class="p">]</span> <span class="o">=</span> <span class="n">percentile</span>
     <span class="n">version</span><span class="p">,</span> <span class="n">commit</span><span class="p">,</span> <span class="n">dirty</span> <span class="o">=</span> <span class="n">_hypso_identity</span><span class="p">()</span>
     <span class="k">return</span> <span class="n">_l2a_tree</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="s2">"dps"</span><span class="p">,</span> <span class="s2">"rhos"</span><span class="p">,</span> <span class="n">corrected</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span>
                      <span class="n">ac_attrs</span><span class="p">(</span><span class="s2">"dps"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="sa">f</span><span class="s2">"hypso </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">git_commit</span><span class="o">=</span><span class="n">commit</span><span class="p">,</span> <span class="n">git_dirty</span><span class="o">=</span><span class="n">dirty</span><span class="p">,</span>
                               <span class="n">settings_effective</span><span class="o">=</span><span class="p">{</span><span class="s2">"statistic"</span><span class="p">:</span> <span class="n">statistic</span><span class="p">,</span> <span class="s2">"percentile"</span><span class="p">:</span> <span class="n">percentile</span><span class="p">}))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_srem</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">masked</span><span class="p">,</span> <span class="n">mask_flags</span><span class="p">,</span> <span class="n">surface_pressure</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="c1"># Bilal et al. (2019), hypso.ac.srem: the band centres are the calibrated ones (radiation_wavelength), the angles</span>
+    <span class="c1"># the product's own (indirect or direct georeferencing, whichever the L1C carries as its geometry).</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.ac</span><span class="w"> </span><span class="kn">import</span> <span class="n">srem</span>
+    <span class="n">cube</span> <span class="o">=</span> <span class="n">_input_cube</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">masked</span><span class="p">,</span> <span class="n">mask_flags</span><span class="p">)</span>
+    <span class="n">ds</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">dataset</span>
+    <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"solar_zenith"</span><span class="p">,</span> <span class="s2">"sensor_zenith"</span><span class="p">,</span> <span class="s2">"relative_azimuth"</span><span class="p">)</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ds</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"srem needs the sun and sensor angles; the product has no </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">surface_pressure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isscalar</span><span class="p">(</span><span class="n">surface_pressure</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"surface_pressure must be one value in hPa for the whole capture (or None)"</span><span class="p">)</span>
+    <span class="n">wavelengths</span> <span class="o">=</span> <span class="n">cube</span><span class="p">[</span><span class="s2">"radiation_wavelength"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+    <span class="n">corrected</span> <span class="o">=</span> <span class="n">srem</span><span class="o">.</span><span class="n">surface_reflectance</span><span class="p">(</span><span class="n">cube</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">,</span> <span class="n">ds</span><span class="p">[</span><span class="s2">"solar_zenith"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">ds</span><span class="p">[</span><span class="s2">"sensor_zenith"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+                                         <span class="n">ds</span><span class="p">[</span><span class="s2">"relative_azimuth"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">surface_pressure</span><span class="o">=</span><span class="n">surface_pressure</span><span class="p">)</span>
+    <span class="c1"># a band with no positive input anywhere (HYPSO-2 below about 400 nm: no calibrated signal) would come out as minus</span>
+    <span class="c1"># the Rayleigh reflectance over the transmittance: NaN, as for ACOLITE</span>
+    <span class="n">empty</span> <span class="o">=</span> <span class="n">_bands_without_input</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
+    <span class="n">corrected</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">empty</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+    <span class="n">settings</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"surface_pressure_hpa"</span><span class="p">:</span> <span class="n">surface_pressure</span><span class="p">,</span> <span class="s2">"rayleigh_optical_depth"</span><span class="p">:</span> <span class="s2">"Hansen and Travis (1974)"</span><span class="p">,</span>
+                <span class="s2">"phase_function"</span><span class="p">:</span> <span class="s2">"Santer, OLCI Rayleigh-over-land ATBD Eq. 16"</span><span class="p">}</span>
+    <span class="n">parameters</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"masked"</span><span class="p">:</span> <span class="n">masked</span><span class="p">,</span> <span class="s2">"mask_flags"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">mask_flags</span><span class="p">)</span> <span class="k">if</span> <span class="n">mask_flags</span> <span class="k">else</span> <span class="s2">"all"</span> <span class="k">if</span> <span class="n">masked</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
+                  <span class="s2">"surface_pressure_hpa"</span><span class="p">:</span> <span class="s2">"none (SREM: no pressure term)"</span> <span class="k">if</span> <span class="n">surface_pressure</span> <span class="ow">is</span> <span class="kc">None</span>
+                  <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">surface_pressure</span><span class="p">),</span>
+                  <span class="s2">"aerosol"</span><span class="p">:</span> <span class="s2">"not corrected (SREM)"</span><span class="p">,</span> <span class="s2">"gas_absorption"</span><span class="p">:</span> <span class="s2">"not corrected (SREM)"</span><span class="p">,</span>
+                  <span class="s2">"bands_without_input"</span><span class="p">:</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">empty</span><span class="p">],</span>
+                  <span class="s2">"reference"</span><span class="p">:</span> <span class="s2">"Bilal et al. 2019, Remote Sens. 11, 1344, doi:10.3390/rs11111344"</span><span class="p">,</span>
+                  <span class="s2">"rayleigh_optical_depth"</span><span class="p">:</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">srem</span><span class="o">.</span><span class="n">rayleigh_optical_depth</span><span class="p">(</span>
+                      <span class="n">wavelengths</span><span class="p">,</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">surface_pressure</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">surface_pressure</span> <span class="o">/</span> <span class="n">srem</span><span class="o">.</span><span class="n">STANDARD_PRESSURE</span><span class="p">)]}</span>
+    <span class="n">version</span><span class="p">,</span> <span class="n">commit</span><span class="p">,</span> <span class="n">dirty</span> <span class="o">=</span> <span class="n">_hypso_identity</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">_l2a_tree</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="s2">"srem"</span><span class="p">,</span> <span class="s2">"rhos"</span><span class="p">,</span> <span class="n">corrected</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span>
+                     <span class="n">ac_attrs</span><span class="p">(</span><span class="s2">"srem"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="sa">f</span><span class="s2">"hypso </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">git_commit</span><span class="o">=</span><span class="n">commit</span><span class="p">,</span> <span class="n">git_dirty</span><span class="o">=</span><span class="n">dirty</span><span class="p">,</span>
+                              <span class="n">settings_effective</span><span class="o">=</span><span class="n">settings</span><span class="p">))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_machi</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">masked</span><span class="p">,</span> <span class="n">mask_flags</span><span class="p">,</span> <span class="n">est_min_R</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">approach_rate</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">fit_exclude_flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
@@ -1568,7 +1610,7 @@
 
 
 
-<span class="n">_METHODS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"machi"</span><span class="p">:</span> <span class="n">_machi</span><span class="p">,</span> <span class="s2">"dps"</span><span class="p">:</span> <span class="n">_dps</span><span class="p">,</span> <span class="s2">"polymer"</span><span class="p">:</span> <span class="n">_polymer</span><span class="p">,</span> <span class="s2">"acolite"</span><span class="p">:</span> <span class="n">_acolite</span><span class="p">,</span> <span class="s2">"ocsmart"</span><span class="p">:</span> <span class="n">_ocsmart</span><span class="p">,</span>
+<span class="n">_METHODS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"machi"</span><span class="p">:</span> <span class="n">_machi</span><span class="p">,</span> <span class="s2">"dps"</span><span class="p">:</span> <span class="n">_dps</span><span class="p">,</span> <span class="s2">"srem"</span><span class="p">:</span> <span class="n">_srem</span><span class="p">,</span> <span class="s2">"polymer"</span><span class="p">:</span> <span class="n">_polymer</span><span class="p">,</span> <span class="s2">"acolite"</span><span class="p">:</span> <span class="n">_acolite</span><span class="p">,</span> <span class="s2">"ocsmart"</span><span class="p">:</span> <span class="n">_ocsmart</span><span class="p">,</span>
             <span class="s2">"toybox"</span><span class="p">:</span> <span class="n">_toybox</span><span class="p">}</span>
 <span class="n">_EXTERNAL</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"polymer"</span><span class="p">,</span> <span class="s2">"acolite"</span><span class="p">,</span> <span class="s2">"ocsmart"</span><span class="p">,</span> <span class="s2">"toybox"</span><span class="p">}</span>
 
@@ -1583,7 +1625,7 @@
 <span class="sd">    ----------</span>
 <span class="sd">    tree : xarray.DataTree</span>
 <span class="sd">        L1C product tree in sensor geometry (not regridded).</span>
-<span class="sd">    method : {"machi", "dps", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"</span>
+<span class="sd">    method : {"machi", "dps", "srem", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"</span>
 <span class="sd">        See the module description. polymer and acolite are not ported to the</span>
 <span class="sd">        current levels yet and raise NotImplementedError.</span>
 <span class="sd">    masked : bool, default False</span>
@@ -1603,7 +1645,9 @@
 <span class="sd">        (default 1), ``fit_exclude_flags`` (pixel_flags names left out of the</span>
 <span class="sd">        fit; default none, all finite pixels), ``fit_subsample`` (fit on every</span>
 <span class="sd">        Nth pixel plus each band's darkest; default 1, all). dps: ``statistic`` (``"min"`` or</span>
-<span class="sd">        ``"percentile"``), ``percentile``. toybox: ``mode`` (``"ancillary"``</span>
+<span class="sd">        ``"percentile"``), ``percentile``. srem: ``surface_pressure``</span>
+<span class="sd">        (hPa, one value; scales the Rayleigh optical depth by it / 1013.25,</span>
+<span class="sd">        which SREM itself does not; default none). toybox: ``mode`` (``"ancillary"``</span>
 <span class="sd">        or ``"onboard"``), ``bundle``. polymer, acolite, ocsmart, toybox: any key</span>
 <span class="sd">        of the tool's configuration section (e.g. ``settings={...}``),</span>
 <span class="sd">        overriding it; acolite also ``output`` (``"l2w"`` or ``"l2r"``) and</span>

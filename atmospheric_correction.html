@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.9-19-g7bedffa6</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.10-7-g8d1cb160</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=1029919a"></script>
+    <script src="_static/documentation_options.js?v=f5c0e9af"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="calYYYYMM (HYPSO-N name)" href="calibration_releases/template.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.9" />
+  <meta name="docsearch:version" content="26.12.10" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-19-g7bedffa6</p>
+    <p class="title logo__title">hypso 26.12.10-7-g8d1cb160</p>
   
 </a></div>
     
@@ -576,25 +576,30 @@ L2A product. Without a method it uses MACHI, which needs nothing installed:</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">rhos</span></code></p></td>
 <td><p>in this process</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">polymer</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">srem</span></code></p></td>
+<td><p>L1C</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rhos</span></code></p></td>
+<td><p>in this process (land)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">polymer</span></code></p></td>
 <td><p>L1B <a class="footnote-reference brackets" href="#f1" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code> (Polymer’s <code class="docutils literal notranslate"><span class="pre">rho_w</span></code>
 divided by pi)</p></td>
 <td><p>Polymer, in a subprocess</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">acolite</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">acolite</span></code></p></td>
 <td><p>L1B <a class="footnote-reference brackets" href="#f1" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code> (<code class="docutils literal notranslate"><span class="pre">output=&quot;l2w&quot;</span></code>,
 default) or <code class="docutils literal notranslate"><span class="pre">rhos</span></code>
 (<code class="docutils literal notranslate"><span class="pre">output=&quot;l2r&quot;</span></code>)</p></td>
 <td><p>ACOLITE, in a subprocess</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ocsmart</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ocsmart</span></code></p></td>
 <td><p>L1C</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code></p></td>
 <td><p>OC-SMART (<code class="docutils literal notranslate"><span class="pre">OCSMART.py</span></code>)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">toybox</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">toybox</span></code></p></td>
 <td><p>L1C</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code></p></td>
 <td><p>toybox, in a subprocess</p></td>
@@ -620,18 +625,18 @@ from it, so <code class="docutils literal notranslate"><span class="pre">ncdump<
 <div class="pst-scrollable-table-container"><table class="table">
 <tbody>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ac_tool</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">machi</span></code>, <code class="docutils literal notranslate"><span class="pre">dps</span></code>, <code class="docutils literal notranslate"><span class="pre">polymer</span></code>, <code class="docutils literal notranslate"><span class="pre">acolite_l2w</span></code>, <code class="docutils literal notranslate"><span class="pre">ocsmart</span></code>,
+<td><p><code class="docutils literal notranslate"><span class="pre">machi</span></code>, <code class="docutils literal notranslate"><span class="pre">dps</span></code>, <code class="docutils literal notranslate"><span class="pre">srem</span></code>, <code class="docutils literal notranslate"><span class="pre">polymer</span></code>, <code class="docutils literal notranslate"><span class="pre">acolite_l2w</span></code>, <code class="docutils literal notranslate"><span class="pre">ocsmart</span></code>,
 <code class="docutils literal notranslate"><span class="pre">toybox</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ac_version</span></code></p></td>
 <td><p>the tool’s version (OC-SMART <code class="docutils literal notranslate"><span class="pre">v2.6.3</span></code> or <code class="docutils literal notranslate"><span class="pre">git:&lt;branch&gt;</span></code>,
 ACOLITE’s <code class="docutils literal notranslate"><span class="pre">config.txt</span></code> version, POLYMER’s configured
-version; toybox’s model bundle; MACHI and DPS:
+version; toybox’s model bundle; MACHI, DPS and SREM:
 <code class="docutils literal notranslate"><span class="pre">hypso</span> <span class="pre">&lt;version&gt;</span></code>)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ac_git_commit</span></code></p></td>
 <td><p>commit of the tool’s git checkout, empty for a release
-install; MACHI and DPS: the hypso package’s commit</p></td>
+install; MACHI, DPS and SREM: the hypso package’s commit</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ac_git_dirty</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code> when the checkout had uncommitted changes to
@@ -647,7 +652,7 @@ used fixed values (toybox’s onboard fallback, ACOLITE’s
 defaults uoz 0.3 / uwv 1.5, read from its L2R);
 <code class="docutils literal notranslate"><span class="pre">unknown:</span> <span class="pre">...</span></code> when it cannot be told. POLYMER and
 OC-SMART stop without ancillary data, so never <code class="docutils literal notranslate"><span class="pre">none</span></code>.
-Not written by MACHI and DPS</p></td>
+Not written by MACHI, DPS and SREM (no ancillary input)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ac_author</span></code></p></td>
 <td><p>toybox only: its author, Cameron Louis Penne</p></td>
@@ -655,6 +660,40 @@ Not written by MACHI and DPS</p></td>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ac_reference</span></code></p></td>
 <td><p>toybox only: how to cite it (as its README and
 CITATION.cff give it)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The first bands have no input: L1B sets to 0 the bands whose detector columns
+the radiometric calibration does not cover (<a class="reference internal" href="calibration.html"><span class="doc">Calibration coefficients</span></a>). Every method
+gives NaN there, and DPS, SREM and ACOLITE list the band indices in
+<code class="docutils literal notranslate"><span class="pre">bands_without_input</span></code> (<code class="docutils literal notranslate"><span class="pre">metadata/processing/l2a_&lt;method&gt;</span></code>). DPS products
+made with hypso 26.12.10 or older have 0 there instead (the band’s darkest
+value, 0, subtracted from 0). The list is taken from the data (the bands with
+no positive value anywhere). With the V3.1 calibration:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capture</p></th>
+<th class="head"><p>Bands</p></th>
+<th class="head"><p>Band centres</p></th>
+<th class="head"><p>First band kept</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>HYPSO-2</p></td>
+<td><p>0 to 6</p></td>
+<td><p>379.1 to 400.2 nm</p></td>
+<td><p>403.7 nm</p></td>
+</tr>
+<tr class="row-odd"><td><p>HYPSO-1 nominal and custom</p></td>
+<td><p>0 to 3</p></td>
+<td><p>390.8 to 401.4 nm</p></td>
+<td><p>404.9 nm</p></td>
+</tr>
+<tr class="row-even"><td><p>HYPSO-1 wide (pre-binned file)</p></td>
+<td><p>0 to 4</p></td>
+<td><p>390.8 to 404.9 nm</p></td>
+<td><p>408.4 nm</p></td>
 </tr>
 </tbody>
 </table>
@@ -689,23 +728,26 @@ drops them. Which variable goes where:</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dps</span></code></p></td>
 <td><p>none</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">polymer</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">srem</span></code></p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">polymer</span></code></p></td>
 <td><p>L2B BGC: <code class="docutils literal notranslate"><span class="pre">chla</span></code> (10**logchl, mg m-3), <code class="docutils literal notranslate"><span class="pre">SPM</span></code>; L2A:
 <code class="docutils literal notranslate"><span class="pre">logfb</span></code>, <code class="docutils literal notranslate"><span class="pre">Rgli</span></code>, <code class="docutils literal notranslate"><span class="pre">Rnir</span></code>, <code class="docutils literal notranslate"><span class="pre">polymer_flags</span></code> (with Polymer’s
 flag table)</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">acolite</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">acolite</span></code></p></td>
 <td><p>L2W: every 2D output except lat/lon/Rrs (what <code class="docutils literal notranslate"><span class="pre">l2w_parameters</span></code>
 asks for): chlorophyll, <code class="docutils literal notranslate"><span class="pre">ndci</span></code>, <code class="docutils literal notranslate"><span class="pre">SPM_*</span></code>/<code class="docutils literal notranslate"><span class="pre">TUR_*</span></code> to L2B
 BGC, <code class="docutils literal notranslate"><span class="pre">kd*</span></code> to L2B IOP, others in L2A; <code class="docutils literal notranslate"><span class="pre">acolite_l2_flags</span></code>;
 L2R: none</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ocsmart</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ocsmart</span></code></p></td>
 <td><p>L2B BGC: <code class="docutils literal notranslate"><span class="pre">chlor_a_oci</span></code>, <code class="docutils literal notranslate"><span class="pre">chlor_a_yoc</span></code>, <code class="docutils literal notranslate"><span class="pre">tsm_yoc</span></code>; L2B IOP:
 <code class="docutils literal notranslate"><span class="pre">aph_</span></code>, <code class="docutils literal notranslate"><span class="pre">adg_</span></code>, <code class="docutils literal notranslate"><span class="pre">apg_</span></code>, <code class="docutils literal notranslate"><span class="pre">bbp_</span></code>, <code class="docutils literal notranslate"><span class="pre">bp_&lt;nm&gt;</span></code>; L2A:
 <code class="docutils literal notranslate"><span class="pre">aod_&lt;nm&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ocsmart_l2_flags</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">toybox</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">toybox</span></code></p></td>
 <td><p>L2A: <code class="docutils literal notranslate"><span class="pre">unc_Rrs_&lt;nm&gt;</span></code> (1 sigma, next to each <code class="docutils literal notranslate"><span class="pre">Rrs_&lt;nm&gt;</span></code>),
 <code class="docutils literal notranslate"><span class="pre">aot550</span></code> and the uncertainties of its log10, <code class="docutils literal notranslate"><span class="pre">toybox_flags</span></code>;
 L2A.AUX: the two parts of <code class="docutils literal notranslate"><span class="pre">unc_Rrs</span></code>,
@@ -765,9 +807,7 @@ result over dark water shifts by several percent. On the reference capture:</p>
 </tbody>
 </table>
 </div>
-<p>Bands without signal
-(HYPSO’s smile correction leaves the bands below 400 nm at zero) are not fitted
-and come out NaN.</p>
+<p>The bands without input (the table above) are not fitted and come out NaN.</p>
 <p>It is fast and needs no tools, which makes it the default, but treat it as a
 first look rather than a validated water product (upstream’s own list): little
 in situ validation yet; a simple light-propagation model; one correction for the
@@ -777,6 +817,55 @@ smooth surface spectra; bands with nearly complete absorption are a problem; and
 it needs the expected minimum reflectance. Its output is surface reflectance
 <code class="docutils literal notranslate"><span class="pre">rhos</span></code>, not water-leaving <code class="docutils literal notranslate"><span class="pre">Rrs</span></code>. On the reference capture (598 x 1092 pixels,
 120 bands) it takes about 30 s and 4 GB of memory.</p>
+</section>
+<section id="srem">
+<h2>SREM<a class="headerlink" href="#srem" title="Link to this heading">#</a></h2>
+<p>SREM (Simplified and Robust Surface Reflectance Estimation Method; Bilal et
+al., <em>Remote Sens.</em> 2019, 11, 1344, <a class="reference external" href="https://doi.org/10.3390/rs11111344">doi:10.3390/rs11111344</a>) is a land surface reflectance with
+Rayleigh scattering removed, computed in this process (<code class="docutils literal notranslate"><span class="pre">hypso.ac.srem</span></code>). It
+needs no aerosol, gas or ancillary input: per pixel and band, only the band
+centre (the calibrated <code class="docutils literal notranslate"><span class="pre">radiation_wavelength</span></code>) and the sun and view angles of
+the product:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>rho_s = (rhot - rho_R) / ((rhot - rho_R) S_atm + T_s T_v)          paper Eq. 4, 5
+rho_R = P_R(Theta) (1 - exp(-M tau_r)) / (4 (mu_s + mu_v))          Eq. 7
+M     = 1/mu_s + 1/mu_v                                             Eq. 8
+S_atm = 0.92 tau_r exp(-tau_r)                                      Eq. 11
+T     = exp(-tau_r/mu) + exp(-tau_r/mu) (exp(0.52 tau_r/mu) - 1)    Eq. 12, 13 (mu_s, mu_v)
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">rhot</span></code> is the L1C TOA reflectance, pi L d^2 / (F0 mu_s), the paper’s Eq. 6.
+Two terms follow the sources the paper cites rather than its typesetting:</p>
+<ul class="simple">
+<li><p>Rayleigh optical depth (Eq. 9, from Hansen and Travis 1974):
+<code class="docutils literal notranslate"><span class="pre">tau_r</span> <span class="pre">=</span> <span class="pre">0.008569</span> <span class="pre">l^-4</span> <span class="pre">(1</span> <span class="pre">+</span> <span class="pre">0.0113</span> <span class="pre">l^-2</span> <span class="pre">+</span> <span class="pre">0.00013</span> <span class="pre">l^-4)</span></code>, <code class="docutils literal notranslate"><span class="pre">l</span></code> in
+micrometres. The paper prints 0.0013 for the last coefficient. Against the
+Rayleigh optical thicknesses of the OLCI ATBD it cites (Santer, <em>OLCI Level 2
+ATBD Rayleigh Correction Over Land</em>, S3-L2-SD-03-C15-LISE-ATBD, issue 2.1,
+Table 1, 13 MERIS bands), 0.00013 is off by the same +0.53 % in every band;
+0.0013 is off by +0.7 % at 885 nm and +4.3 % at 412.5 nm
+(<code class="docutils literal notranslate"><span class="pre">tests/test_srem.py</span></code> computes both).</p></li>
+<li><p>Rayleigh phase function (Eq. 10): <code class="docutils literal notranslate"><span class="pre">P_R</span> <span class="pre">=</span> <span class="pre">3A</span> <span class="pre">(1</span> <span class="pre">+</span> <span class="pre">cos^2</span> <span class="pre">Theta)</span> <span class="pre">/</span> <span class="pre">4</span> <span class="pre">+</span> <span class="pre">B</span></code>,
+<code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">=</span> <span class="pre">0.9587256</span></code>, <code class="docutils literal notranslate"><span class="pre">B</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">A</span></code>, as the ATBD writes it (its Eq. 16, and its
+Fourier terms in Eq. 8). The paper typesets <code class="docutils literal notranslate"><span class="pre">3A</span> <span class="pre">/</span> <span class="pre">(4</span> <span class="pre">+</span> <span class="pre">B)</span></code>, which averages
+0.95 over the sphere instead of 1.</p></li>
+</ul>
+<p>The scattering angle, which the paper does not give, is
+<code class="docutils literal notranslate"><span class="pre">cos</span> <span class="pre">Theta</span> <span class="pre">=</span> <span class="pre">-mu_s</span> <span class="pre">mu_v</span> <span class="pre">-</span> <span class="pre">sin(theta_s)</span> <span class="pre">sin(theta_v)</span> <span class="pre">cos(phi)</span></code>, with <code class="docutils literal notranslate"><span class="pre">phi</span></code>
+the product’s <code class="docutils literal notranslate"><span class="pre">relative_azimuth</span></code> (both azimuths seen from the pixel, so 0
+with the sun behind the sensor is backscattering).</p>
+<p>The option <code class="docutils literal notranslate"><span class="pre">surface_pressure</span></code> (hPa, one value for the capture) scales
+<code class="docutils literal notranslate"><span class="pre">tau_r</span></code> by it / 1013.25 hPa, as the ATBD does (its Eq. 18). SREM itself has no
+pressure term, and that is the default. The L2A records the optical depths used
+(<code class="docutils literal notranslate"><span class="pre">metadata/processing/l2a_srem</span></code>).</p>
+<p>What SREM leaves in: aerosol scattering (the blue comes out too bright under
+haze), all gas absorption (in HYPSO’s range: the oxygen A band at 760 nm, water
+vapour around 720 nm, ozone across the visible), adjacency and sun glint. It was
+developed and validated for Landsat TM, ETM+ and OLI over land. Over water its
+result is not a water-leaving reflectance: use it for land.</p>
+<p>The bands without input (see above: HYPSO-2 bands 0 to 6, 379 to 400 nm;
+HYPSO-1 bands 0 to 3, or 0 to 4 in wide captures) are NaN and listed as
+<code class="docutils literal notranslate"><span class="pre">bands_without_input</span></code>, as for ACOLITE.
+Land vegetation indices from it: <code class="docutils literal notranslate"><span class="pre">l2a.derive(&quot;LANDVI&quot;)</span></code> (<a class="reference internal" href="products.html"><span class="doc">Products and files</span></a>).</p>
 </section>
 <section id="toybox">
 <h2>toybox<a class="headerlink" href="#toybox" title="Link to this heading">#</a></h2>
@@ -992,6 +1081,7 @@ in these paths, the working directory’s path must not contain a dot.</p></li>
   <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#machi">MACHI</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#srem">SREM</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#toybox">toybox</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#masked-input">Masked input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tool-configuration">Tool configuration</a></li>

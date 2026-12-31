@@ -71,7 +71,7 @@ Package Contents
    :type tree: xarray.DataTree
    :param method: See the module description. polymer and acolite are not ported to the
                   current levels yet and raise NotImplementedError.
-   :type method: {"machi", "dps", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
+   :type method: {"machi", "dps", "srem", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
    :param masked: Give the method NaN where ``pixel_flags`` are set (all flags, or only
                   ``mask_flags``). The input product itself stays unmasked.
    :type masked: bool, default False
@@ -88,7 +88,9 @@ Package Contents
                        (default 1), ``fit_exclude_flags`` (pixel_flags names left out of the
                        fit; default none, all finite pixels), ``fit_subsample`` (fit on every
                        Nth pixel plus each band's darkest; default 1, all). dps: ``statistic`` (``"min"`` or
-                       ``"percentile"``), ``percentile``. toybox: ``mode`` (``"ancillary"``
+                       ``"percentile"``), ``percentile``. srem: ``surface_pressure``
+                       (hPa, one value; scales the Rayleigh optical depth by it / 1013.25,
+                       which SREM itself does not; default none). toybox: ``mode`` (``"ancillary"``
                        or ``"onboard"``), ``bundle``. polymer, acolite, ocsmart, toybox: any key
                        of the tool's configuration section (e.g. ``settings={...}``),
                        overriding it; acolite also ``output`` (``"l2w"`` or ``"l2r"``) and
@@ -104,13 +106,15 @@ Package Contents
 
    :param tree: An L2A tree; most algorithms need ``Rrs`` (``L2A.RRS.*``).
    :type tree: xarray.DataTree
-   :param group: L2B group, ``"BGC"`` or ``"IOP"``.
+   :param group: L2B group, ``"BGC"``, ``"IOP"`` or ``"LANDVI"``.
    :type group: str
    :param algorithm: See :data:`hypso.processing.l2b_algorithms.ALGORITHMS`; default the
-                     group's default (BGC: ``"oci"``, IOP: ``"qaa"``).
+                     group's default (BGC: ``"oci"``, IOP: ``"qaa"``, LANDVI: ``"broadband"``).
    :type algorithm: str, optional
 
-   :returns: ``...L2B.<group>.<algorithm>``.
+   :returns: ``...L2B.<group>.<algorithm>``; LANDVI ``...L2B.LANDVI.<correction>`` (the L2A's
+             ``atmospheric_correction``, e.g. ``srem``), so indices from two corrections of one capture
+             get different names. The algorithm is recorded in the file either way.
    :rtype: xarray.DataTree
 
 

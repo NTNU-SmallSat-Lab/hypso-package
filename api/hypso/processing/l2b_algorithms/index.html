@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing.l2b_algorithms &#8212; hypso 26.12.9-19-g7bedffa6</title>
+    <title>hypso.processing.l2b_algorithms &#8212; hypso 26.12.10-7-g8d1cb160</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=1029919a"></script>
+    <script src="../../../../_static/documentation_options.js?v=f5c0e9af"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/l2b_algorithms/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.processing.l2b" href="../l2b/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.9" />
+  <meta name="docsearch:version" content="26.12.10" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-19-g7bedffa6</p>
+    <p class="title logo__title">hypso 26.12.10-7-g8d1cb160</p>
   
 </a></div>
     
@@ -497,6 +497,7 @@
 </details></li>
 <li class="toctree-l2"><a class="reference internal" href="../../ac/config/index.html">hypso.ac.config</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../ac/machi/index.html">hypso.ac.machi</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../ac/srem/index.html">hypso.ac.srem</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="../../api/index.html">hypso.api</a></li>
@@ -647,6 +648,18 @@ Total absorption <code class="docutils literal notranslate"><span class="pre">a_
 (m-1), and <code class="docutils literal notranslate"><span class="pre">Kd_&lt;nm&gt;</span></code> from a and bbp with Lee et al. 2005’s
 model for a 30 degree sun (m-1). No split of absorption into phytoplankton
 and CDOM/detritus (QAA steps 7-10) yet.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">broadband</span></code> (LANDVI group, on surface reflectance <code class="docutils literal notranslate"><span class="pre">rhos</span></code>): the
+vegetation indices the SREM paper evaluates (Bilal et al. 2019, Remote Sens.
+11, 1344, Eqs. 14-16) on three broad bands: blue and red as Landsat 8 OLI’s
+bands 2 and 4 (0.45-0.51 and 0.64-0.67 um, as USGS gives them), and NIR at
+775-790 nm. OLI’s NIR band (0.85-0.88 um) is beyond HYPSO’s range (HYPSO-2
+to 791 nm, HYPSO-1 to 803 nm); 775-790 nm is the stretch both satellites
+cover past the oxygen A band (760 nm), on vegetation’s NIR plateau. Each band
+is the mean of the spectrum over its range (a boxcar response; the spectrum
+linear between band centres). NDVI = (NIR - Red) / (NIR + Red),
+EVI = 2.5 (NIR - Red) / (NIR + 6 Red - 7.5 Blue + 1),
+SAVI = 1.5 (NIR - Red) / (NIR + Red + 0.5). The names follow PACE OCI’s
+LANDVI suite (<code class="docutils literal notranslate"><span class="pre">ndvi</span></code>, <code class="docutils literal notranslate"><span class="pre">evi</span></code>); SAVI is not in it.</p></li>
 </ul>
 <section id="functions">
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
@@ -655,10 +668,13 @@ and CDOM/detritus (QAA steps 7-10) yet.</p></li>
 <tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.l2b_algorithms.band_at" title="hypso.processing.l2b_algorithms.band_at"><code class="xref py py-obj docutils literal notranslate"><span class="pre">band_at</span></code></a>(cube, wavelengths, target[, max_gap])</p></td>
 <td><p>The cube at <code class="docutils literal notranslate"><span class="pre">target</span></code> nm, linearly interpolated between the nearest</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hypso.processing.l2b_algorithms.default_algorithm" title="hypso.processing.l2b_algorithms.default_algorithm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_algorithm</span></code></a>(group)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.processing.l2b_algorithms.band_mean" title="hypso.processing.l2b_algorithms.band_mean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">band_mean</span></code></a>(cube, wavelengths, low, high[, step, ...])</p></td>
+<td><p>Mean of the cube's spectrum over <code class="docutils literal notranslate"><span class="pre">low</span></code>-<code class="docutils literal notranslate"><span class="pre">high</span></code> nm (a boxcar band), the spectrum taken linear between</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.l2b_algorithms.default_algorithm" title="hypso.processing.l2b_algorithms.default_algorithm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_algorithm</span></code></a>(group)</p></td>
 <td><p>The default algorithm of an L2B group.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hypso.processing.l2b_algorithms.qaa" title="hypso.processing.l2b_algorithms.qaa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">qaa</span></code></a>(rrs, wavelengths[, coef])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hypso.processing.l2b_algorithms.qaa" title="hypso.processing.l2b_algorithms.qaa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">qaa</span></code></a>(rrs, wavelengths[, coef])</p></td>
 <td><p>Lee's QAA (v6, v5 where Rrs665 &lt; 0.0015) at <code class="xref py py-data docutils literal notranslate"><span class="pre">QAA_WAVES</span></code>:</p></td>
 </tr>
 </tbody>
@@ -681,6 +697,31 @@ bands below and above it.</p>
 <li><p><strong>cube</strong> (<a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><em>numpy.ndarray</em></a>)</p></li>
 <li><p><strong>target</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
 <li><p><strong>max_gap</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)">numpy.ndarray</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hypso.processing.l2b_algorithms.band_mean">
+<span class="sig-prename descclassname"><span class="pre">hypso.processing.l2b_algorithms.</span></span><span class="sig-name descname"><span class="pre">band_mean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cube</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">low</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">high</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_coverage</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">MIN_COVERAGE</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/hypso/processing/l2b_algorithms.html#band_mean"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hypso.processing.l2b_algorithms.band_mean" title="Link to this definition">#</a></dt>
+<dd><p>Mean of the cube’s spectrum over <code class="docutils literal notranslate"><span class="pre">low</span></code>-<code class="docutils literal notranslate"><span class="pre">high</span></code> nm (a boxcar band), the spectrum taken linear between
+band centres. Per pixel over the bands that are finite; NaN where they cover less than <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code> of the
+range.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the range is not inside the product’s bands.</p>
+</dd>
+<dt class="field-even">Parameters<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>cube</strong> (<a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><em>numpy.ndarray</em></a>)</p></li>
+<li><p><strong>low</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+<li><p><strong>high</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+<li><p><strong>step</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+<li><p><strong>min_coverage</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
 </ul>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -768,6 +809,7 @@ bands below and above it.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="visible nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.l2b_algorithms.band_at"><code class="docutils literal notranslate"><span class="pre">band_at()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.l2b_algorithms.band_mean"><code class="docutils literal notranslate"><span class="pre">band_mean()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.l2b_algorithms.default_algorithm"><code class="docutils literal notranslate"><span class="pre">default_algorithm()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hypso.processing.l2b_algorithms.qaa"><code class="docutils literal notranslate"><span class="pre">qaa()</span></code></a></li>
 </ul>

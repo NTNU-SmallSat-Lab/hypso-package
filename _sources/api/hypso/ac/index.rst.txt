@@ -21,6 +21,7 @@ Submodules
    /api/hypso/ac/adapters/index
    /api/hypso/ac/config/index
    /api/hypso/ac/machi/index
+   /api/hypso/ac/srem/index
 
 
 Exceptions

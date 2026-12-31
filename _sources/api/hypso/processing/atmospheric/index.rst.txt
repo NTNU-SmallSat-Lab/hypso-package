@@ -20,6 +20,10 @@ hypso.processing.atmospheric
      fitted so corrected spectra are smooth; surface reflectance ``rhos``.
    - "dps": dark pixel subtraction, in-process on the L1C cube; surface
      reflectance ``rhos``.
+   - "srem": SREM, Simplified and Robust Surface Reflectance Estimation Method
+     (hypso.ac.srem; Bilal et al. 2019), in-process on the L1C cube: Rayleigh
+     scattering removed per pixel from the sun and view angles, no aerosol, gas
+     or ancillary input; surface reflectance ``rhos``. For land.
    - "polymer": Polymer in a subprocess (hypso.ac.adapters._polymer_driver),
      from L1B (not ported yet); Polymer's water reflectance divided by pi, Rrs.
      Installation and settings come from the AC
@@ -85,7 +89,7 @@ Module Contents
    :type tree: xarray.DataTree
    :param method: See the module description. polymer and acolite are not ported to the
                   current levels yet and raise NotImplementedError.
-   :type method: {"machi", "dps", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
+   :type method: {"machi", "dps", "srem", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"
    :param masked: Give the method NaN where ``pixel_flags`` are set (all flags, or only
                   ``mask_flags``). The input product itself stays unmasked.
    :type masked: bool, default False
@@ -102,7 +106,9 @@ Module Contents
                        (default 1), ``fit_exclude_flags`` (pixel_flags names left out of the
                        fit; default none, all finite pixels), ``fit_subsample`` (fit on every
                        Nth pixel plus each band's darkest; default 1, all). dps: ``statistic`` (``"min"`` or
-                       ``"percentile"``), ``percentile``. toybox: ``mode`` (``"ancillary"``
+                       ``"percentile"``), ``percentile``. srem: ``surface_pressure``
+                       (hPa, one value; scales the Rayleigh optical depth by it / 1013.25,
+                       which SREM itself does not; default none). toybox: ``mode`` (``"ancillary"``
                        or ``"onboard"``), ``bundle``. polymer, acolite, ocsmart, toybox: any key
                        of the tool's configuration section (e.g. ``settings={...}``),
                        overriding it; acolite also ``output`` (``"l2w"`` or ``"l2r"``) and

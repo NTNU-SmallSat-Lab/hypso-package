@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.l2b &#8212; hypso 26.12.9-19-g7bedffa6</title>
+    <title>hypso.processing.l2b &#8212; hypso 26.12.10-7-g8d1cb160</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=1029919a"></script>
+    <script src="../../../_static/documentation_options.js?v=f5c0e9af"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/l2b';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.9" />
+  <meta name="docsearch:version" content="26.12.10" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-19-g7bedffa6</p>
+    <p class="title logo__title">hypso 26.12.10-7-g8d1cb160</p>
   
 </a></div>
     
@@ -747,6 +747,11 @@
 
 
 
+<span class="c1">#: L2B groups of the package's algorithms whose files are named after the L2A's atmospheric correction, not the</span>
+<span class="c1">#: algorithm: land indices are made from several surface reflectances (SREM, MACHI, ...) of one capture.</span>
+<span class="n">NAMED_BY_CORRECTION</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"LANDVI"</span><span class="p">}</span>
+
+
 <div class="viewcode-block" id="derive">
 <a class="viewcode-back" href="../../../api/hypso/processing/l2b/index.html#hypso.processing.derive">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">derive</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">,</span> <span class="n">group</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataTree</span><span class="p">:</span>
@@ -757,15 +762,17 @@
 <span class="sd">    tree : xarray.DataTree</span>
 <span class="sd">        An L2A tree; most algorithms need ``Rrs`` (``L2A.RRS.*``).</span>
 <span class="sd">    group : str</span>
-<span class="sd">        L2B group, ``"BGC"`` or ``"IOP"``.</span>
+<span class="sd">        L2B group, ``"BGC"``, ``"IOP"`` or ``"LANDVI"``.</span>
 <span class="sd">    algorithm : str, optional</span>
 <span class="sd">        See :data:`hypso.processing.l2b_algorithms.ALGORITHMS`; default the</span>
-<span class="sd">        group's default (BGC: ``"oci"``, IOP: ``"qaa"``).</span>
+<span class="sd">        group's default (BGC: ``"oci"``, IOP: ``"qaa"``, LANDVI: ``"broadband"``).</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    xarray.DataTree</span>
-<span class="sd">        ``...L2B.&lt;group&gt;.&lt;algorithm&gt;``.</span>
+<span class="sd">        ``...L2B.&lt;group&gt;.&lt;algorithm&gt;``; LANDVI ``...L2B.LANDVI.&lt;correction&gt;`` (the L2A's</span>
+<span class="sd">        ``atmospheric_correction``, e.g. ``srem``), so indices from two corrections of one capture</span>
+<span class="sd">        get different names. The algorithm is recorded in the file either way.</span>
 <span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.io.product</span><span class="w"> </span><span class="kn">import</span> <span class="n">product_name</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.processing.l2b_algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">ALGORITHMS</span><span class="p">,</span> <span class="n">default_algorithm</span>
@@ -784,7 +791,12 @@
     <span class="n">outputs</span> <span class="o">=</span> <span class="n">function</span><span class="p">(</span><span class="n">cube</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">cube</span><span class="p">[</span><span class="s2">"radiation_wavelength"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
     <span class="n">variables</span> <span class="o">=</span> <span class="p">{</span><span class="n">var</span><span class="p">:</span> <span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="p">{</span><span class="o">**</span><span class="n">attrs</span><span class="p">,</span> <span class="s2">"algorithm"</span><span class="p">:</span> <span class="n">algorithm</span><span class="p">,</span> <span class="s2">"reference"</span><span class="p">:</span> <span class="n">reference</span><span class="p">})</span>
                  <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">attrs</span><span class="p">)</span> <span class="ow">in</span> <span class="n">outputs</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-    <span class="k">return</span> <span class="n">make_l2b</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">algorithm</span>
+    <span class="k">if</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">NAMED_BY_CORRECTION</span><span class="p">:</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"atmospheric_correction"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">source</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">group</span><span class="si">}</span><span class="s2"> is named after the L2A's atmospheric correction, which this L2A does not record"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">make_l2b</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span>
                     <span class="n">parameters</span><span class="o">=</span><span class="p">{</span><span class="s2">"algorithm"</span><span class="p">:</span> <span class="n">algorithm</span><span class="p">,</span> <span class="s2">"reference"</span><span class="p">:</span> <span class="n">reference</span><span class="p">,</span> <span class="s2">"input_variable"</span><span class="p">:</span> <span class="n">name</span><span class="p">})</span></div>
 
 </pre></div>

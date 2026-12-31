@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.processing.l2b_algorithms &#8212; hypso 26.12.9-19-g7bedffa6</title>
+    <title>hypso.processing.l2b_algorithms &#8212; hypso 26.12.10-7-g8d1cb160</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=1029919a"></script>
+    <script src="../../../_static/documentation_options.js?v=f5c0e9af"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/processing/l2b_algorithms';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.9" />
+  <meta name="docsearch:version" content="26.12.10" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-19-g7bedffa6</p>
+    <p class="title logo__title">hypso 26.12.10-7-g8d1cb160</p>
   
 </a></div>
     
@@ -572,6 +572,19 @@
 <span class="sd">  (m-1), and ``Kd_&lt;nm&gt;`` from a and bbp with Lee et al. 2005's</span>
 <span class="sd">  model for a 30 degree sun (m-1). No split of absorption into phytoplankton</span>
 <span class="sd">  and CDOM/detritus (QAA steps 7-10) yet.</span>
+
+<span class="sd">- ``broadband`` (LANDVI group, on surface reflectance ``rhos``): the</span>
+<span class="sd">  vegetation indices the SREM paper evaluates (Bilal et al. 2019, Remote Sens.</span>
+<span class="sd">  11, 1344, Eqs. 14-16) on three broad bands: blue and red as Landsat 8 OLI's</span>
+<span class="sd">  bands 2 and 4 (0.45-0.51 and 0.64-0.67 um, as USGS gives them), and NIR at</span>
+<span class="sd">  775-790 nm. OLI's NIR band (0.85-0.88 um) is beyond HYPSO's range (HYPSO-2</span>
+<span class="sd">  to 791 nm, HYPSO-1 to 803 nm); 775-790 nm is the stretch both satellites</span>
+<span class="sd">  cover past the oxygen A band (760 nm), on vegetation's NIR plateau. Each band</span>
+<span class="sd">  is the mean of the spectrum over its range (a boxcar response; the spectrum</span>
+<span class="sd">  linear between band centres). NDVI = (NIR - Red) / (NIR + Red),</span>
+<span class="sd">  EVI = 2.5 (NIR - Red) / (NIR + 6 Red - 7.5 Blue + 1),</span>
+<span class="sd">  SAVI = 1.5 (NIR - Red) / (NIR + Red + 0.5). The names follow PACE OCI's</span>
+<span class="sd">  LANDVI suite (``ndvi``, ``evi``); SAVI is not in it.</span>
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
@@ -591,6 +604,49 @@
 <span class="n">MUDDY_RHOW_RED</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.07</span><span class="p">)</span>
 
 <span class="n">_CHL</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"units"</span><span class="p">:</span> <span class="s2">"mg m-3"</span><span class="p">,</span> <span class="s2">"standard_name"</span><span class="p">:</span> <span class="n">cf</span><span class="o">.</span><span class="n">CHLA_STANDARD_NAME</span><span class="p">}</span>
+
+<span class="c1">#: Broad bands of the LANDVI indices, nm: blue and red are Landsat 8 OLI bands 2 and 4 as USGS gives them</span>
+<span class="c1">#: (https://www.usgs.gov/faqs/what-are-band-designations-landsat-satellites, and the OLI section of</span>
+<span class="c1">#: https://www.usgs.gov/landsat-missions/landsat-8). NIR: OLI's band 5 (850-880 nm) is beyond HYPSO's bands, so</span>
+<span class="c1">#: 775-790 nm, inside both satellites' range and past the oxygen A band.</span>
+<span class="n">VI_BANDS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"blue"</span><span class="p">:</span> <span class="p">(</span><span class="mf">450.0</span><span class="p">,</span> <span class="mf">510.0</span><span class="p">),</span> <span class="s2">"red"</span><span class="p">:</span> <span class="p">(</span><span class="mf">640.0</span><span class="p">,</span> <span class="mf">670.0</span><span class="p">),</span> <span class="s2">"nir"</span><span class="p">:</span> <span class="p">(</span><span class="mf">775.0</span><span class="p">,</span> <span class="mf">790.0</span><span class="p">)}</span>
+<span class="c1">#: Minimum share of a band range covered by finite input (otherwise NaN), as hypso-calval's band averages.</span>
+<span class="n">MIN_COVERAGE</span> <span class="o">=</span> <span class="mf">0.95</span>
+
+
+<div class="viewcode-block" id="band_mean">
+<a class="viewcode-back" href="../../../api/hypso/processing/l2b_algorithms/index.html#hypso.processing.l2b_algorithms.band_mean">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">band_mean</span><span class="p">(</span><span class="n">cube</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">,</span> <span class="n">low</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">high</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">,</span>
+              <span class="n">min_coverage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">MIN_COVERAGE</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Mean of the cube's spectrum over ``low``-``high`` nm (a boxcar band), the spectrum taken linear between</span>
+<span class="sd">    band centres. Per pixel over the bands that are finite; NaN where they cover less than ``min_coverage`` of the</span>
+<span class="sd">    range.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the range is not inside the product's bands.</span>
+<span class="sd">    """</span>
+    <span class="n">wavelengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">wavelengths</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">wavelengths</span><span class="p">)</span>
+    <span class="n">wl</span> <span class="o">=</span> <span class="n">wavelengths</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">low</span> <span class="o">&lt;</span> <span class="n">wl</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">or</span> <span class="n">high</span> <span class="o">&gt;</span> <span class="n">wl</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">low</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">high</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> nm is outside the product's bands (</span><span class="si">{</span><span class="n">wl</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">wl</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> nm)"</span><span class="p">)</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">+</span> <span class="n">step</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">step</span><span class="p">)</span>
+    <span class="n">upper</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">wl</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s2">"right"</span><span class="p">),</span> <span class="mi">1</span><span class="p">,</span> <span class="n">wl</span><span class="o">.</span><span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="p">(</span><span class="n">grid</span> <span class="o">-</span> <span class="n">wl</span><span class="p">[</span><span class="n">upper</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">wl</span><span class="p">[</span><span class="n">upper</span><span class="p">]</span> <span class="o">-</span> <span class="n">wl</span><span class="p">[</span><span class="n">upper</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span>
+    <span class="n">weights</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">wl</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>                              <span class="c1"># each band's share of the range</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span> <span class="n">upper</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">t</span><span class="p">)</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span> <span class="n">upper</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
+    <span class="n">used</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">weights</span><span class="p">)</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">cube</span><span class="p">)[</span><span class="o">...</span><span class="p">,</span> <span class="n">order</span><span class="p">[</span><span class="n">used</span><span class="p">]]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">weights</span><span class="p">[</span><span class="n">used</span><span class="p">]</span>
+    <span class="n">finite</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">covered</span> <span class="o">=</span> <span class="n">finite</span> <span class="o">@</span> <span class="n">w</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+        <span class="n">mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">finite</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">@</span> <span class="n">w</span> <span class="o">/</span> <span class="n">covered</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">covered</span> <span class="o">&gt;=</span> <span class="n">min_coverage</span> <span class="o">*</span> <span class="n">weights</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="n">mean</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span></div>
+
 
 
 <div class="viewcode-block" id="band_at">
@@ -753,6 +809,18 @@
 
 
 <span class="c1">#: (group, algorithm) -&gt; (function, cube variables it accepts, reference, default for the group)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_landvi_broadband</span><span class="p">(</span><span class="n">rhos</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">):</span>
+    <span class="n">blue</span><span class="p">,</span> <span class="n">red</span><span class="p">,</span> <span class="n">nir</span> <span class="o">=</span> <span class="p">(</span><span class="n">band_mean</span><span class="p">(</span><span class="n">rhos</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">,</span> <span class="o">*</span><span class="n">VI_BANDS</span><span class="p">[</span><span class="n">b</span><span class="p">])</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"blue"</span><span class="p">,</span> <span class="s2">"red"</span><span class="p">,</span> <span class="s2">"nir"</span><span class="p">))</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+        <span class="n">ndvi</span> <span class="o">=</span> <span class="p">(</span><span class="n">nir</span> <span class="o">-</span> <span class="n">red</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">nir</span> <span class="o">+</span> <span class="n">red</span><span class="p">)</span>
+        <span class="n">evi</span> <span class="o">=</span> <span class="mf">2.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">nir</span> <span class="o">-</span> <span class="n">red</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">nir</span> <span class="o">+</span> <span class="mf">6.0</span> <span class="o">*</span> <span class="n">red</span> <span class="o">-</span> <span class="mf">7.5</span> <span class="o">*</span> <span class="n">blue</span> <span class="o">+</span> <span class="mf">1.0</span><span class="p">)</span>
+        <span class="n">savi</span> <span class="o">=</span> <span class="mf">1.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">nir</span> <span class="o">-</span> <span class="n">red</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">nir</span> <span class="o">+</span> <span class="n">red</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span>
+    <span class="n">bands</span> <span class="o">=</span> <span class="s2">"blue 450-510, red 640-670, NIR 775-790 nm"</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"ndvi"</span><span class="p">:</span> <span class="p">(</span><span class="n">ndvi</span><span class="p">,</span> <span class="p">{</span><span class="s2">"units"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">,</span> <span class="s2">"long_name"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Normalized Difference Vegetation Index (</span><span class="si">{</span><span class="n">bands</span><span class="si">}</span><span class="s2">)"</span><span class="p">}),</span>
+            <span class="s2">"evi"</span><span class="p">:</span> <span class="p">(</span><span class="n">evi</span><span class="p">,</span> <span class="p">{</span><span class="s2">"units"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">,</span> <span class="s2">"long_name"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Enhanced Vegetation Index (</span><span class="si">{</span><span class="n">bands</span><span class="si">}</span><span class="s2">)"</span><span class="p">}),</span>
+            <span class="s2">"savi"</span><span class="p">:</span> <span class="p">(</span><span class="n">savi</span><span class="p">,</span> <span class="p">{</span><span class="s2">"units"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">,</span> <span class="s2">"long_name"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Soil Adjusted Vegetation Index, L = 0.5 (</span><span class="si">{</span><span class="n">bands</span><span class="si">}</span><span class="s2">)"</span><span class="p">})}</span>
+
+
 <span class="n">ALGORITHMS</span> <span class="o">=</span> <span class="p">{</span>
     <span class="p">(</span><span class="s2">"BGC"</span><span class="p">,</span> <span class="s2">"oci"</span><span class="p">):</span> <span class="p">(</span><span class="n">_oci</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Rrs"</span><span class="p">,),</span> <span class="s2">"NASA OCI: Hu et al. 2012/2019 CI and O'Reilly and Werdell 2019 OC4"</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
     <span class="p">(</span><span class="s2">"BGC"</span><span class="p">,</span> <span class="s2">"oc4"</span><span class="p">):</span> <span class="p">(</span><span class="n">_oc4</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Rrs"</span><span class="p">,),</span> <span class="s2">"O'Reilly and Werdell 2019 (OLCI OC4)"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
@@ -762,6 +830,9 @@
     <span class="p">(</span><span class="s2">"BGC"</span><span class="p">,</span> <span class="s2">"nechad_switching"</span><span class="p">):</span> <span class="p">(</span><span class="n">_nechad_switching</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Rrs"</span><span class="p">,),</span> <span class="s2">"Nechad et al. 2010; switching limits of Dogliotti et "</span>
                                                                <span class="s2">"al. 2015"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
     <span class="p">(</span><span class="s2">"IOP"</span><span class="p">,</span> <span class="s2">"qaa"</span><span class="p">):</span> <span class="p">(</span><span class="n">_qaa_iop</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Rrs"</span><span class="p">,),</span> <span class="n">_QAA_REF</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"LANDVI"</span><span class="p">,</span> <span class="s2">"broadband"</span><span class="p">):</span> <span class="p">(</span><span class="n">_landvi_broadband</span><span class="p">,</span> <span class="p">(</span><span class="s2">"rhos"</span><span class="p">,),</span> <span class="s2">"NDVI, EVI, SAVI as in Bilal et al. 2019 (Remote Sens. "</span>
+                                                           <span class="s2">"11, 1344) Eqs. 14-16; blue and red Landsat 8 OLI bands "</span>
+                                                           <span class="s2">"2 and 4 (USGS), NIR 775-790 nm"</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
 <span class="p">}</span>
 
 

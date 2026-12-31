@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hypso.processing.l2b &#8212; hypso 26.12.9-19-g7bedffa6</title>
+    <title>hypso.processing.l2b &#8212; hypso 26.12.10-7-g8d1cb160</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../_static/documentation_options.js?v=1029919a"></script>
+    <script src="../../../../_static/documentation_options.js?v=f5c0e9af"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hypso/processing/l2b/index';</script>
@@ -49,7 +49,7 @@
     <link rel="prev" title="hypso.processing.georeference" href="../georeference/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.9" />
+  <meta name="docsearch:version" content="26.12.10" />
   </head>
   
   
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-19-g7bedffa6</p>
+    <p class="title logo__title">hypso 26.12.10-7-g8d1cb160</p>
   
 </a></div>
     
@@ -497,6 +497,7 @@
 </details></li>
 <li class="toctree-l2"><a class="reference internal" href="../../ac/config/index.html">hypso.ac.config</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../ac/machi/index.html">hypso.ac.machi</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../ac/srem/index.html">hypso.ac.srem</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="../../api/index.html">hypso.api</a></li>
@@ -662,13 +663,15 @@ quantity and band (<code class="docutils literal notranslate"><span class="pre">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>tree</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)"><em>xarray.DataTree</em></a>) – An L2A tree; most algorithms need <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> (<code class="docutils literal notranslate"><span class="pre">L2A.RRS.*</span></code>).</p></li>
-<li><p><strong>group</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – L2B group, <code class="docutils literal notranslate"><span class="pre">&quot;BGC&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;IOP&quot;</span></code>.</p></li>
+<li><p><strong>group</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – L2B group, <code class="docutils literal notranslate"><span class="pre">&quot;BGC&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;IOP&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;LANDVI&quot;</span></code>.</p></li>
 <li><p><strong>algorithm</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – See <code class="xref py py-data docutils literal notranslate"><span class="pre">hypso.processing.l2b_algorithms.ALGORITHMS</span></code>; default the
-group’s default (BGC: <code class="docutils literal notranslate"><span class="pre">&quot;oci&quot;</span></code>, IOP: <code class="docutils literal notranslate"><span class="pre">&quot;qaa&quot;</span></code>).</p></li>
+group’s default (BGC: <code class="docutils literal notranslate"><span class="pre">&quot;oci&quot;</span></code>, IOP: <code class="docutils literal notranslate"><span class="pre">&quot;qaa&quot;</span></code>, LANDVI: <code class="docutils literal notranslate"><span class="pre">&quot;broadband&quot;</span></code>).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">...L2B.&lt;group&gt;.&lt;algorithm&gt;</span></code>.</p>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">...L2B.&lt;group&gt;.&lt;algorithm&gt;</span></code>; LANDVI <code class="docutils literal notranslate"><span class="pre">...L2B.LANDVI.&lt;correction&gt;</span></code> (the L2A’s
+<code class="docutils literal notranslate"><span class="pre">atmospheric_correction</span></code>, e.g. <code class="docutils literal notranslate"><span class="pre">srem</span></code>), so indices from two corrections of one capture
+get different names. The algorithm is recorded in the file either way.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataTree.html#xarray.DataTree" title="(in xarray v2026.12.0)">xarray.DataTree</a></p>

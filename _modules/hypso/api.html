@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hypso.api &#8212; hypso 26.12.9-19-g7bedffa6</title>
+    <title>hypso.api &#8212; hypso 26.12.10-7-g8d1cb160</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../_static/documentation_options.js?v=1029919a"></script>
+    <script src="../../_static/documentation_options.js?v=f5c0e9af"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/hypso/api';</script>
@@ -46,7 +46,7 @@
     <link rel="search" title="Search" href="../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.9" />
+  <meta name="docsearch:version" content="26.12.10" />
   </head>
   
   
@@ -108,7 +108,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.9-19-g7bedffa6</p>
+    <p class="title logo__title">hypso 26.12.10-7-g8d1cb160</p>
   
 </a></div>
     
@@ -1245,9 +1245,10 @@
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        method : {"machi", "dps", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"</span>
-<span class="sd">            MACHI or dark pixel subtraction (in this process), or an</span>
-<span class="sd">            external tool.</span>
+<span class="sd">        method : {"machi", "dps", "srem", "polymer", "acolite", "ocsmart", "toybox"}, default "machi"</span>
+<span class="sd">            MACHI, dark pixel subtraction or SREM (in this process), or an</span>
+<span class="sd">            external tool. ``"srem"`` (Bilal et al. 2019) removes Rayleigh</span>
+<span class="sd">            scattering only and is meant for land.</span>
 <span class="sd">            ``"ocsmart"`` needs an L1C of calibration release ``"V3.1v2spec"``</span>
 <span class="sd">            (``calibrate(version="V3.1v2spec")``): its band table has the V2</span>
 <span class="sd">            band names. Any other release raises ValueError.</span>
@@ -1264,6 +1265,7 @@
 <span class="sd">            environment variable.</span>
 <span class="sd">        **options</span>
 <span class="sd">            Method-specific options, e.g. ``est_min_R=0.05`` for MACHI,</span>
+<span class="sd">            ``surface_pressure=850`` (hPa) for SREM,</span>
 <span class="sd">            ``settings={...}`` overriding the configuration for Polymer or</span>
 <span class="sd">            ACOLITE, ``output="l2r"`` for ACOLITE.</span>
 
@@ -1452,24 +1454,29 @@
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        group : str</span>
-<span class="sd">            ``"BGC"`` (chlorophyll-a, suspended matter) or ``"IOP"``</span>
-<span class="sd">            (absorption, backscattering, Kd).</span>
+<span class="sd">            ``"BGC"`` (chlorophyll-a, suspended matter), ``"IOP"``</span>
+<span class="sd">            (absorption, backscattering, Kd) or ``"LANDVI"`` (land</span>
+<span class="sd">            vegetation indices, from an L2A.RHOS product).</span>
 <span class="sd">        algorithm : str, optional</span>
 <span class="sd">            BGC: ``"oci"`` (default; NASA's chlor_a, CI and OC4 blend),</span>
 <span class="sd">            ``"oc4"``, ``"ci"``, ``"ndci"`` (turbid/eutrophic waters),</span>
-<span class="sd">            ``"nechad2010"``, ``"nechad_switching"`` (suspended matter); IOP: ``"qaa"`` (default).</span>
+<span class="sd">            ``"nechad2010"``, ``"nechad_switching"`` (suspended matter); IOP: ``"qaa"`` (default);</span>
+<span class="sd">            LANDVI: ``"broadband"`` (default; NDVI, EVI, SAVI on blue and red</span>
+<span class="sd">            Landsat 8 OLI bands and NIR 775-790 nm).</span>
 <span class="sd">            See :mod:`hypso.processing.l2b_algorithms`.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        Product</span>
-<span class="sd">            Level L2B, e.g. ``...L2B.BGC.oci.nc``.</span>
+<span class="sd">            Level L2B, e.g. ``...L2B.BGC.oci.nc``; LANDVI is named after the</span>
+<span class="sd">            L2A's correction, e.g. ``...L2B.LANDVI.srem.nc``.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
 <span class="sd">        &gt;&gt;&gt; chl = l2a.derive("BGC")                 # from an L2A.RRS product</span>
 <span class="sd">        &gt;&gt;&gt; chl.variables["chlor_a"]</span>
 <span class="sd">        &gt;&gt;&gt; tsm = l2a.derive("BGC", "nechad2010")</span>
+<span class="sd">        &gt;&gt;&gt; vi = l1c.correct_atmosphere("srem").derive("LANDVI")   # ndvi, evi, savi</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">hypso.processing.l2b</span><span class="w"> </span><span class="kn">import</span> <span class="n">derive</span>
         <span class="k">return</span> <span class="n">Product</span><span class="p">(</span><span class="n">derive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">))</span></div>
