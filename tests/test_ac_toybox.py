@@ -26,9 +26,11 @@ STUB = {
         """,
     "readers.py": """
         import netCDF4
+        class Scene(tuple):                       # the shape, and toybox's Scene.geometry for the glint check
+            geometry = None
         def read_hypso_l1c(path, bundle):
             with netCDF4.Dataset(path) as f:
-                return f["latitude"].shape
+                return Scene(f["latitude"].shape)
         def ancillary_for(scene, offline=False):
             if offline: raise RuntimeError("no ancillary files")
             return {"ozone_du": 300.0}
@@ -39,6 +41,20 @@ STUB = {
             def __init__(self, path): self.id = os.path.basename(path)
         def find_masks(scene, bundle, nets):
             return {"networks": {n.id.split("-")[1]: n.id for n in nets}, "limits": {}}
+        """,
+    "glint.py": """
+        import numpy as np, netCDF4
+        def glint_check(geometry, wind="ancillary", no_wind="worst", ancillary=None, max_lgn=0.005):
+            w = (ancillary or {}).get("wind")
+            use = wind if wind != "ancillary" or w is None else None
+            use = no_wind if use == "ancillary" else use
+            rule, speed = ("ancillary", float(w)) if use is None else ("worst", float("nan")) if use == "worst" else ("fixed", float(use))
+            return {"rule": rule, "wind_ms": speed, "wind_source": "stub " + rule, "max_lgn": max_lgn}
+        def append_to_l2(path, result):
+            with netCDF4.Dataset(path, "a") as f:
+                lgn = np.full(f["ood_flag"].shape, 0.001, "f4"); lgn[0, 2] = 0.02; lgn[1, 0] = np.nan
+                v = f.createVariable("glint_lgn", "f4", ("y", "x"), fill_value=np.float32(np.nan)); v[:] = lgn
+                v.max_lgn, v.wind_source, v.references = result["max_lgn"], result["wind_source"], "doi:10.1364/AO.40.004790"
         """,
     "run.py": """
         import os, numpy as np, netCDF4
@@ -246,3 +262,35 @@ def test_toybox_climatology_fallback(stub, l1c, tmp_path):
                                                       "AncillaryError: no GMAO files")
     with pytest.raises(ACRunError, match="no ancillary files"):
         l1c.correct_atmosphere("toybox", config=stub, offline=True, ancillary_fallback=False)
+
+
+def test_toybox_glint_check(stub, l1c, tmp_path):
+    """toybox's optional high sun glint check (toybox-ac PR #54): off by default; on, glint_lgn in the L2A, the
+    glint_high bit where it reaches the limit (Rrs kept), and the wind used in settings_effective."""
+    import json
+    settings = lambda l2a: json.loads(l2a.tree["metadata/processing/l2a_toybox"].attrs["settings_effective"])["glint_check"]
+    off = l1c.correct_atmosphere("toybox", config=stub)
+    assert "glint_lgn" not in off.tree.dataset and not (off.tree.dataset["toybox_flags"].values & 512).any()
+    assert settings(off) == {}
+    on = l1c.correct_atmosphere("toybox", config=stub, glint_check=True)
+    root = on.tree.dataset
+    flags = root["toybox_flags"].values
+    assert root["glint_lgn"].attrs["units"] == "sr-1" and "glint_high" in root["toybox_flags"].attrs["flag_meanings"]
+    assert flags[0, 2] & 512 and not flags[0, 3] & 512 and not flags[1, 0] & 512 and flags[0, 0] == 128
+    assert np.isfinite(root["Rrs"].values[0, 2]).any()                        # a flag only
+    used = settings(on)                                                        # the stub's ancillary has no wind
+    assert used["rule"] == "worst" and used["wind_ms"] is None and used["asked"] == {"wind": "ancillary", "no_wind": "worst"}
+    assert settings(l1c.correct_atmosphere("toybox", config=stub, glint_check={"no_wind": 6}))["wind_ms"] == 6.0
+    assert settings(l1c.correct_atmosphere("toybox", config=stub, glint_check={"wind": "worst"}))["rule"] == "worst"
+    readers = tmp_path / "install" / "toybox" / "readers.py"                   # with an ancillary wind
+    readers.write_text(readers.read_text().replace('return {"ozone_du": 300.0}', 'return {"ozone_du": 300.0, "wind": 4.0}'))
+    used = settings(l1c.correct_atmosphere("toybox", config=stub, glint_check=True))
+    assert used["rule"] == "ancillary" and used["wind_ms"] == 4.0
+    (tmp_path / "out").mkdir()
+    on.write(out_dir=tmp_path / "out")
+    rrs = next(p for p in (tmp_path / "out").iterdir() if ".L2A.RRS.toybox" in p.name)
+    with netCDF4.Dataset(rrs) as f:
+        assert "glint_lgn" in f.variables and f["toybox_flags"][0, 2] & 512
+    for bad in ({"wind": "sometimes"}, {"no_wind": "ancillary"}, {"wind": -1}, {"speed": 5}, "yes"):
+        with pytest.raises(ValueError, match="glint_check"):
+            l1c.correct_atmosphere("toybox", config=stub, glint_check=bad)

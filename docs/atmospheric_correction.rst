@@ -289,7 +289,8 @@ with ``none:`` and says why, and ``settings_effective`` has ``mode``
 ``glint_risk``, ``land``, ``cloud``, ``aot_out_of_range`` (aerosol outside the
 training range), ``not_processed`` (no value), ``muddy_chlorophyll_unreliable``
 (red water reflectance above 0.05, where blue-green chlorophyll formulas respond
-to sediment too; the values are kept).
+to sediment too; the values are kept), ``glint_high`` (only with ``glint_check``,
+below).
 
 ``Rrs`` is for a view from above at the image's sun: both default bundles were
 trained with the change of the water's reflectance with the view direction
@@ -331,6 +332,20 @@ per wavelength. ``input_correction`` may be a mapping per satellite, as
 ``bundle``: ``{hypso2: true}`` corrects HYPSO-2 and leaves HYPSO-1 as it is
 (``true`` alone is refused for HYPSO-1). The mask networks see the uncorrected
 reflectance. ``settings_effective`` records the value used.
+
+``glint_check`` (off by default; toybox-ac from PR #54) adds the high sun glint
+check of hypso-calval after the correction: the normalized sun glint
+``glint_lgn`` (sr-1) of Wang and Bailey (2001, doi:10.1364/AO.40.004790, Eq. 2)
+from Cox and Munk's (1954, doi:10.1364/JOSA.44.000838) slope distribution, and
+the ``toybox_flags`` bit ``glint_high`` where it is at least 0.005 sr-1 (Wang and
+Bailey, p. 4791). It is a flag: ``Rrs`` is kept. ``glint_check=True`` uses
+toybox's ancillary wind (GMAO MERRA-2, else GEOS-IT), and without one (mode
+``onboard``, or the climatology, which has no wind) the highest L_GN any wind in
+toybox's training range (0.5-15 m/s) gives. A mapping chooses: ``wind``
+(``ancillary``, ``worst`` for no wind at all, or a speed in m s-1) and ``no_wind``
+(``worst`` or a speed). ``settings_effective`` records the wind used
+(``glint_check``: ``rule``, ``wind_ms``, ``wind_source``). This is not toybox's
+``glint_risk`` bit (its training glint cut), which stays.
 
 Masked input
 ------------
@@ -381,6 +396,9 @@ use are needed:
      data_path: ~/HYPSO/toybox              # optional: model bundles and ancillary files
      bundle:                                # optional; default TOYBOX_BUNDLES, one per satellite
        hypso2: toybox-hypso2-v31-202612-ssa-aw-haze-brdf  # a satellite left out keeps its default
+     glint_check:                           # optional; off when missing (true = these two)
+       wind: ancillary                      # ancillary, worst, or a speed in m s-1
+       no_wind: worst                       # without an ancillary wind: worst, or a speed
 
 Any key can be overridden for one call, for example
 ``correct_atmosphere("polymer", settings={"band_cloudmask": 790})``;

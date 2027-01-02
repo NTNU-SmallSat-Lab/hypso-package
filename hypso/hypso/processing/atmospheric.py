@@ -843,7 +843,9 @@ TOYBOX_REFERENCE = ("Penne, C. L. (2026). Toybox: atmospheric correction for HYP
                     "Science and Technology.")
 #: toybox_flags bits: toybox's ood_flag, with its fill value 255 turned into a bit of its own.
 TOYBOX_FLAGS = {"rho_rc_residual": 1, "mahalanobis": 2, "geometry": 4, "glint_risk": 8, "land": 16, "cloud": 32,
-                "aot_out_of_range": 64, "not_processed": 128, "muddy_chlorophyll_unreliable": 256}
+                "aot_out_of_range": 64, "not_processed": 128, "muddy_chlorophyll_unreliable": 256, "glint_high": 512}
+#: Wang and Bailey's (2001) high glint limit on L_GN (sr-1), when toybox's glint_lgn does not carry its own max_lgn.
+TOYBOX_MAX_LGN = 0.005
 #: toybox's two mask networks (clouds, shadow, snow; land, water, glint), run with the correction unless masks=False.
 TOYBOX_MASKS = ("hypso2-cloudmask-202612", "hypso2-surfacemask-202612")
 #: The package's algorithms applied to toybox's Rrs; their variables go into L2B.BGC.toybox and L2B.IOP.toybox.
@@ -877,6 +879,18 @@ def _toybox_output(path, tree) -> tuple:
             {"long_name": "toybox flags", "flag_masks": np.array(list(TOYBOX_FLAGS.values()), dtype=np.int16),
              "flag_meanings": " ".join(TOYBOX_FLAGS), "source_variable": "ood_flag",
              "comment": "Rrs is kept where a flag is set; its uncertainties are not reliable there"})
+        if "glint_lgn" in f.variables:                  # toybox's optional high sun glint check (glint_check)
+            lgn, source = values("glint_lgn"), f["glint_lgn"]
+            limit = float(getattr(source, "max_lgn", TOYBOX_MAX_LGN))
+            variables["glint_lgn"] = (lgn, {
+                "units": "sr-1", "long_name": "normalized sun glint L_GN (Wang and Bailey 2001; toybox's glint check)",
+                "comment": f"toybox_flags glint_high where glint_lgn >= {limit:g} sr-1 (Wang and Bailey 2001, p. 4791); "
+                           f"Rrs is kept. Wind: {getattr(source, 'wind_source', '')}",
+                "references": getattr(source, "references", ""), "source_variable": "glint_lgn"})
+            flags, attrs = variables["toybox_flags"]
+            with np.errstate(invalid="ignore"):
+                high = np.isfinite(lgn) & (lgn >= limit)
+            variables["toybox_flags"] = ((flags | np.where(high, TOYBOX_FLAGS["glint_high"], 0)).astype(flags.dtype), attrs)
         parts, aux = {kind: values(f"Rrs_sigma_{kind}") for kind in ("aleatoric", "epistemic")}, {}
         for j, (nm, label) in enumerate(zip(wavelengths, labels)):
             # no radiation_wavelength: ESA SNAP would draw the uncertainties into the Rrs spectrum
@@ -977,6 +991,29 @@ def _toybox_bundle(tree, chosen=None) -> str:
     return str(chosen[sat])
 
 
+def _toybox_glint_check(chosen=None) -> dict | None:
+    """toybox's optional high sun glint check (toybox-ac ``toybox.glint``, from toybox-ac PR #54): the normalized sun
+    glint L_GN of Wang and Bailey (2001) with Cox and Munk (1954) slopes, as hypso-calval's, and the flag ``glint_high``
+    where it reaches 0.005 sr-1. None or False: off (the default). True: ``{"wind": "ancillary", "no_wind": "worst"}``;
+    a mapping may set either. ``wind``: "ancillary" (toybox's ancillary wind), "worst" (no wind: the highest L_GN over
+    toybox's training winds) or a speed in m s-1; ``no_wind``, used when toybox has no ancillary wind (mode onboard, or
+    its climatology): "worst" or a speed."""
+    if chosen is None or chosen is False:
+        return None
+    chosen = {} if chosen is True else chosen
+    if not isinstance(chosen, dict) or set(chosen) - {"wind", "no_wind"}:
+        raise ValueError(f"toybox glint_check: true, or a mapping with wind and no_wind; got {chosen!r}")
+    out = {"wind": chosen.get("wind", "ancillary"), "no_wind": chosen.get("no_wind", "worst")}
+    for key, words in (("wind", ("ancillary", "worst")), ("no_wind", ("worst",))):
+        value = out[key]
+        if isinstance(value, str) and value in words:
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value) or value < 0:
+            raise ValueError(f"toybox glint_check {key}: {' or '.join(words)}, or a speed in m s-1; got {value!r}")
+        out[key] = float(value)
+    return out
+
+
 def _toybox_input_correction(tree, chosen=None) -> bool:
     """Whether toybox's input correction (toybox.hypso2_input) applies to the capture: ``chosen`` as given (true or
     false: every satellite), or its entry when it is a mapping ({hypso2: true}; HYPSO-2 works as a key too; a satellite it
@@ -1001,7 +1038,7 @@ def _toybox_rrs_geometry(rrs_view) -> str:
 def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
     cfg = tool_config("toybox", config, options)
     unknown = sorted(set(cfg) - {"path", "python", "data_path", "bundle", "mode", "offline", "input_correction", "adjust",
-                                 "masks", "nadir", "ancillary_fallback"})
+                                 "masks", "nadir", "ancillary_fallback", "glint_check"})
     if unknown:
         raise ValueError(f"unknown toybox options {unknown}")
     mode = cfg.get("mode", "ancillary")
@@ -1009,6 +1046,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
         raise ValueError(f"toybox mode must be 'ancillary' or 'onboard', got {mode!r}")
     bundle = _toybox_bundle(tree, cfg.get("bundle"))
     input_correction = _toybox_input_correction(tree, cfg.get("input_correction"))
+    glint_check = _toybox_glint_check(cfg.get("glint_check"))
     masks = cfg.get("masks", True)
     masks = list(TOYBOX_MASKS) if masks is True else [masks] if isinstance(masks, str) else list(masks or [])
     input_file = _stage_input(tree, masked, mask_flags, work_dir)
@@ -1020,7 +1058,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
                 "output_file": str(output_file), "mode": mode, "offline": bool(cfg.get("offline", False)),
                 "ancillary_fallback": bool(cfg.get("ancillary_fallback", True)),
                 "input_correction": input_correction, "adjust": cfg.get("adjust"),
-                "masks": masks, "nadir": bool(cfg.get("nadir", True))},
+                "masks": masks, "nadir": bool(cfg.get("nadir", True)), "glint_check": glint_check},
         tool_name="toybox")
     tool_cube, tool_wavelengths, variables, aux = _toybox_output(output_file, tree)
     cube, n_bands = _onto_bands(tree, tool_cube, tool_wavelengths)
@@ -1046,6 +1084,7 @@ def _toybox(tree, masked, mask_flags, work_dir, config=None, **options):
                                       "masks": result.get("masks") or {},
                                       "rrs_geometry": _toybox_rrs_geometry(result.get("rrs_view")),
                                       "nadir": bool(cfg.get("nadir", True)),
+                                      "glint_check": result.get("glint") or {},
                                       "ancillary": result["ancillary"]},
                   settings_user=options)
     ac["ac_ancillary"] = ancillary_label(anc)
