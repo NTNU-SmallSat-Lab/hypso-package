@@ -17,6 +17,8 @@ config.json keys:
     adjust: a sensor adjustment file (toybox.adjust), or null.
     masks: mask network bundles (toybox.masks), ids or paths; their flags go into the output file. Empty: none.
     nadir: true adds Rrs for a view from above with the sun overhead (toybox.nadir).
+    glint_check: null, or {"wind": ..., "no_wind": ...}: toybox's high sun glint check (toybox.glint, toybox-ac PR #54),
+        variable glint_lgn in the output file; the result's "glint" says which wind it used.
     mode: "ancillary" or "onboard". offline: use only ancillary files already downloaded.
     ancillary_fallback: in mode "ancillary", when toybox finds no GMAO files, use toybox's MERRA-2 climatology (toybox
         from 2026.12d; the result's "ancillary" then has a source "climatology ..." and "fallback", why), and without
@@ -93,6 +95,18 @@ def main(config_path: str, result_path: str) -> int:
             from toybox.run import add_nadir
             add_nadir(scene, bundle, out)
         write_l2(config["output_file"], scene, bundle, out, **({"masks": masks} if masks else {}))
+        glint = None
+        if config.get("glint_check"):             # after the correction: its ancillary wind, when it had one
+            try:
+                from toybox.glint import append_to_l2, glint_check
+            except ImportError as error:
+                raise RuntimeError("glint_check needs toybox-ac with toybox.glint (toybox-ac PR #54)") from error
+            asked = config["glint_check"]
+            g = glint_check(scene.geometry, wind=asked["wind"], no_wind=asked["no_wind"], ancillary=out["ancillary"])
+            append_to_l2(config["output_file"], g)
+            speed = float(g["wind_ms"])
+            glint = {"rule": g["rule"], "wind_ms": speed if speed == speed else None, "wind_source": g["wind_source"],
+                     "max_lgn": g["max_lgn"], "asked": asked}
         if "rho_rc" in out:                       # toybox's input, for the L2A.AUX; its own L2 file does not have it
             import netCDF4
             used = bundle.model.in_mask
@@ -103,7 +117,8 @@ def main(config_path: str, result_path: str) -> int:
         result = {"status": "ok", "output_file": config["output_file"], "bundle_id": bundle.id, "mode": mode,
                   "rrs_view": str(bundle.manifest.get("outputs", {}).get("Rrs_view", "")),
                   "model_sha256": bundle.manifest["files"]["model.npz"], "ancillary": out["ancillary"],
-                  "masks": {"networks": masks["networks"], "limits": masks["limits"]} if masks else {}}
+                  "masks": {"networks": masks["networks"], "limits": masks["limits"]} if masks else {},
+                  "glint": glint}
         Path(result_path).write_text(json.dumps(result, default=str))
         return 0
     except Exception as error:
