@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Atmospheric correction &#8212; hypso 26.12.10-7-g8d1cb160</title>
+    <title>Atmospheric correction &#8212; hypso 26.12.10-9-g7e47171a</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="_static/documentation_options.js?v=f5c0e9af"></script>
+    <script src="_static/documentation_options.js?v=2ecd6831"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'atmospheric_correction';</script>
@@ -111,7 +111,7 @@
   
   
   
-    <p class="title logo__title">hypso 26.12.10-7-g8d1cb160</p>
+    <p class="title logo__title">hypso 26.12.10-9-g7e47171a</p>
   
 </a></div>
     
@@ -917,7 +917,8 @@ with <code class="docutils literal notranslate"><span class="pre">none:</span></
 <code class="docutils literal notranslate"><span class="pre">glint_risk</span></code>, <code class="docutils literal notranslate"><span class="pre">land</span></code>, <code class="docutils literal notranslate"><span class="pre">cloud</span></code>, <code class="docutils literal notranslate"><span class="pre">aot_out_of_range</span></code> (aerosol outside the
 training range), <code class="docutils literal notranslate"><span class="pre">not_processed</span></code> (no value), <code class="docutils literal notranslate"><span class="pre">muddy_chlorophyll_unreliable</span></code>
 (red water reflectance above 0.05, where blue-green chlorophyll formulas respond
-to sediment too; the values are kept).</p>
+to sediment too; the values are kept), <code class="docutils literal notranslate"><span class="pre">glint_high</span></code> (only with <code class="docutils literal notranslate"><span class="pre">glint_check</span></code>,
+below).</p>
 <p><code class="docutils literal notranslate"><span class="pre">Rrs</span></code> is for a view from above at the image’s sun: both default bundles were
 trained with the change of the water’s reflectance with the view direction
 (SCIATRAN, 7 m/s wind), so the view angle is taken out. Older bundles (HYPSO-2
@@ -954,6 +955,19 @@ per wavelength. <code class="docutils literal notranslate"><span class="pre">inp
 <code class="docutils literal notranslate"><span class="pre">bundle</span></code>: <code class="docutils literal notranslate"><span class="pre">{hypso2:</span> <span class="pre">true}</span></code> corrects HYPSO-2 and leaves HYPSO-1 as it is
 (<code class="docutils literal notranslate"><span class="pre">true</span></code> alone is refused for HYPSO-1). The mask networks see the uncorrected
 reflectance. <code class="docutils literal notranslate"><span class="pre">settings_effective</span></code> records the value used.</p>
+<p><code class="docutils literal notranslate"><span class="pre">glint_check</span></code> (off by default; toybox-ac from PR #54) adds the high sun glint
+check of hypso-calval after the correction: the normalized sun glint
+<code class="docutils literal notranslate"><span class="pre">glint_lgn</span></code> (sr-1) of Wang and Bailey (2001, doi:10.1364/AO.40.004790, Eq. 2)
+from Cox and Munk’s (1954, doi:10.1364/JOSA.44.000838) slope distribution, and
+the <code class="docutils literal notranslate"><span class="pre">toybox_flags</span></code> bit <code class="docutils literal notranslate"><span class="pre">glint_high</span></code> where it is at least 0.005 sr-1 (Wang and
+Bailey, p. 4791). It is a flag: <code class="docutils literal notranslate"><span class="pre">Rrs</span></code> is kept. <code class="docutils literal notranslate"><span class="pre">glint_check=True</span></code> uses
+toybox’s ancillary wind (GMAO MERRA-2, else GEOS-IT), and without one (mode
+<code class="docutils literal notranslate"><span class="pre">onboard</span></code>, or the climatology, which has no wind) the highest L_GN any wind in
+toybox’s training range (0.5-15 m/s) gives. A mapping chooses: <code class="docutils literal notranslate"><span class="pre">wind</span></code>
+(<code class="docutils literal notranslate"><span class="pre">ancillary</span></code>, <code class="docutils literal notranslate"><span class="pre">worst</span></code> for no wind at all, or a speed in m s-1) and <code class="docutils literal notranslate"><span class="pre">no_wind</span></code>
+(<code class="docutils literal notranslate"><span class="pre">worst</span></code> or a speed). <code class="docutils literal notranslate"><span class="pre">settings_effective</span></code> records the wind used
+(<code class="docutils literal notranslate"><span class="pre">glint_check</span></code>: <code class="docutils literal notranslate"><span class="pre">rule</span></code>, <code class="docutils literal notranslate"><span class="pre">wind_ms</span></code>, <code class="docutils literal notranslate"><span class="pre">wind_source</span></code>). This is not toybox’s
+<code class="docutils literal notranslate"><span class="pre">glint_risk</span></code> bit (its training glint cut), which stays.</p>
 </section>
 <section id="masked-input">
 <h2>Masked input<a class="headerlink" href="#masked-input" title="Link to this heading">#</a></h2>
@@ -998,6 +1012,9 @@ use are needed:</p>
 <span class="w">  </span><span class="nt">data_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/HYPSO/toybox</span><span class="w">              </span><span class="c1"># optional: model bundles and ancillary files</span>
 <span class="w">  </span><span class="nt">bundle</span><span class="p">:</span><span class="w">                                </span><span class="c1"># optional; default TOYBOX_BUNDLES, one per satellite</span>
 <span class="w">    </span><span class="nt">hypso2</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">toybox-hypso2-v31-202612-ssa-aw-haze-brdf</span><span class="w">  </span><span class="c1"># a satellite left out keeps its default</span>
+<span class="w">  </span><span class="nt">glint_check</span><span class="p">:</span><span class="w">                           </span><span class="c1"># optional; off when missing (true = these two)</span>
+<span class="w">    </span><span class="nt">wind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ancillary</span><span class="w">                      </span><span class="c1"># ancillary, worst, or a speed in m s-1</span>
+<span class="w">    </span><span class="nt">no_wind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">worst</span><span class="w">                       </span><span class="c1"># without an ancillary wind: worst, or a speed</span>
 </pre></div>
 </div>
 <p>Any key can be overridden for one call, for example
